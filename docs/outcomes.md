@@ -40,8 +40,12 @@ flowchart LR
     D --> ACT[ACT training]
     D --> CONV[LeRobot convert]
     CONV --> SV[SmolVLA fine-tune]
+    D --> PD[Depth pseudo-DAgger]
+    ACT --> RRL[Residual SAC / phase-mix]
     ACT --> CKPT[(Checkpoints)]
     SV --> CKPT
+    PD --> CKPT
+    RRL --> CKPT
   end
 
   subgraph deployment["III. Closed-loop eval"]
@@ -49,9 +53,11 @@ flowchart LR
     POL --> ACTe[ACT rollout]
     POL --> SVe[SmolVLA rollout]
     POL --> HY[Hybrid + depth grasp]
+    POL --> PM[Phase-mix / residual-rl]
     ACTe --> TRIAL[Trial log]
     SVe --> TRIAL
     HY --> TRIAL
+    PM --> TRIAL
   end
 
   subgraph metrics["IV. Reported outcomes"]
@@ -74,10 +80,12 @@ flowchart TB
   OBS --> ACTp["ACT<br/>RGB (+ depth in model)<br/>action chunks · temporal ensemble"]
   OBS --> SVp["SmolVLA<br/>RGB + language task<br/>no depth in backbone"]
   OBS --> HYp["Hybrid<br/>SmolVLA or ACT base<br/>+ DepthGraspController near contact"]
+  OBS --> PMp["Phase-mix<br/>far ACT · mid residual SAC · near depth-grasp"]
 
   ACTp --> OUT["Same eval protocol<br/>bag_clip_in_bowl.yaml"]
   SVp --> OUT
   HYp --> OUT
+  PMp --> OUT
 
   OUT --> M1["Trial success bool"]
   OUT --> M2["Steps / early stop"]
@@ -158,28 +166,33 @@ score, unless you add ablation conditions to the protocol YAML.
 |--------|--------------|---------------|--------|
 | ACT | RGB (+ depth optional) | learned end-to-end | `pc_success`, `by_condition` |
 | ACT + HG-DAgger | RGB (+ depth); correction episodes | learned end-to-end | same; report Δ vs ACT via `compare-eval` |
+| ACT + pseudo-DAgger | RGB + depth corrections | learned end-to-end | same |
 | SmolVLA | RGB + language | learned end-to-end | same |
-| Hybrid (SmolVLA + depth) | RGB + language; depth at grasp only | analytic depth controller | same |
-| Hybrid (ACT + depth) | RGB + depth; depth at grasp only | analytic depth controller | same |
+| Hybrid (SmolVLA/ACT + depth) | RGB; depth at grasp only | analytic depth controller | same |
+| Residual-RL | RGB + wrist-depth features | ACT + SAC residual | same (plus `metrics.jsonl` returns) |
+| Phase-mix | RGB + wrist depth | far ACT / mid residual / near grasp | same |
 
 Hold camera config, task string, and protocol YAML constant across rows.
 
-## Bag-clip early results (incomplete)
+## Bag-clip early results (incomplete; as of 28 Nov 2026)
 
 Primary scored task: *Place bag clip in bowl* (`config/eval/bag_clip_in_bowl.yaml`),
-dataset `so101_bag_clip_bowl`, ACT checkpoint `outputs/train/act_so101_bag_clip_bowl`.
+dataset `so101_bag_clip_bowl` (**48** teleop episodes), ACT `act_so101_bag_clip_bowl_v2`.
 
 | Report | Value |
 |--------|--------|
-| Scored trials so far | ~27 (mixed partial grids; not always 5×3) |
-| Successes | ~4 |
-| Rough rate | ~15% |
-| Protocol maturity | Early — many sessions end without writing `summary.json` |
+| Teleop demos | 48 (`so101_bag_clip_bowl`) |
+| Eval success demos saved | 7 (`so101_bag_clip_bowl_eval`) |
+| Pseudo-DAgger episodes | 3 |
+| Scored protocol trials (exploratory) | ~27 partial grids |
+| Successes | ~4 (~15%) |
+| Residual SAC episode logs | ~110 rows (`residual_rl_act`); returns still negative |
+| Phase-mix early logs | mid-band often unused (`mid_steps=0`) — threshold/blob tuning |
+| Protocol maturity | Early — many sessions lack durable `summary.json` |
 
-Treat these numbers as **work-in-progress**, not publishable benchmarks. After a
-full protocol run, use `summary.json` → `pc_success` and `per_condition` (conditions
-`clip=left` / `clip=center` / `clip=right`). Successful trials scored **y** can be
-saved to `data/datasets/so101_bag_clip_bowl_eval` for analysis or further training.
+Treat these numbers as **work-in-progress**, not publishable benchmarks. Paper
+version **1.2** (`research/paper/main.tex`) records the same interim status.
+After a full protocol run, use `summary.json` → `pc_success` and `per_condition`.
 
 ### Historical pen-to-keys (legacy)
 
