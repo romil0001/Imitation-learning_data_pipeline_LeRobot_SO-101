@@ -54,14 +54,14 @@ for Imitation-Learned Grasping on Force-Blind Low-Cost Manipulators\\[0.4em]
 \author{Romil Modi\\
 \small SO-101 Visuomotor Manipulation Platform\\
 \small\url{https://github.com/romil0001/SO101_Visuomotor_Manipulation}}
-\date{November 2026 \quad\textperiodcentered\quad Research proposal, version 1.1 (platform status update)}
+\date{28 November 2026 \quad\textperiodcentered\quad Research proposal, version 1.2 (phase-mix \& residual update)}
 
 \begin{document}
 \maketitle
 
 % ---------------------------------------------------------------------------
 \begin{abstract}
-Imitation-learned visuomotor policies on low-cost, position-controlled robot arms fail overwhelmingly in the last few centimetres before and during a grasp: independent SO-101 benchmarks attribute more than 90\% of failures of ACT and SmolVLA to grasp instability. The remedies that work on research-grade arms, residual policies and human-in-the-loop RL conditioned on wrist force, are unavailable here because the embodiment has no force or torque sensing. This programme asks whether a single \emph{metric wrist-depth} signal can stand in for force in the contact phase. We formalise the hybrid policy as a gated switched system in which a frozen RGB imitation policy owns approach and transport and a depth-driven contact law owns the final descent and closure, and we show that the same depth stream admits four distinct uses, as a model input, as an analytic override, as a training-time teacher, and as a learned gating signal, which the literature predicts are not equivalent. We derive a grasp-height error model under which ROI median depth is a sufficient statistic for the unobserved vertical error, identify an unstudied interaction between external overrides and open-loop action chunking, and specify a pre-registered, statistically powered real-robot evaluation with in- and out-of-distribution conditions, a failure taxonomy, and sequential testing. A pilot analysis on illustrative fixture data demonstrates the analysis pipeline and quantifies why the default 15-trial protocol cannot support the comparisons the programme requires. The expected contribution is the first controlled answer to where geometric information belongs, in the model, the controller, or only in training, for imitation learning on force-blind commodity hardware.
+Imitation-learned visuomotor policies on low-cost, position-controlled robot arms fail overwhelmingly in the last few centimetres before and during a grasp: independent SO-101 benchmarks attribute more than 90\% of failures of ACT and SmolVLA to grasp instability. The remedies that work on research-grade arms, residual policies and human-in-the-loop RL conditioned on wrist force, are unavailable here because the embodiment has no force or torque sensing. This programme asks whether a single \emph{metric wrist-depth} signal can stand in for force in the contact phase. We formalise depth-gated control as a switched system: a frozen RGB imitation policy owns free-space approach, an optional residual Soft Actor--Critic (SAC) trained only on dense wrist-depth rewards corrects mid-range approach, and an analytic depth-driven contact law owns final descent and closure (\emph{phase-mix}). The same depth stream also admits four classical uses---model input, analytic override, training-time teacher (including depth pseudo-DAgger), and learned gating---which the literature predicts are not equivalent. We derive a grasp-height error model under which ROI/blob median depth is a sufficient statistic for unobserved vertical error, identify the interaction between overrides and open-loop action chunking, and specify a pre-registered, powered real-robot evaluation. Platform status (Nov~2026): bag-clip demonstrations ($N{=}48$), ACT/SmolVLA v2 checkpoints, hybrid and phase-mix eval, online residual training logs, and exploratory protocol scores still far below powered budgets. The contribution is a controlled programme for where geometric information belongs---model, controller, residual, or training---on force-blind commodity hardware, with honest interim outcomes rather than claimed powered results.
 \end{abstract}
 
 % ---------------------------------------------------------------------------
@@ -93,11 +93,15 @@ Can the phase boundary at which control passes from the learned policy to the co
 \begin{resq}\label{rq:ood}
 Is the benefit of depth larger out of distribution (table height, object scale, distractors) than in distribution, as the 3D-VLA literature predicts~\citep{li2025pointvla}?
 \end{resq}
+\begin{resq}\label{rq:phasemix}
+Does a three-phase depth gate (far: base only; mid: base$+$depth-feature residual SAC; near: analytic depth-grasp) improve grasp reliability over hybrid override alone, without wrist force?
+\end{resq}
 
 \subsection{Planned contributions}
 \begin{enumerate}[leftmargin=*,itemsep=2pt]
-  \item A formulation of depth-gated hybrid control as a switched policy with an explicit grasp-height error model, under which the ROI median depth is a sufficient statistic for the unobserved vertical error (\cref{sec:problem}).
+  \item A formulation of depth-gated hybrid control as a switched policy with an explicit grasp-height error model, under which the ROI/blob median depth is a sufficient statistic for the unobserved vertical error (\cref{sec:problem}).
   \item A four-way controlled comparison of depth usage (none / input / override / distilled) for two policy classes on one embodiment and pre-registered evaluation protocols (\cref{sec:method,sec:design}).
+  \item A \emph{phase-mix} extension: mid-band residual SAC on depth features (no force), near-band analytic grasp, far-band frozen ACT, with learning restricted to mid-band transitions (\cref{sec:phasemix}).
   \item Identification and remediation of the interaction between external overrides and open-loop action chunking, which no prior work treats (\cref{sec:chunk}).
   \item A learned gate for learned-coarse / analytic-fine hybrids, trained from closure-onset labels recoverable from existing demonstrations (\cref{sec:gate}).
   \item A pre-registered, powered evaluation protocol for single-cell low-cost robots, with a failure taxonomy, recovery and time-to-grasp metrics, and sequential testing (\cref{sec:design}).
@@ -116,7 +120,7 @@ ACT~\citep{zhao2023act} predicts a chunk of $K$ future joint targets from a CVAE
 3D Diffusion Policy~\citep{ze2024dp3} shows that a compact point-cloud representation (85\% real success) dominates both RGB (35\%) and depth-image (20\%) inputs; raw depth is not a free win. SPARTN~\citep{zhou2023spartn} distils geometry into an RGB policy via corrective augmentation, closing the RGB/RGB-D gap. Spatial RoboGrasp~\citep{huang2025spatialrobograsp} gains up to 40 points of grasp success from monocular depth and a depth-aware grasp prompt. In VLAs, SpatialVLA~\citep{qu2025spatialvla}, PointVLA~\citep{li2025pointvla}, DepthVLA~\citep{yuan2025depthvla} and AugVLA-3D~\citep{rao2026augvla} all inject 3D structure into multi-billion-parameter backbones evaluated on Franka-class arms; PointVLA specifically demonstrates adaptation to unseen table heights. None address a sub-1\,B model, a single metric wrist depth map, or a servo arm.
 
 \paragraph{Hybrid and residual control.}
-Intermittent visual servoing~\citep{paradis2021ivs} switches from a classical planner to a learned servo for precision phases; Sphinx~\citep{sundaresan2024sphinx} learns the switch between a point-cloud waypoint policy and a wrist-image dense policy; Pan et al.~\citep{pan2024switching} switch from a VLA to a diffusion policy on a learned event signal. Residual methods for contact-rich tasks, CR-DAgger~\citep{xu2025crdagger}, ForceRFT~\citep{forcerft2026} (which refines a frozen SmolVLA), object-centric residual RL~\citep{kim2026objectcentric} and HIL-SERL~\citep{luo2024hilserl}, all condition on wrench or require a compliant controller. The platform studied here inverts the usual ordering (learned coarse, analytic fine) and must do so without force.
+Intermittent visual servoing~\citep{paradis2021ivs} switches from a classical planner to a learned servo for precision phases; Sphinx~\citep{sundaresan2024sphinx} learns the switch between a point-cloud waypoint policy and a wrist-image dense policy; Pan et al.~\citep{pan2024switching} switch from a VLA to a diffusion policy on a learned event signal. Residual methods for contact-rich tasks, CR-DAgger~\citep{xu2025crdagger}, ForceRFT~\citep{forcerft2026} (which refines a frozen SmolVLA), object-centric residual RL~\citep{kim2026objectcentric} and HIL-SERL~\citep{luo2024hilserl}, all condition on wrench or require a compliant controller. The platform studied here inverts the usual ordering (learned coarse, analytic fine) and must do so without force: residuals, when used, are conditioned only on proprioception and compact wrist-depth features (blob offset and median millimetres), not on wrench.
 
 \paragraph{Evaluation methodology.}
 Kress-Gazit et al.~\citep{kressgazit2024empirical} ask for trial counts, interval estimates, A/B timing and initial-condition disclosure; the TRI LBM study~\citep{tri2025lbm} uses blind A/B and 1\,800 trials; Snyder et al.~\citep{snyder2025comparison} give a sequential test for the 10--50-trial regime; RoboArena~\citep{atreya2025roboarena} shows rankings stabilise after roughly 100 pairwise comparisons; Yu and Qiu~\citep{yu2026so101} introduce a four-class failure taxonomy and a recovery-rate metric. Lin et al.~\citep{lin2025scaling} show generalisation scales with environment and object diversity rather than demonstration count.
@@ -301,7 +305,7 @@ ACT is extended with a depth encoder $E_\omega:\R^{H\times W}\to\R^{h w\times d_
 With tens of demonstrations and a from-scratch depth encoder, adding depth as an input does \emph{not} improve ACT's success in distribution and may reduce it, consistent with~\citep{ze2024dp3}; any benefit appears only in out-of-distribution height conditions.
 \end{hypothesis}
 
-\subsection{H3: depth as a teacher (override-as-DAgger)}
+\subsection{H3: depth as a teacher (override-as-DAgger and pseudo-DAgger)}
 \label{sec:distill}
 
 Every hybrid rollout yields pairs $(\obs_t,\act^{\mathrm{h}}_t)$ in which the contact-phase actions were produced by the analytic law from metric depth. Following DAgger~\citep{ross2011dagger} with the controller as the expert during gated steps only, we aggregate
@@ -311,8 +315,31 @@ Every hybrid rollout yields pairs $(\obs_t,\act^{\mathrm{h}}_t)$ in which the co
 \end{equation}
 and retrain an \emph{RGB-only} ACT on $\mathcal{D}_{k+1}$. The resulting policy sees no depth at test time; the geometric information has been distilled into its visual features, in the spirit of SPARTN~\citep{zhou2023spartn} but with corrections generated by a sensor rather than by novel-view synthesis.
 
+The platform also implements \emph{depth pseudo-DAgger} (\path{so101/pseudo\_dagger.py}, \path{scripts/22\_pseudo\_dagger.sh}): during approach, a depth-blob servo nudges pan/lift joints on top of ACT without a leader arm; frames with a sufficient nudge are logged into \path{so101\_bag\_clip\_bowl\_pseudo\_dagger} for fine-tuning. This is the same teacher idea as H3 with automatic rather than hybrid-eval corrections.
+
 \begin{hypothesis}[distillation]\label{hyp:h3}
 After one or two aggregation rounds, the RGB-only policy trained on $\mathcal{D}_{k}$ recovers a majority of the hybrid's in-distribution gain without the sensor, but less of its out-of-distribution gain.
+\end{hypothesis}
+
+\subsection{H5: phase-mix and force-free residual RL}
+\label{sec:phasemix}
+
+Force-conditioned residuals~\citep{xu2025crdagger,luo2024hilserl} are unavailable on this embodiment. We instead train a small residual SAC~\citep{haarnoja2018sac} whose observation is a 9-D feature vector (normalised depth error, blob offsets, six joint angles) and whose action is a bounded joint residual $\delta_t\in[-\Delta_{\max},\Delta_{\max}]^6$ added to a frozen ACT base. Dense reward comes from the same wrist-depth blob used by the analytic law (centre, approach $d^\star$, optional close/grasp terms); see \path{config/residual_rl.yaml} and \path{so101/rl}.
+
+\emph{Phase-mix} (\path{config/phase\_mix.yaml}, \path{so101/rl/phase\_mix\_policy.py}) composes three theories under one depth gate:
+\begin{equation}
+\act_t =
+\begin{cases}
+\pol(\obs_t) & d_t > d_{\mathrm{far}}\ \text{or blob missing} \quad\text{(far: BC)}\\[2pt]
+\pol(\obs_t)+\alpha\,\delta_t(\phi_t) & d_{\mathrm{near}} < d_t \le d_{\mathrm{far}} \quad\text{(mid: residual)}\\[2pt]
+\ctrl(\pol(\obs_t),\state_t,\depthmap_t) & d_t \le d_{\mathrm{near}} \quad\text{(near: analytic grasp)}.
+\end{cases}
+\label{eq:phasemix}
+\end{equation}
+Online learning pushes SAC transitions \emph{only} when the mid band is active, so near-phase overrides do not pollute the residual buffer. Default thresholds (shipped): $d_{\mathrm{far}}{=}380$\,mm, $d_{\mathrm{near}}{=}200$\,mm, with approach dampening below 260\,mm so ACT$+$residual cannot ``drive through'' the grasp band.
+
+\begin{hypothesis}[phase-mix]\label{hyp:h5}
+Under the same bag-clip protocol, phase-mix with a mid-band residual trained online improves contact-phase reliability relative to ACT alone and reduces overshoot relative to always-on residual, without requiring wrist force. Gains remain secondary to demonstration diversity for large scene changes.
 \end{hypothesis}
 
 \subsection{H4: a learned gate}
@@ -382,15 +409,16 @@ Orthogonal to H1--H4, two hand-back rules are compared within the hybrid: (a) \e
 
 The cell is a pair of SO-101 arms (leader for teleoperation, follower as the plant), six STS3215 servos per arm at 12\,V, an Intel RealSense D405 on the follower wrist (RGB and metric depth, aligned), a second D405 near the base, and a USB overhead RGB camera (\cref{fig:hardware}). Sensing runs on a separate Windows node (HP Omen) and is streamed over ZMQ to a Mac that runs control, training and evaluation (\cref{fig:views,fig:dashboard}). Camera connectivity uses startup failover across \texttt{ZMQ\_HOSTS}: a direct Ethernet link is tried first, then Wi-Fi, so a dropped Wi-Fi path does not require manual reconfiguration.
 
-Two evaluation protocols are checked into the repository. The keys task (\path{pen_to_keys.yaml}) is the task named in the pre-registered powered matrix (\cref{tab:matrix}). The bag-clip-in-bowl task (\path{bag_clip_in_bowl.yaml}) is the active real-robot development target as of November 2026: teleoperated demonstrations live in \path{so101_bag_clip_bowl} (${\approx}48$ episodes, wrist and overhead RGB plus metric depth), and the default ACT baseline is ResNet-18 with depth tokens, chunk length $K=100$, trained to a \texttt{best\_val} checkpoint. Scored runs use the shared \emph{protocol eval} loop (\path{so101/eval\_protocol.py}): independent trials per condition, human \texttt{y}/\texttt{n} success, logs under \path{outputs/eval/}. Successful autonomous trajectories can be appended automatically to a companion dataset \path{so101_bag_clip_bowl_eval}. Interactive evaluation is exposed through the dashboard and recipe files \path{config/recipes/act25.yaml}, \path{act200.yaml} and \path{reactive_act1.yaml}, which trade open-loop chunk length, replanning and low-pass smoothing without changing the frozen success criterion. HG-DAgger correction collection and fine-tune scripts (\path{scripts/18_dagger.sh}, \path{19_train_dagger.sh}) extend the same pipeline. Repository: \url{https://github.com/romil0001/SO101_Visuomotor_Manipulation}.
+Two evaluation protocols are checked into the repository. The keys task (\path{pen_to_keys.yaml}) is the task named in the pre-registered powered matrix (\cref{tab:matrix}). The bag-clip-in-bowl task (\path{bag_clip_in_bowl.yaml}) is the active real-robot development target as of late November 2026. Teleoperated demonstrations live in \path{so101_bag_clip_bowl} ($N{=}48$ episodes; cameras \texttt{wrist}, \texttt{overhead}, \texttt{base}; metric wrist depth). Companion sets: \path{so101_bag_clip_bowl_eval} ($N{=}7$ autonomous successes saved from protocol scoring) and \path{so101_bag_clip_bowl_pseudo_dagger} ($N{=}3$ depth-correction episodes). Default ACT baseline: ResNet-18 with depth tokens, $K{=}100$, checkpoint family \path{outputs/train/act_so101_bag_clip_bowl_v2}. SmolVLA fine-tunes from \path{lerobot/smolvla_base} live under \path{outputs/train/smolvla_so101_bag_clip_bowl_v2}. Residual / phase-mix weights: \path{outputs/train/residual_rl_act}, \path{outputs/train/phase_mix_act} (\path{scripts/24_residual_rl.sh}). Scored runs use protocol eval (\path{so101/eval\_protocol.py}): independent trials, human \texttt{y}/\texttt{n}, logs under \path{outputs/eval/}. Interactive eval uses the dashboard and recipes (\path{act25.yaml}, \path{act200.yaml}, \path{reactive_act1.yaml}). HG-DAgger: \path{scripts/18_dagger.sh}, \path{19_train_dagger.sh}. Repository: \url{https://github.com/romil0001/SO101_Visuomotor_Manipulation}.
 
-\textbf{Early bag-clip protocol scores (not a completed powered study).} Exploratory ACT-only protocol runs on bag-clip-in-bowl, logged under \path{outputs/eval/}, have not reached the pre-registered in-distribution budget (\cref{sec:stats}). On the incomplete runs recorded to date, success is roughly 15\% overall. These numbers are reported for transparency only; they do not support claims about hybrid depth, distillation, or learned gates, and they are not substituted for the fixture summaries in \cref{sec:pilot}.
+\paragraph{Interim bag-clip outcomes (not powered).}
+Exploratory ACT protocol sessions remain incomplete relative to the pre-registered ID budget (\cref{sec:stats}): roughly ${\sim}27$ scored trials with ${\sim}4$ successes (${\sim}15\%$ overall) across partial left/centre/right grids; many sessions end without a durable \path{summary.json}. These rates are reported for transparency only. Qualitative robotics notes from hybrid / residual / phase-mix bring-up: (i)~frozen ACT often approaches in the right direction but overshoots without closure; (ii)~always-on residual can thrash or ``drive through'' contact unless mid-band dampening and early near hand-off ($d_{\mathrm{near}}{\approx}200$\,mm) are used; (iii)~operator ``force grasp'' keys were abandoned after gripper mapping proved unreliable for labelling. Online residual SAC logs (${\approx}110$ episode rows under \path{residual_rl_act}) show episodic returns moving from order $-10^3$ toward less negative values but remaining far from a success-shaped regime; early \path{phase_mix_act} rows often record \texttt{mid\_steps}${=}0$, indicating the mid band was rarely entered under those settings---a diagnostic for threshold / blob tuning, not a success claim. No row of \cref{tab:matrix} has a completed powered comparison yet.
 
 \subsection{Factors and conditions}
 
 \begin{table}[t]
 \centering\small
-\caption{Pre-registered experiment matrix. Each row is run under identical protocol, cameras, task string and operator script. ID: three key positions. OOD: table height $\pm$2\,cm via a riser, a larger/smaller key ring, and two distractor objects. Minimum trials per row and split are set by the power analysis in \cref{sec:stats}.}
+\caption{Pre-registered experiment matrix (keys protocol) plus bag-clip amendment rows. Each row uses identical cameras, task string and operator script within a task. ID: three object positions. OOD: height / scale / distractors as in the plan. Trial minima from \cref{sec:stats}.}
 \label{tab:matrix}
 \begin{tabularx}{\textwidth}{@{}l l l X@{}}
 \toprule
@@ -401,6 +429,8 @@ A2 & ACT & input tokens & H2 \\
 A3 & ACT + hybrid (threshold gate) & override & H1 \\
 A4 & ACT + hybrid (learned gate) & override & H4 \\
 A5 & ACT retrained on $\mathcal{D}_1$, RGB-only & distilled & H3 \\
+A6 & ACT + residual SAC (always on) & residual features & ablation vs A7 \\
+A7 & ACT + phase-mix & mid residual $+$ near override & H5 \\
 S1 & SmolVLA & none & baseline \\
 S2 & SmolVLA + hybrid (threshold gate) & override & H1 (VLA base) \\
 S3 & SmolVLA + hybrid (learned gate) & override & H4 (VLA base) \\
@@ -484,11 +514,12 @@ Success rates are reported with 95\% Wilson intervals~\citep{wilson1927}. Pairwi
 The programme is organised as five phases, each gated by a deliverable rather than a date.
 
 \begin{enumerate}[leftmargin=*,itemsep=3pt]
-\item \textbf{Instrumentation.} Add per-trial failure class, recovery events, time-to-closure and $e_{t_c}$ to the protocol logger; add Wilson intervals, Fisher/Beta comparison and a sequential-test stopping rule to the summary; add the \emph{flush} hand-back and an OOD condition set to the protocol YAML. \emph{Status (Nov 2026):} protocol eval, ZMQ failover, dashboard eval launch, success-demo export to \texttt{*\_eval} datasets, HG-DAgger scripts and the bag-clip protocol YAML are implemented; exploratory bag-clip ACT eval is logging under \path{outputs/eval/} but the powered matrix dry run on keys (A1/A3, 10 trials each) is not yet complete.
-\item \textbf{H1 and H2.} Record the demonstration corpus with depth; train A1, A2 and the SmolVLA fine-tune; run A1--A3 and S1--S2 to the pre-registered budget with interleaving and blinding. Deliverable: the first controlled answer to \cref{rq:proxy} and the in-distribution half of \cref{rq:where}.
-\item \textbf{H3.} Collect $\mathcal{D}_1$ from the A3 rollouts; retrain RGB-only ACT; run A5. Deliverable: whether depth can be removed at test time (\cref{rq:where}).
-\item \textbf{H4.} Extract closure-onset labels from the corpus; train $f_\phi$; run A4 and S3, plus the $d_{\mathrm{enter}}$ sensitivity sweep on A3/S2. Deliverable: \cref{rq:gate}.
-\item \textbf{OOD and synthesis.} Run the OOD split for every row that survived phase 2--4; analyse the ID--OOD interaction. Deliverable: \cref{rq:ood} and the final comparison across the four depth uses.
+\item \textbf{Instrumentation.} Protocol logger, Wilson / Fisher tooling, flush hand-back, OOD YAML. \emph{Status (28~Nov~2026):} protocol eval, ZMQ failover, dashboard eval launch, success-demo export, HG-DAgger, depth pseudo-DAgger, residual SAC and phase-mix policies are implemented; powered dry run on keys (A1/A3) still incomplete.
+\item \textbf{H1 and H2.} Bag-clip corpus $N{=}48$ with depth; ACT v2 and SmolVLA v2 trained. Next: run A1--A3 and S1--S2 to budget with interleaving. Deliverable: \cref{rq:proxy} and ID half of \cref{rq:where}.
+\item \textbf{H3 / pseudo-DAgger.} Seed set $N{=}3$ pseudo-DAgger episodes exists; expand corrections and fine-tune A5. Deliverable: distillation without test-time depth.
+\item \textbf{H5 phase-mix.} Online residual and phase-mix training loops are live; retune mid-band entry so \texttt{mid\_steps}$>0$, then score A6/A7 against A1/A3 at protocol budget. Deliverable: \cref{rq:phasemix}.
+\item \textbf{H4.} Closure-onset labels; train $f_\phi$; run A4/S3 and $d_{\mathrm{enter}}$ sweep. Deliverable: \cref{rq:gate}.
+\item \textbf{OOD and synthesis.} OOD split for surviving rows; scene-diversity demos for left/centre/right. Deliverable: \cref{rq:ood} and final comparison across depth uses.
 \end{enumerate}
 
 \paragraph{Risks.}
@@ -497,14 +528,14 @@ The programme is organised as five phases, each gated by a deliverable rather th
 % ---------------------------------------------------------------------------
 \section{Discussion and expected impact}
 
-If \cref{hyp:h1} holds and \cref{hyp:h2} holds as stated, the conclusion is that for small-data imitation learning on force-blind hardware, geometric information is best applied \emph{outside} the network, in the controller, and the common practice of concatenating a depth channel is not merely unhelpful but a source of variance. If \cref{hyp:h3} then holds, the controller's role becomes transitional: it is a teacher that makes the RGB policy contact-aware, after which the sensor can be removed, which matters for cost-constrained deployments. If \cref{hyp:h4} holds, the learned-coarse / analytic-fine pattern becomes a general recipe in which only the hand-off is learned, a far smaller learning problem than residual RL and one that needs neither force sensing nor a simulator. A negative result on \cref{hyp:h1} would be equally informative: it would indicate that grasp instability on this embodiment is dominated by lateral error or by closure timing rather than by height, redirecting effort toward lateral servoing on the wrist image or toward closure prediction.
+If \cref{hyp:h1} holds and \cref{hyp:h2} holds as stated, the conclusion is that for small-data imitation learning on force-blind hardware, geometric information is best applied \emph{outside} the network, in the controller, and concatenating a depth channel is not merely unhelpful but a source of variance. If \cref{hyp:h3} holds, the controller becomes a teacher that can later be removed. If \cref{hyp:h5} holds, a force-free residual is useful only in a depth-bounded mid band; always-on residuals and human ``grasp'' labels are poor substitutes. If \cref{hyp:h4} holds, only the hand-off need be learned. Interim bring-up already suggests a different lesson for \emph{scene} change: left/centre/right generalisation is dominated by demonstration diversity~\citep{lin2025scaling}, with hybrid/phase-mix as contact-phase adapters rather than as a replacement for teleop coverage. A negative result on \cref{hyp:h1} would redirect effort toward lateral servoing or closure timing.
 
-Beyond the specific hypotheses, the programme contributes an evaluation standard for single-cell low-cost robotics: pre-registered matrices, powered budgets, interleaved and blinded scoring, failure attribution, and sequential stopping, all implemented in a protocol file that travels with the code.
+Beyond the hypotheses, the programme contributes an evaluation standard for single-cell low-cost robotics: pre-registered matrices, powered budgets, interleaved scoring, failure attribution, and sequential stopping in protocol YAML that travels with the code.
 
 % ---------------------------------------------------------------------------
 \section{Conclusion}
 
-We have cast the depth-assisted hybrid grasp of the SO-101 platform as a machine-learning research programme rather than a pipeline feature. The central object is a gated switched policy in which metric wrist depth stands in for the force feedback the embodiment lacks; the central question is where in the learning problem that depth should enter. The formulation yields four falsifiable hypotheses, an identified and remediable interaction with action chunking, a learned-gate extension whose labels come for free from existing demonstrations, and a powered, pre-registered real-robot protocol. As of November 2026 the repository implements the hybrid override, depth-in-ACT training, protocol eval on keys and bag-clip tasks, and the instrumentation needed for the pre-registered matrix; early bag-clip ACT scores remain low and incomplete. The remaining work is to run the powered comparisons to budget, not to claim them from pilot logs.
+We have cast depth-assisted contact control on the SO-101 as a machine-learning research programme rather than a pipeline feature. Metric wrist depth stands in for missing force feedback; the question is where that signal should enter---model, analytic override, teacher, residual, or learned gate. Version~1.2 adds phase-mix (far BC / mid force-free residual / near depth-grasp) and records interim bag-clip outcomes honestly: ACT~${\sim}15\%$ on incomplete protocol grids, residual returns still negative, phase-mix mid-band occupancy not yet reliable, powered matrix unfinished. The remaining work is diverse demonstrations plus scored A1/A3/A7 comparisons to budget---not claims from fixture pilots or unpowered logs.
 
 % ---------------------------------------------------------------------------
 \bibliographystyle{plainnat}
@@ -543,15 +574,33 @@ $\mathcal{D}_k$ & aggregated dataset after $k$ override-as-teacher rounds \\
 Parameter & Value & Role \\
 \midrule
 \texttt{roi\_frac} ($\rho$) & 0.30 & centred ROI fraction for \cref{eq:roi} \\
-\texttt{enter\_mm} ($d_{\mathrm{enter}}$) & 180 & take control \\
+\texttt{enter\_mm} ($d_{\mathrm{enter}}$) & 200 & take control (earlier hand-off) \\
 \texttt{target\_mm} ($d^\star$) & 95 & servo set-point \\
-\texttt{exit\_mm} ($d_{\mathrm{exit}}$) & 280 & release control \\
-\texttt{tol\_mm} ($\tau$) & 15 & closure band \\
+\texttt{exit\_mm} ($d_{\mathrm{exit}}$) & 300 & release control \\
+\texttt{tol\_mm} ($\tau$) & 28 & closure band \\
 \texttt{min\_mm}, \texttt{max\_mm} & 40, 2000 & valid depth range \\
-\texttt{gain\_deg\_per\_mm} ($\kappa$) & 0.08 & proportional gain \\
-\texttt{max\_delta\_deg} ($\Delta_{\max}$) & 4.0 & per-step rate limit per joint \\
+\texttt{gain\_deg\_per\_mm} ($\kappa$) & 0.10 & proportional gain \\
+\texttt{max\_delta\_deg} ($\Delta_{\max}$) & 5.0 & per-step rate limit per joint \\
+\texttt{approach\_dampen} & 0.35 & shrink base arm deltas while approaching \\
 \texttt{vertical\_joints} ($\mathcal{V}$) & lift, elbow & joints the law moves \\
-\texttt{gripper\_closed}, \texttt{hold\_close\_frames} & 15, 8 & closure value and hold length \\
+\texttt{gripper\_closed}, \texttt{hold\_close\_frames} & 2.0, 20 & closure value and hold length \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Phase-mix defaults (as shipped)}
+\begin{table}[h]
+\centering\small
+\caption{Defaults in \texttt{config/phase\_mix.yaml}. Mid-band SAC learns only while $d_{\mathrm{near}}<d\le d_{\mathrm{far}}$.}
+\begin{tabular}{@{}lrl@{}}
+\toprule
+Parameter & Value & Role \\
+\midrule
+\texttt{far\_enter\_mm} & 380 & below this: mid residual allowed \\
+\texttt{near\_enter\_mm} & 200 & at/below: analytic depth-grasp \\
+\texttt{approach\_dampen\_mm} & 260 & extra arm dampening in mid \\
+\texttt{max\_delta\_deg} (SAC) & 4.0 & residual joint bound \\
+\texttt{auto\_close} & false & disabled after failed human-grasp labelling \\
 \bottomrule
 \end{tabular}
 \end{table}
