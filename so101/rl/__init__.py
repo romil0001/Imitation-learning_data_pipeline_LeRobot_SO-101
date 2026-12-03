@@ -3,6 +3,7 @@
 from so101.rl.dense_reward import DenseDepthReward, DenseDepthRewardConfig, RewardStep
 from so101.rl.phase_mix_policy import PhaseMixPolicy
 from so101.rl.residual_sac import ResidualSAC, ResidualSACConfig
+from so101.rl.rgb_encoder import TinyRgbEncoder
 
 __all__ = [
     "DenseDepthReward",
@@ -11,4 +12,5 @@ __all__ = [
     "RewardStep",
     "ResidualSAC",
     "ResidualSACConfig",
+    "TinyRgbEncoder",
 ]

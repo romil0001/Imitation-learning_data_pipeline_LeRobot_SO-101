@@ -70,9 +70,10 @@ def test_catalog_splits_setup_and_ml() -> None:
         "protocol",
     ):
         assert name in setup
-    for name in ("act", "act-jax", "smolvla", "gemfuse"):
+    for name in ("act", "act-jax", "smolvla", "gemfuse", "depth-only"):
         assert name in ml
     assert get("hybrid").load is not None
+    assert get("depth-only").load is not None
     assert get("depth-grasp").load is None
     assert get("act").train is not None
     assert get("smolvla").train is None

@@ -68,7 +68,7 @@ def run_residual_rl_loop(
             f"near≤{getattr(policy, 'near_enter_mm', '?')}mm",
             flush=True,
         )
-    print("Keys: e/space=end episode  q=quit", flush=True)
+    print("Keys: Space/e=end episode  A/q=quit", flush=True)
 
     for ep in range(num_episodes):
         if home_fn is not None:
@@ -78,14 +78,17 @@ def run_residual_rl_loop(
         steps = 0
         mid_steps = 0
         t0 = time.perf_counter()
-        prev_feat: np.ndarray | None = None
+        prev_prop: np.ndarray | None = None
         prev_res: np.ndarray | None = None
         prev_phase: str | None = None
+        prev_image: Any = None
         print(f"Episode {ep + 1}/{num_episodes} — exploring", flush=True)
+        if getattr(agent.cfg, "use_rgb", False):
+            print("Residual obs: depth props + wrist RGB embedding", flush=True)
 
         while time.perf_counter() - t0 < episode_duration_s:
             key = keys.poll() if keys is not None else None
-            if key == "q":
+            if key in {"q", "a"}:
                 print("Quit", flush=True)
                 agent.save(output_dir)
                 return completed
@@ -103,26 +106,37 @@ def run_residual_rl_loop(
             action = policy.select_action(image, qpos, depth_u16=depth_u16)
             follower.send_action(action_dict_from_qpos(action))
             try:
-                publish_live_joints(qpos, action)
+                publish_live_joints(qpos, action, step=steps)
             except Exception:  # noqa: BLE001
                 pass
 
             rs = reward_fn.step(qpos, depth_u16, done=False)
             r = float(rs.reward)
-            if prev_feat is not None and prev_res is not None and _should_learn(policy, prev_phase):
-                agent.push(prev_feat, prev_res, r, rs.features, done=False)
+            if prev_prop is not None and prev_res is not None and _should_learn(policy, prev_phase):
+                agent.push(
+                    prev_prop,
+                    prev_res,
+                    r,
+                    rs.features,
+                    done=False,
+                    image_rgb=prev_image,
+                    next_image_rgb=image,
+                    camera_names=camera_names,
+                )
                 if agent._steps % max(1, agent.cfg.update_every) == 0:
-                    stats = agent.update()
-                    if stats and steps % 25 == 0:
-                        phase_s = f" phase={getattr(policy, 'last_phase', '-')}"
-                        print(
-                            f"  step={steps} R_ep={ep_ret:.2f} "
-                            f"r={r:.3f} d={rs.depth_mm or float('nan'):.0f} "
-                            f"q={stats.get('q_loss', float('nan')):.3f}{phase_s}",
-                            flush=True,
-                        )
+                    agent.update()
+            if steps % 25 == 0:
+                phase_s = getattr(policy, "last_phase", "-")
+                d_mm = rs.depth_mm if rs.depth_mm is not None else float("nan")
+                ox = rs.offset_xy[0] if rs.offset_xy is not None else float("nan")
+                print(
+                    f"  step={steps} R_ep={ep_ret:.2f} r={r:.3f} "
+                    f"d={d_mm:.0f} ox={ox:+.2f} phase={phase_s} mid={mid_steps}",
+                    flush=True,
+                )
             ep_ret += r
-            prev_feat = rs.features
+            prev_prop = rs.features
+            prev_image = image
             prev_res = (
                 policy.last_residual
                 if policy.last_residual is not None
@@ -137,12 +151,23 @@ def run_residual_rl_loop(
                 sleep(leftover)
 
         # bootstrap terminal transition
-        if prev_feat is not None and prev_res is not None and _should_learn(policy, prev_phase):
+        if prev_prop is not None and prev_res is not None and _should_learn(policy, prev_phase):
             obs = follower.get_observation()
+            images = rgbs_from_obs(obs, camera_names)
+            image = images[0] if len(images) == 1 else images
             qpos = qpos_from_obs(obs)
             depth_u16 = depth_source.latest_depth(depth_camera_name)
             rs = reward_fn.step(qpos, depth_u16, done=True)
-            agent.push(prev_feat, prev_res, rs.reward, rs.features, done=True)
+            agent.push(
+                prev_prop,
+                prev_res,
+                rs.reward,
+                rs.features,
+                done=True,
+                image_rgb=prev_image,
+                next_image_rgb=image,
+                camera_names=camera_names,
+            )
             agent.update()
             ep_ret += float(rs.reward)
 
@@ -177,18 +202,21 @@ def residual_rl_from_env(
     residual_checkpoint: str = "",
     output_dir: str = "",
     config_path: str = "",
+    grasp_config: str = "",
     num_episodes: int = 20,
     episode_duration_s: float = 45.0,
     policy: str = "act",
     confirm: bool = True,
     explore: bool = True,
     device: str = "",
+    n_action_steps: int | None = None,
+    recipe: str = "",
 ) -> int:
     """Hardware entry: load ACT, optional residual warm-start, online SAC."""
     from so101.config import load_cameras, load_ports, project_root
     from so101.eval import _dataset_home_qpos, _load_eval_policy
     from so101.hardware import make_follower
-    from so101.home import interpolate_to_qpos, safe_power_down
+    from so101.home import interpolate_to_qpos, move_to_rest, resolve_rest_qpos, safe_power_down
     from so101.keys import OperatorKeys
     from so101.train import detect_device
     from so101.zmq_rgbd import LatestZMQRGBD
@@ -209,14 +237,57 @@ def residual_rl_from_env(
     residual_scale = float(ctrl.get("residual_scale", 1.0))
     low_pass_alpha = float(ctrl.get("low_pass_alpha", 0.0))
     auto_close = bool(ctrl.get("auto_close", True))
-    auto_close_tol_mm = float(ctrl.get("auto_close_tol_mm", 40.0))
-    gripper_closed = float(
-        ctrl.get("gripper_closed", (raw.get("reward") or {}).get("gripper_closed", 2.0))
-    )
     far_enter_mm = float(phases.get("far_enter_mm", 280.0))
     near_enter_mm = float(phases.get("near_enter_mm", 180.0))
     dev = device.strip() or detect_device()
     sac_cfg.device = "mps" if dev == "mps" else ("cuda" if dev == "cuda" else "cpu")
+
+    from so101.grasp_config import load_grasp_config
+
+    # Same grasp YAML as hybrid eval (CLI/GRASP_CONFIG wins over residual_rl.yaml).
+    grasp_path = (grasp_config or "").strip() or str(
+        raw.get("grasp_config") or "config/hybrid_grasp.yaml"
+    )
+    if grasp_path and not Path(grasp_path).is_file():
+        alt = root / grasp_path
+        if alt.is_file():
+            grasp_path = str(alt)
+    grasp_cfg = load_grasp_config(grasp_path or None) if grasp_path else None
+    # hybrid_grasp.yaml is the source of truth for depth target / jaws / tol.
+    if grasp_cfg is not None:
+        reward_cfg.apply_grasp(grasp_cfg)
+        print(
+            f"Grasp YAML: {grasp_path}  target={grasp_cfg.target_mm:.0f}±"
+            f"{grasp_cfg.tol_mm:.0f}mm stall≥{grasp_cfg.stall_gap} "
+            f"closed={grasp_cfg.gripper_closed}",
+            flush=True,
+        )
+    auto_close_tol_mm = float(
+        ctrl.get(
+            "auto_close_tol_mm",
+            getattr(grasp_cfg, "tol_mm", reward_cfg.grasp_depth_tol_mm) if grasp_cfg else 40.0,
+        )
+    )
+    gripper_closed = float(
+        getattr(grasp_cfg, "gripper_closed", None)
+        if grasp_cfg is not None
+        else ctrl.get("gripper_closed", reward_cfg.gripper_closed)
+    )
+    gripper_open = float(
+        getattr(grasp_cfg, "gripper_open", None)
+        if grasp_cfg is not None
+        else ctrl.get("gripper_open", reward_cfg.gripper_open)
+    )
+    stall_gap = float(
+        getattr(grasp_cfg, "stall_gap", None)
+        if grasp_cfg is not None
+        else ctrl.get("stall_gap", reward_cfg.stall_gap)
+    )
+    hold_close_frames = int(
+        getattr(grasp_cfg, "hold_close_frames", None)
+        if grasp_cfg is not None
+        else ctrl.get("hold_close_frames", 20)
+    )
 
     default_out = "phase_mix_act" if use_phase_mix else "residual_rl_act"
     out = Path(output_dir) if output_dir.strip() else root / "outputs" / "train" / default_out
@@ -237,38 +308,36 @@ def residual_rl_from_env(
         image_height=cam0.height,
         image_width=cam0.width,
         grasp_config="",
-        n_action_steps=5,
-        recipe="",
+        n_action_steps=n_action_steps if n_action_steps is not None else 25,
+        recipe=recipe or "",
         low_pass_alpha=0.3,
     )
 
     if residual_checkpoint.strip():
         agent = ResidualSAC.load(residual_checkpoint.strip(), device=sac_cfg.device)
         # keep buffer empty for new run but reuse weights
-        agent.buffer = agent.buffer.__class__(
-            agent.cfg.buffer_size, agent.cfg.obs_dim, agent.cfg.act_dim
-        )
+        agent.empty_buffer()
         # Prefer YAML max_delta for safety even when warm-starting
         agent.cfg.max_delta_deg = sac_cfg.max_delta_deg
         agent.cfg.alpha = sac_cfg.alpha
+        if bool(sac_cfg.use_rgb) != bool(agent.cfg.use_rgb):
+            print(
+                f"Warning: YAML use_rgb={sac_cfg.use_rgb} vs checkpoint "
+                f"use_rgb={agent.cfg.use_rgb} — keeping checkpoint layout.",
+                flush=True,
+            )
     else:
         agent = ResidualSAC(sac_cfg)
 
     reward_fn = DenseDepthReward(reward_cfg)
     if use_phase_mix:
-        from so101.grasp_config import load_grasp_config
         from so101.rl.phase_mix_policy import PhaseMixPolicy
 
-        grasp_path = str(raw.get("grasp_config") or "")
-        if grasp_path and not Path(grasp_path).is_file():
-            alt = root / grasp_path
-            if alt.is_file():
-                grasp_path = str(alt)
         policy_obj = PhaseMixPolicy(
             base_policy,
             agent,
             reward_fn,
-            grasp_cfg=load_grasp_config(grasp_path or None),
+            grasp_cfg=grasp_cfg,
             explore=explore,
             far_enter_mm=far_enter_mm,
             near_enter_mm=near_enter_mm,
@@ -280,6 +349,10 @@ def residual_rl_from_env(
             auto_close=auto_close,
             auto_close_tol_mm=auto_close_tol_mm,
             gripper_closed=gripper_closed,
+            gripper_open=gripper_open,
+            stall_gap=stall_gap,
+            hold_close_frames=hold_close_frames,
+            camera_names=names,
         )
     else:
         policy_obj = ResidualRLPolicy(
@@ -293,10 +366,16 @@ def residual_rl_from_env(
             auto_close=auto_close,
             auto_close_tol_mm=auto_close_tol_mm,
             gripper_closed=gripper_closed,
+            gripper_open=gripper_open,
+            stall_gap=stall_gap,
+            hold_close_frames=hold_close_frames,
+            grasp_cfg=grasp_cfg,
+            camera_names=names,
         )
     print(
         f"Control: base_scale={base_scale} residual_scale={residual_scale} "
         f"low_pass={low_pass_alpha} auto_close={auto_close}@{auto_close_tol_mm:.0f}mm "
+        f"stall={stall_gap} "
         f"max_delta=±{agent.cfg.max_delta_deg}°",
         flush=True,
     )
@@ -319,7 +398,9 @@ def residual_rl_from_env(
     depth_source = LatestZMQRGBD(cam0.zmq_host, cam0.zmq_port)
     depth_source.wait_for_depth("wrist", timeout_s=20.0)
     home = _dataset_home_qpos(root, dataset_name)
-    rest = home
+    rest = move_to_rest(follower, root, fallback=home, sleep=time.sleep)
+    if rest is None:
+        rest = home
 
     def _go_home() -> None:
         print(f"Home {list(home)}", flush=True)
@@ -327,7 +408,7 @@ def residual_rl_from_env(
 
     try:
         _go_home()
-        with OperatorKeys(allowed={"q", "e", " "}) as op_keys:
+        with OperatorKeys(allowed={"a", "q", "e", " "}) as op_keys:
             return run_residual_rl_loop(
                 follower=follower,
                 policy=policy_obj,
@@ -348,7 +429,7 @@ def residual_rl_from_env(
         raise SystemExit(130) from None
     finally:
         try:
-            safe_power_down(follower, rest, sleep=time.sleep)
+            safe_power_down(follower, resolve_rest_qpos(root, rest), sleep=time.sleep)
         finally:
             depth_source.close()
             try:

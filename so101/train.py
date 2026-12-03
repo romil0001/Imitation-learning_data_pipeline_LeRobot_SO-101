@@ -37,6 +37,28 @@ def set_seed(seed: int) -> None:
         torch.cuda.manual_seed_all(seed)
 
 
+def resolve_camera_subset(
+    available: list[str] | tuple[str, ...],
+    cameras: str | list[str] | tuple[str, ...] | None,
+) -> list[str]:
+    """Pick a subset of dataset cameras (order preserved). Empty/None → all."""
+    avail = [str(n) for n in available]
+    if cameras is None:
+        return avail
+    if isinstance(cameras, str):
+        wanted = [p.strip() for p in cameras.split(",") if p.strip()]
+    else:
+        wanted = [str(p).strip() for p in cameras if str(p).strip()]
+    if not wanted:
+        return avail
+    missing = [n for n in wanted if n not in avail]
+    if missing:
+        raise ValueError(
+            f"Requested cameras {wanted} not in dataset cameras {avail} (missing {missing})"
+        )
+    return wanted
+
+
 def _worker_init_fn(worker_id: int) -> None:
     """Prevent OpenCV thread contention across PyTorch DataLoader workers and seed RNGs."""
     cv2.setNumThreads(0)
@@ -163,6 +185,8 @@ class ACTChunkDataset(Dataset):
         # Keep small: each cached episode holds full-res multi-cam RGB (+ depth).
         # Large caches + DataLoader workers blew Mac unified memory (watchdog panic).
         max_cached_episodes: int = 2,
+        camera_names: list[str] | tuple[str, ...] | None = None,
+        use_depth: bool | None = None,
     ) -> None:
         self.root = Path(root)
         self.ds = SO101Dataset(self.root)
@@ -176,8 +200,14 @@ class ACTChunkDataset(Dataset):
         self.action_mean = np.asarray(stats["action_mean"], dtype=np.float32)
         self.action_std = np.asarray(stats["action_std"], dtype=np.float32)
 
-        self.camera_names = list(self.ds.meta.names())
-        self.use_depth = bool(self.ds.meta.use_depth)
+        if camera_names is None:
+            self.camera_names = list(self.ds.meta.names())
+        else:
+            self.camera_names = resolve_camera_subset(self.ds.meta.names(), list(camera_names))
+        # Depth is wrist-tied in this cell — drop it unless the depth cam is trained.
+        want_depth = bool(self.ds.meta.use_depth) if use_depth is None else bool(use_depth)
+        depth_cam = str(self.ds.meta.depth_camera_name or "wrist")
+        self.use_depth = want_depth and depth_cam in self.camera_names
 
         if episode_indices is None:
             episode_indices = list(range(self.ds.meta.episode_count))
@@ -408,6 +438,7 @@ def train(
     backend: str = "torch",
     force_train: list[int] | tuple[int, ...] | None = None,
     init_checkpoint: str | Path | None = None,
+    camera_names: list[str] | tuple[str, ...] | str | None = None,
 ) -> Path:
     dataset_root = Path(dataset_root)
     output_dir = Path(output_dir)
@@ -434,6 +465,7 @@ def train(
             lr_backbone=lr_backbone,
             lr_rest=lr_rest,
             weight_decay=weight_decay,
+            camera_names=camera_names,
         )
 
     device = device or detect_device()
@@ -450,15 +482,18 @@ def train(
     pin_memory = device == "cuda"
 
     ds = SO101Dataset(dataset_root)
+    cam_names = resolve_camera_subset(ds.meta.names(), camera_names)
+    depth_cam = str(ds.meta.depth_camera_name or "wrist")
+    use_depth = bool(ds.meta.use_depth) and depth_cam in cam_names
     train_episodes, val_episodes = split_episodes(
         ds.meta.episode_count, val_frac=val_frac, seed=seed, force_train=force_train
     )
-    if cfg.use_depth != ds.meta.use_depth:
+    if cfg.use_depth != use_depth or (use_depth and cfg.depth_camera_name != depth_cam):
         cfg = ACTConfig(
             **{
                 **cfg.to_dict(),
-                "use_depth": ds.meta.use_depth,
-                "depth_camera_name": ds.meta.depth_camera_name,
+                "use_depth": use_depth,
+                "depth_camera_name": depth_cam,
             }
         )
 
@@ -478,7 +513,13 @@ def train(
     )
 
     data = ACTChunkDataset(
-        dataset_root, cfg, stats, episode_indices=train_episodes, augment=augment
+        dataset_root,
+        cfg,
+        stats,
+        episode_indices=train_episodes,
+        augment=augment,
+        camera_names=cam_names,
+        use_depth=use_depth,
     )
     if len(data) < 1:
         raise ValueError(f"No frames in train split of {dataset_root}")
@@ -501,7 +542,13 @@ def train(
     val_loader: DataLoader | None = None
     if val_episodes:
         val_data = ACTChunkDataset(
-            dataset_root, cfg, stats, episode_indices=val_episodes, augment=False
+            dataset_root,
+            cfg,
+            stats,
+            episode_indices=val_episodes,
+            augment=False,
+            camera_names=cam_names,
+            use_depth=use_depth,
         )
         if len(val_data) >= 1:
             val_bs = min(batch_size, len(val_data))
@@ -523,7 +570,7 @@ def train(
         "val_frac": val_frac,
         "eval_every": eval_every,
         "task": ds.meta.task,
-        "camera_names": list(ds.meta.names()),
+        "camera_names": list(cam_names),
         "lr_backbone": lr_backbone,
         "lr_rest": lr_rest,
         "warmup_steps": warmup_steps,
@@ -642,6 +689,7 @@ def train_from_env(
     backend: str = "torch",
     corrections_name: str = "",
     init_checkpoint: str = "",
+    cameras: str = "",
 ) -> Path:
     from so101.config import project_root
     from so101.dataset.combine import combine_datasets
@@ -682,6 +730,9 @@ def train_from_env(
         if not output_dir:
             output_dir = str(root / "outputs" / "train" / f"act_{dataset_name}_dagger")
     meta = SO101Dataset(dataset_root).meta
+    cam_names = resolve_camera_subset(meta.names(), cameras.strip() or None)
+    depth_cam = str(meta.depth_camera_name or "wrist")
+    use_depth = bool(meta.use_depth) and depth_cam in cam_names
     device = detect_device() if backend == "torch" else "cpu"
     if batch_size <= 0:
         if backend == "jax":
@@ -693,16 +744,19 @@ def train_from_env(
         else:
             batch_size = 1
     out = Path(output_dir) if output_dir else root / "outputs" / "train" / f"act_{dataset_name}"
+    if cameras.strip() and not output_dir:
+        cam_tag = "_".join(cam_names)
+        out = root / "outputs" / "train" / f"act_{dataset_name}_{cam_tag}"
     cfg = ACTConfig(
-        use_depth=meta.use_depth,
-        depth_camera_name=meta.depth_camera_name,
+        use_depth=use_depth,
+        depth_camera_name=depth_cam,
         backend=backend,
     )
     print(
         f"ACT train  dataset={dataset_root}  backend={backend}  device={device}  "
-        f"batch={batch_size}  steps={steps}  depth={meta.use_depth}"
+        f"batch={batch_size}  steps={steps}  depth={use_depth}"
     )
-    print(f"  seed={seed}  val_frac={val_frac}  eval_every={eval_every}")
+    print(f"  cameras={cam_names}  seed={seed}  val_frac={val_frac}  eval_every={eval_every}")
     print(f"Checkpoints: {out}/last and {out}/best_val (pick best_val for protocol eval)")
     return train(
         dataset_root=dataset_root,
@@ -717,4 +771,5 @@ def train_from_env(
         backend=backend,
         force_train=force_train,
         init_checkpoint=init_path or None,
+        camera_names=cam_names,
     )

@@ -23,6 +23,19 @@ def test_depth_colormap_shape() -> None:
     assert vis.dtype == np.uint8
 
 
+def test_depth_colormap_near_range_not_crushed() -> None:
+    """Grasp-range depths (~120mm) must not map to near-black under auto scale."""
+    z = np.full((32, 32), 150, dtype=np.uint16)
+    z[10:20, 10:20] = 120
+    vis = depth_colormap_bgr(z)  # auto max_mm
+    # Center patch should be clearly brighter than a fixed 2000mm stretch would allow.
+    center = float(vis[15, 15].mean())
+    crushed = depth_colormap_bgr(z, max_mm=2000)
+    crushed_center = float(crushed[15, 15].mean())
+    assert center > crushed_center
+    assert center > 40
+
+
 def test_wait_for_depth_returns_when_present() -> None:
     from so101.zmq_rgbd import LatestZMQRGBD
 

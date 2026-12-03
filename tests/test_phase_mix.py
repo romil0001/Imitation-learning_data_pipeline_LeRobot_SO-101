@@ -100,6 +100,46 @@ def test_phase_near_uses_grasp() -> None:
     assert float(out[5]) <= 10.0
 
 
+def test_phase_stays_near_while_grasp_busy_even_if_depth_spikes() -> None:
+    """Depth spike mid-close must not hand the jaw back to ACT (open/close chatter)."""
+    policy = _policy(far=500.0, near=200.0)
+    policy.grasp.cfg.hold_close_frames = 40
+    policy.grasp.cfg.retry_on_miss = 0
+    policy.grasp.cfg.detect_grasp = True
+    policy.grasp.cfg.track_enabled = False
+    img = np.zeros((8, 8, 3), dtype=np.uint8)
+    state = np.array([0, 0, 0, 0, 0, 55], dtype=np.float32)
+    out = policy.select_action(img, state, depth_u16=_depth(32, 32, 100))
+    assert policy.grasp.phase == "closing"
+    assert float(out[5]) == 2.0
+    # Depth spikes above near_enter — still near + closed while closing.
+    out2 = policy.select_action(img, state, depth_u16=_depth(32, 32, 400))
+    assert policy.last_phase == "near"
+    assert policy.grasp.phase == "closing"
+    assert float(out2[5]) == 2.0
+
+
+def test_phase_mix_place_after_held_keeps_act_and_closed_jaw() -> None:
+    policy = _policy(far=500.0, near=200.0)
+    policy.grasp.cfg.place_after_held = True
+    policy.grasp.cfg.detect_grasp = True
+    policy.grasp.cfg.stall_gap = 4.0
+    policy.grasp.cfg.hold_close_frames = 1
+    policy.grasp.cfg.retry_on_miss = 0
+    policy.grasp.cfg.gripper_closed = 2.0
+    policy.grasp.cfg.track_enabled = False
+    img = np.zeros((8, 8, 3), dtype=np.uint8)
+    # Stall-held close at near depth.
+    state = np.array([0, 0, 0, 0, 0, 20], dtype=np.float32)
+    policy.select_action(img, state, depth_u16=_depth(32, 32, 100))
+    assert policy.grasp.grasp_held is True
+    # Lift away (far depth): still place with ACT deltas, jaw locked.
+    out = policy.select_action(img, np.zeros(6, dtype=np.float32), depth_u16=_depth(32, 32, 800))
+    assert policy.grasp.grasp_held is True
+    np.testing.assert_allclose(out[:5], 5.0, atol=1e-4)
+    assert float(out[5]) == 2.0
+
+
 def test_should_learn_mid_only() -> None:
     policy = _policy()
     assert _should_learn(policy, "mid") is True

@@ -8,7 +8,13 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 source "$ROOT/scripts/_common.sh"
 require_conda_lerobot
 
-DATASET_NAME="${DATASET_NAME:-so101_bag_clip_bowl}"
+if [[ -z "${DATASET_NAME:-}" ]]; then
+  if [[ -f "$ROOT/data/datasets/so101_bag_clip_bowl_trimmed/meta.json" ]]; then
+    DATASET_NAME="so101_bag_clip_bowl_trimmed"
+  else
+    DATASET_NAME="so101_bag_clip_bowl"
+  fi
+fi
 CORRECTIONS_NAME="${CORRECTIONS_NAME:-${DATASET_NAME}_dagger}"
 BASE_JOB="${BASE_JOB:-act_${DATASET_NAME}}"
 INIT_CHECKPOINT="${INIT_CHECKPOINT:-$ROOT/outputs/train/$BASE_JOB}"

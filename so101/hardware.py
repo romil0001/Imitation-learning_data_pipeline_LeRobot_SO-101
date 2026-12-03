@@ -55,6 +55,9 @@ def _one_lerobot_camera(cam: CameraSettings) -> dict[str, Any]:
                 width=cam.width,
                 height=cam.height,
                 fps=cam.fps,
+                # Omen multi-cam publish can miss the first second; 1s warmup failed often.
+                warmup_s=5,
+                timeout_ms=8000,
             )
         }
     if cam.backend == "opencv":

@@ -10,7 +10,7 @@ import numpy as np
 from so101.cli import build_parser
 from so101.config import project_root
 from so101.dataset.schema import JOINT_NAMES
-from so101.eval_protocol import load_protocol, run_protocol
+from so101.eval_protocol import load_protocol, run_protocol, score_outcome_from_key
 from so101.hardware import qpos_from_obs
 
 PROTOCOL_PATH = project_root() / "config" / "eval" / "pen_to_keys.yaml"
@@ -108,6 +108,14 @@ def test_load_bag_clip_in_bowl_protocol() -> None:
     assert all(c.lighting == "overhead" and c.distractors == "none" and c.split == "id" for c in proto.conditions)
     assert [c.pen for c in proto.conditions] == ["left", "center", "right"]
 
+
+
+def test_score_outcome_abc() -> None:
+    assert score_outcome_from_key("c") == "success"
+    assert score_outcome_from_key("b") == "fail"
+    assert score_outcome_from_key("a") == "invalid"
+    assert score_outcome_from_key("y") == "success"
+    assert score_outcome_from_key("n") == "fail"
 
 
 def test_run_protocol_writes_summary_and_trial_logs(tmp_path: Path) -> None:

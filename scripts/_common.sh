@@ -214,6 +214,11 @@ require_saved_episode() {
 }
 
 confirm_continue() {
+  # Dashboard / CI / -y paths: skip the Enter prompt.
+  if [[ "${INTERACTIVE:-1}" == "0" || "${DASHBOARD_LAUNCH:-0}" == "1" || "${YES:-0}" == "1" ]]; then
+    echo "Skipping hardware confirm (non-interactive / dashboard launch)."
+    return 0
+  fi
   read -r -p "Confirm hardware matches the banner above, then press Enter (Ctrl-C to abort) "
 }
 

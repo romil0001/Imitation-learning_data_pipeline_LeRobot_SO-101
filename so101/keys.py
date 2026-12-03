@@ -14,7 +14,9 @@ from so101.config import project_root
 LIVE_KEYS_PATH = project_root() / "outputs" / "live_keys.json"
 
 # Keys the operator site may inject (record / dagger / eval).
-DASHBOARD_KEYS = frozenset({"n", "r", "q", "y", "p", "c", "s", "f", " "})
+# Primary scoring / episode: Space=start, A=invalid, B=failure, C=success.
+# Legacy aliases kept: n/r/q (record), y/s/f (eval), p (dagger pause).
+DASHBOARD_KEYS = frozenset({"a", "b", "c", "n", "r", "q", "y", "p", "s", "f", "e", " "})
 
 
 class KeySource(Protocol):
@@ -60,7 +62,11 @@ class StdinKeys:
     def __init__(self, allowed: set[str] | frozenset[str] | None = None) -> None:
         self._fd = sys.stdin.fileno()
         self._old = None
-        self._allowed = frozenset(ch.lower() for ch in allowed) if allowed is not None else frozenset({"n", "r", "q"})
+        self._allowed = (
+            frozenset(ch.lower() if ch != " " else " " for ch in allowed)
+            if allowed is not None
+            else frozenset({"a", "b", "c", " "})
+        )
 
     def __enter__(self) -> StdinKeys:
         try:
@@ -125,11 +131,17 @@ class FileKeys:
         rest: list[str] = []
         for ch in keys:
             if ch not in self._allowed:
+                # Keep keys this consumer does not handle (e.g. Space while
+                # scoring only accepts A/B/C) so another waiter can still see them.
+                rest.append(ch)
                 continue
             if chosen is None:
                 chosen = ch
             else:
                 rest.append(ch)
+        # If nothing was allowed, leave the file unchanged (avoid wiping Space).
+        if chosen is None:
+            return None
         payload = {"ts": time.time(), "keys": rest}
         tmp = self._path.with_suffix(".tmp")
         try:

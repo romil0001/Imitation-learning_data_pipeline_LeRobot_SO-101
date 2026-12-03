@@ -44,6 +44,11 @@ const panes = { a: null, b: null };
 const LIVE_WAVE_MAX = 100;
 const liveWaveBuf = { names: [], state: [], action: [], lastTs: null };
 
+/** EE trail (top-down approx FK), one point per fresh joint sample / step. */
+const EE_TRAIL_MAX = 800;
+const eeTrailBuf = { pts: [], lastTs: null, lastStep: null };
+const eeTrailCanvas = document.getElementById("ee-trail");
+
 // ---------------------- UTILITY FUNCTIONS ---------------------- //
 
 /** Display an ImGui-styled HUD toast message */
@@ -253,6 +258,7 @@ async function refreshJoints() {
       if (jointsMeta) jointsMeta.textContent = "STANDBY";
       if (jointsPanel) jointsPanel.classList.add("stale");
       drawLiveJointWaves();
+      drawEeTrail();
       return;
     }
 
@@ -271,8 +277,23 @@ async function refreshJoints() {
 
     if (j.fresh) {
       pushLiveWaveSample(names, state, action, j.ts);
+      pushEeTrailPoint(j.ee, j.ts, j.step);
     }
     drawLiveJointWaves();
+    drawEeTrail();
+
+    const skillEl = document.getElementById("skill-gate");
+    if (skillEl) {
+      const skill = j.skill;
+      if (skill && skill.probs) {
+        const bits = Object.entries(skill.probs)
+          .map(([k, v]) => `${k} ${Math.round(100 * Number(v))}%`)
+          .join("  ");
+        skillEl.textContent = `skill ${skill.phase || "?"}  ${bits}`;
+      } else if (!j.fresh) {
+        skillEl.textContent = "skill gate —";
+      }
+    }
 
     if (jointsMeta) {
       if (j.fresh) {
@@ -461,11 +482,25 @@ function bindLogs() {
 
 // ---------------------- HOTKEYS & CONTROLS ---------------------- //
 
-const OP_KEYS = new Set(["n", "r", "q", "y", "p", "c", "s", "f", " "]);
+const OP_KEYS = new Set(["a", "b", "c", "n", "r", "q", "y", "p", "s", "f", "e", " "]);
+
+const OP_KEY_LABELS = {
+  " ": "SPACE (start episode)",
+  a: "A (invalid)",
+  b: "B (failure)",
+  c: "C (success)",
+};
 
 async function sendOpKey(raw) {
-  const key = raw === " " || raw === "Space" || raw === "space" ? " " : String(raw).toLowerCase();
-  if (!OP_KEYS.has(key)) return;
+  const key = normalizeTermCommand(raw);
+  if (!key) {
+    toast(`Unknown command: ${raw}`);
+    return;
+  }
+
+  if (key === " ") {
+    clearEeTrail();
+  }
 
   try {
     const r = await fetch("/api/key", {
@@ -476,19 +511,158 @@ async function sendOpKey(raw) {
     const j = await r.json().catch(() => ({}));
 
     if (!r.ok) {
-      toast(j.detail || `Key [${key.toUpperCase()}] rejected`);
-      return;
+      toast(j.detail || `Key [${String(raw).toUpperCase()}] rejected`);
+      return false;
     }
 
-    const label = key === " " ? "SPACE (Record Toggle)" : key.toUpperCase();
-    if (j.listening) {
-      toast(`Sent command: ${label}`);
-    } else {
-      toast(`Queued command: ${label} (Waiting for active process)`);
+    const label = j.label || OP_KEY_LABELS[key] || key.toUpperCase();
+    const meta = document.getElementById("term-meta");
+    if (meta) {
+      meta.textContent = j.listening
+        ? `sent ${label} · listening (${j.state || "RUN"})`
+        : `queued ${label} · start eval/record first`;
     }
+    if (j.listening) {
+      toast(`Sent: ${label}`);
+    } else if (key === " ") {
+      toast("Space queued — Start eval, wait for ready prompt, then Space");
+    } else {
+      toast(`Queued: ${label} (no eval/record listening yet)`);
+    }
+    return true;
   } catch {
     toast("Network error sending key command");
+    return false;
   }
+}
+
+const TERM_DEFAULT_BUTTONS = [
+  { label: "Space · Start", send: "space", tone: "" },
+  { label: "C · Success", send: "c", tone: "ok" },
+  { label: "B · Fail", send: "b", tone: "warn" },
+  { label: "A · Invalid", send: "a", tone: "bad" },
+];
+
+const TERM_STORE_KEY = "so101.term.quickButtons.v1";
+
+function normalizeTermCommand(raw) {
+  const s = String(raw ?? "").trim().toLowerCase();
+  if (!s) return null;
+  const aliases = {
+    " ": " ",
+    space: " ",
+    start: " ",
+    success: "c",
+    fail: "b",
+    failure: "b",
+    invalid: "a",
+    abort: "a",
+    quit: "a",
+    save: "c",
+    redo: "b",
+  };
+  if (aliases[s] != null) return aliases[s];
+  if (s.length === 1 && OP_KEYS.has(s)) return s;
+  // allow "key c" / "send a"
+  const m = s.match(/^(?:key|send)\s+(.+)$/);
+  if (m) return normalizeTermCommand(m[1]);
+  return null;
+}
+
+function loadTermButtons() {
+  try {
+    const raw = localStorage.getItem(TERM_STORE_KEY);
+    if (!raw) return TERM_DEFAULT_BUTTONS.slice();
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed) || !parsed.length) return TERM_DEFAULT_BUTTONS.slice();
+    return parsed
+      .map((b) => ({
+        label: String(b.label || b.send || "?").slice(0, 32),
+        send: String(b.send || "").trim().toLowerCase(),
+        tone: String(b.tone || ""),
+      }))
+      .filter((b) => normalizeTermCommand(b.send));
+  } catch {
+    return TERM_DEFAULT_BUTTONS.slice();
+  }
+}
+
+function saveTermButtons(buttons) {
+  localStorage.setItem(TERM_STORE_KEY, JSON.stringify(buttons));
+}
+
+function renderTermQuickButtons() {
+  const root = document.getElementById("term-quick");
+  if (!root) return;
+  const buttons = loadTermButtons();
+  root.innerHTML = "";
+  for (const b of buttons) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `status-btn op-key ${b.tone || ""}`.trim();
+    btn.textContent = b.label;
+    btn.title = `Send ${b.send}`;
+    btn.addEventListener("click", () => {
+      sendOpKey(b.send).catch(() => {});
+    });
+    root.appendChild(btn);
+  }
+}
+
+function termButtonsToText(buttons) {
+  return buttons.map((b) => `${b.label} | ${b.send}${b.tone ? ` | ${b.tone}` : ""}`).join("\n");
+}
+
+function termTextToButtons(text) {
+  const out = [];
+  for (const line of String(text || "").split("\n")) {
+    const t = line.trim();
+    if (!t || t.startsWith("#")) continue;
+    const parts = t.split("|").map((p) => p.trim());
+    if (parts.length < 2) continue;
+    const send = parts[1].toLowerCase();
+    if (!normalizeTermCommand(send)) continue;
+    out.push({
+      label: parts[0].slice(0, 32),
+      send,
+      tone: parts[2] || "",
+    });
+  }
+  return out.length ? out : TERM_DEFAULT_BUTTONS.slice();
+}
+
+function bindOperatorTerminal() {
+  renderTermQuickButtons();
+  const form = document.getElementById("term-form");
+  const input = document.getElementById("term-input");
+  const modal = document.getElementById("term-customize-modal");
+  const area = document.getElementById("term-customize-text");
+  form?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const v = (input?.value || "").trim();
+    if (!v) return;
+    sendOpKey(v).then((ok) => {
+      if (ok !== false && input) input.value = "";
+    });
+  });
+  document.getElementById("term-customize-btn")?.addEventListener("click", () => {
+    if (!modal || !area) return;
+    area.value = termButtonsToText(loadTermButtons());
+    modal.hidden = false;
+  });
+  document.getElementById("term-customize-cancel")?.addEventListener("click", () => {
+    if (modal) modal.hidden = true;
+  });
+  document.getElementById("term-customize-reset")?.addEventListener("click", () => {
+    if (area) area.value = termButtonsToText(TERM_DEFAULT_BUTTONS);
+  });
+  document.getElementById("term-customize-save")?.addEventListener("click", () => {
+    const buttons = termTextToButtons(area?.value || "");
+    saveTermButtons(buttons);
+    renderTermQuickButtons();
+    if (modal) modal.hidden = true;
+    toast("Terminal buttons saved");
+  });
 }
 
 function handleDashboardKey(raw) {
@@ -509,14 +683,115 @@ function handleDashboardKey(raw) {
     return;
   }
 
-  if (k === "a") {
-    toast("Run record script: bash scripts/08_record.sh");
-    return;
-  }
-
   if (OP_KEYS.has(k)) {
     sendOpKey(k);
   }
+}
+
+function clearEeTrail() {
+  eeTrailBuf.pts = [];
+  eeTrailBuf.lastTs = null;
+  eeTrailBuf.lastStep = null;
+  drawEeTrail();
+}
+
+function pushEeTrailPoint(ee, ts, step) {
+  if (!ee || ee.x_mm == null || ee.y_mm == null) return;
+  if (ts != null && ts === eeTrailBuf.lastTs) return;
+  if (step != null && step === eeTrailBuf.lastStep && ts === eeTrailBuf.lastTs) return;
+  eeTrailBuf.lastTs = ts;
+  if (step != null) eeTrailBuf.lastStep = step;
+  eeTrailBuf.pts.push({
+    x: Number(ee.x_mm),
+    y: Number(ee.y_mm),
+    z: ee.z_mm != null ? Number(ee.z_mm) : null,
+    step: step != null ? Number(step) : eeTrailBuf.pts.length,
+  });
+  while (eeTrailBuf.pts.length > EE_TRAIL_MAX) eeTrailBuf.pts.shift();
+}
+
+function drawEeTrail() {
+  const canvas = eeTrailCanvas;
+  if (!canvas) return;
+  const parent = canvas.parentElement;
+  const cssW = Math.max(120, Math.floor(parent?.clientWidth || canvas.clientWidth || 320));
+  const cssH = Math.max(100, Math.floor(canvas.clientHeight || 160));
+  if (canvas.width !== cssW || canvas.height !== cssH) {
+    canvas.width = cssW;
+    canvas.height = cssH;
+  }
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = "#0a0c0f";
+  ctx.fillRect(0, 0, w, h);
+
+  const pts = eeTrailBuf.pts;
+  ctx.fillStyle = "#6e7681";
+  ctx.font = "10px ui-monospace, Menlo, monospace";
+  ctx.fillText("top-down EE (mm)", 8, 14);
+  if (pts.length < 1) {
+    ctx.fillText("waiting for motion…", 8, h / 2);
+    return;
+  }
+
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (const p of pts) {
+    minX = Math.min(minX, p.x);
+    maxX = Math.max(maxX, p.x);
+    minY = Math.min(minY, p.y);
+    maxY = Math.max(maxY, p.y);
+  }
+  const pad = 20;
+  const spanX = Math.max(40, maxX - minX);
+  const spanY = Math.max(40, maxY - minY);
+  const scale = Math.min((w - 2 * pad) / spanX, (h - 2 * pad) / spanY);
+  const midX = (minX + maxX) / 2;
+  const midY = (minY + maxY) / 2;
+  const toPx = (p) => ({
+    x: w / 2 + (p.x - midX) * scale,
+    y: h / 2 - (p.y - midY) * scale,
+  });
+
+  ctx.strokeStyle = "#30363d";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(pad, h / 2);
+  ctx.lineTo(w - pad, h / 2);
+  ctx.moveTo(w / 2, pad);
+  ctx.lineTo(w / 2, h - pad);
+  ctx.stroke();
+
+  ctx.lineWidth = 2;
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  for (let i = 1; i < pts.length; i++) {
+    const a = toPx(pts[i - 1]);
+    const b = toPx(pts[i]);
+    const t = i / Math.max(1, pts.length - 1);
+    ctx.strokeStyle = `rgba(88, 166, 255, ${0.25 + 0.75 * t})`;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+  }
+
+  const last = toPx(pts[pts.length - 1]);
+  ctx.fillStyle = "#3fb950";
+  ctx.beginPath();
+  ctx.arc(last.x, last.y, 4, 0, Math.PI * 2);
+  ctx.fill();
+  const tip = pts[pts.length - 1];
+  ctx.fillStyle = "#c8ced8";
+  ctx.fillText(
+    `step ${tip.step}  x=${tip.x.toFixed(0)} y=${tip.y.toFixed(0)}`,
+    8,
+    h - 8
+  );
 }
 
 function setMode(next) {
@@ -991,37 +1266,49 @@ if (compareToggle) {
   });
 }
 
-// Physical Keyboard Listener
-document.addEventListener("keydown", (e) => {
-  const tag = (e.target && e.target.tagName) || "";
-  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-  if (e.metaKey || e.ctrlKey || e.altKey) return;
+// Physical Keyboard Listener (capture phase so SELECT dropdowns don't eat A/B/C/Space)
+document.addEventListener(
+  "keydown",
+  (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const tag = (e.target && e.target.tagName) || "";
+    const inputType = (e.target && e.target.type) || "";
+    const raw = e.key === " " ? " " : e.key;
+    const k = raw === " " ? " " : String(raw).toLowerCase();
 
-  const raw = e.key === " " ? " " : e.key;
-  const k = raw === " " ? " " : raw.toLowerCase();
+    // Never steal keystrokes while typing in env / dataset fields.
+    if (tag === "TEXTAREA") return;
+    if (tag === "INPUT" && !["button", "submit", "checkbox", "radio"].includes(inputType)) return;
 
-  if (k === "d" || k === "a" || OP_KEYS.has(k)) {
-    e.preventDefault();
-    handleDashboardKey(raw);
-  }
-});
-
-// Click / Touch Keypad Listeners
-document.querySelectorAll("kbd[data-key]").forEach((el) => {
-  const triggerKey = () => {
-    let keyVal = el.getAttribute("data-key") || "";
-    if (keyVal === "space") keyVal = " ";
-    handleDashboardKey(keyVal);
-  };
-
-  el.addEventListener("click", triggerKey);
-  el.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" || e.key === " ") {
+    if (k === "d" || OP_KEYS.has(k)) {
       e.preventDefault();
-      triggerKey();
+      e.stopPropagation();
+      if (tag === "SELECT" && typeof e.target?.blur === "function") {
+        e.target.blur();
+      }
+      handleDashboardKey(k === " " ? " " : k);
     }
+  },
+  true
+);
+
+function bindControlKeypads() {
+  document.querySelectorAll("kbd[data-key], [data-op-key]").forEach((el) => {
+    if (el.dataset.keyBound) return;
+    el.dataset.keyBound = "1";
+    const triggerKey = (ev) => {
+      if (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+      }
+      let keyVal = el.getAttribute("data-op-key") || el.getAttribute("data-key") || "";
+      if (keyVal === "space") keyVal = " ";
+      handleDashboardKey(keyVal);
+    };
+    el.addEventListener("click", triggerKey);
   });
-});
+}
+bindControlKeypads();
 
 // ---------------------- EVAL LAUNCHER ---------------------- //
 
@@ -1077,8 +1364,14 @@ function renderEvalStatus(status) {
     line.textContent = `RUNNING pid=${status.pid} · ${info.policy} · ${info.mode} · ${info.elapsed_s}s`;
   } else if (status && status.running) {
     line.textContent = "RUNNING (external terminal eval)";
+  } else if (status && status.last && status.last.ok === false) {
+    const last = status.last;
+    line.textContent =
+      last.hint ||
+      `Last eval failed (exit ${last.exit_code}) — see Session Console`;
   } else {
-    line.textContent = "Idle — pick policy, checkpoint, time limit, then Start";
+    line.textContent =
+      "Idle — Start eval, then Space when scene is ready; score with C/B/A";
   }
 }
 
@@ -1166,8 +1459,14 @@ async function startEvalFromDashboard() {
       body: JSON.stringify(body),
     });
     const data = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(data.detail || `HTTP ${r.status}`);
-    toast(`Eval started pid=${data.pid}`);
+    if (!r.ok) {
+      const detail = data.detail;
+      const msg = Array.isArray(detail)
+        ? detail.map((d) => d.msg || JSON.stringify(d)).join("; ")
+        : detail || `HTTP ${r.status}`;
+      throw new Error(msg);
+    }
+    toast(`Eval started pid=${data.pid} — Space when ready`);
     renderEvalStatus({
       running: true,
       pid: data.pid,
@@ -1218,16 +1517,181 @@ function bindEvalForm() {
   }, 2000);
 }
 
+// ---------------------- SCRIPT LAUNCHER ---------------------- //
+
+function openControlPopup() {
+  // Second window of the SAME dashboard (feeds + script controls).
+  const features = "popup=yes,width=1400,height=900,menubar=no,toolbar=no,location=yes,status=no,resizable=yes,scrollbars=yes";
+  const w = window.open("/", "so101-dashboard", features);
+  if (!w) {
+    toast("Popup blocked — allow popups for this site");
+    return;
+  }
+  try {
+    w.focus();
+  } catch {
+    /* ignore */
+  }
+}
+
+function parseScriptEnvText(text) {
+  const env = {};
+  for (const raw of (text || "").split("\n")) {
+    const line = raw.trim();
+    if (!line || line.startsWith("#")) continue;
+    const eq = line.indexOf("=");
+    if (eq <= 0) continue;
+    env[line.slice(0, eq).trim()] = line.slice(eq + 1).trim();
+  }
+  return env;
+}
+
+function renderScriptStatus(status) {
+  const line = document.getElementById("script-status-line");
+  if (!line) return;
+  if (status?.running && status.info) {
+    const info = status.info;
+    line.textContent = `RUNNING ${info.label || info.id} · ${info.elapsed_s ?? "?"}s · pid ${status.pid}`;
+    document.querySelectorAll("#script-catalog .script-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.id === info.id);
+    });
+  } else {
+    line.textContent = "Idle — click a script to run it here";
+    document.querySelectorAll("#script-catalog .script-btn").forEach((btn) => {
+      btn.classList.remove("active");
+    });
+  }
+}
+
+function renderScriptCatalog(data) {
+  const root = document.getElementById("script-catalog");
+  const sel = document.getElementById("script-select");
+  if (!root) return;
+  const cats = data.categories || ["operate", "eval", "train", "setup", "tools"];
+  const byCat = {};
+  for (const s of data.scripts || []) {
+    (byCat[s.category] ||= []).push(s);
+  }
+  if (sel) {
+    sel.innerHTML = "";
+    for (const s of data.scripts || []) {
+      const opt = document.createElement("option");
+      opt.value = s.id;
+      opt.textContent = s.label;
+      opt.disabled = s.exists === false;
+      sel.appendChild(opt);
+    }
+  }
+  const parts = [];
+  for (const cat of cats) {
+    const list = byCat[cat] || [];
+    if (!list.length) continue;
+    parts.push(`<div><div class="cat-title">${cat}</div><div class="script-grid">`);
+    for (const s of list) {
+      const miss = s.exists === false;
+      parts.push(
+        `<button type="button" class="script-btn" data-id="${s.id}" title="${(s.description || "").replace(/"/g, "&quot;")}" ${
+          miss ? "disabled" : ""
+        }><span class="name">${s.label}</span><span class="desc">${s.file}</span></button>`
+      );
+    }
+    parts.push("</div></div>");
+  }
+  root.innerHTML = parts.join("") || "<div>No scripts.</div>";
+  root.querySelectorAll(".script-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      startScriptFromDashboard(btn.dataset.id).catch(() => {});
+    });
+  });
+  renderScriptStatus(data.status);
+}
+
+async function loadScriptOptions() {
+  const line = document.getElementById("script-status-line");
+  if (!document.getElementById("scripts-form")) return;
+  try {
+    const r = await fetch("/api/scripts/options");
+    if (!r.ok) throw new Error(await r.text());
+    const data = await r.json();
+    renderScriptCatalog(data);
+  } catch (e) {
+    if (line) line.textContent = `Failed to load scripts: ${e.message || e}`;
+    const cat = document.getElementById("script-catalog");
+    if (cat) cat.textContent = `Failed: ${e.message || e}`;
+  }
+}
+
+async function startScriptFromDashboard(scriptId) {
+  scriptId = scriptId || document.getElementById("script-select")?.value;
+  if (!scriptId) {
+    toast("Pick a script first");
+    return;
+  }
+  const env = parseScriptEnvText(document.getElementById("script-env")?.value || "");
+  const line = document.getElementById("script-status-line");
+  try {
+    const r = await fetch("/api/scripts/start", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ script_id: scriptId, env, extra_args: "" }),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.detail || r.statusText);
+    toast(`Started ${data.label || scriptId} (pid ${data.pid})`);
+    renderScriptStatus({
+      running: true,
+      pid: data.pid,
+      info: { id: data.id, label: data.label, elapsed_s: 0 },
+    });
+  } catch (e) {
+    if (line) line.textContent = String(e.message || e);
+    toast(String(e.message || e));
+  }
+}
+
+async function stopScriptFromDashboard() {
+  try {
+    const r = await fetch("/api/scripts/stop", { method: "POST" });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.detail || r.statusText);
+    toast(data.stopped ? `Stopped ${data.id || "script"}` : data.hint || "Nothing to stop");
+    await loadScriptOptions();
+  } catch (e) {
+    toast(String(e.message || e));
+  }
+}
+
+function bindScriptForm() {
+  if (!document.getElementById("scripts-form")) return;
+  document.getElementById("script-stop-btn")?.addEventListener("click", () => {
+    stopScriptFromDashboard().catch(() => {});
+  });
+  loadScriptOptions().catch(() => {});
+  setInterval(() => {
+    fetch("/api/scripts/status")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((s) => {
+        if (s) renderScriptStatus(s);
+      })
+      .catch(() => {});
+  }, 2000);
+}
+
 // ---------------------- INITIALIZATION ---------------------- //
 
 bindLogs();
 bindEvalForm();
+bindScriptForm();
+bindOperatorTerminal();
+document.getElementById("ee-trail-clear")?.addEventListener("click", () => clearEeTrail());
 refresh();
 refreshJoints().catch(() => {});
 drawLiveJointWaves();
+drawEeTrail();
 
 window.addEventListener("resize", () => {
   drawLiveJointWaves();
+  drawEeTrail();
 });
 
 // Poll hardware status every 1 second

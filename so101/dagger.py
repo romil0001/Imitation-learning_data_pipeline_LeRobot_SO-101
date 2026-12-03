@@ -28,8 +28,6 @@ def _busy_wait(elapsed: float, fps: int, sleep: Callable[[float], None]) -> None
 
 
 def _normalize_key(key: str | None) -> str | None:
-    if key == " ":
-        return "p"
     return key
 
 
@@ -52,8 +50,8 @@ def run_dagger_loop(
 ) -> int:
     """Collect correction episodes. Returns how many were saved.
 
-    Keys: p pause/sync or resume policy, c start recording the correction,
-    n save, r discard the open correction, q quit.
+    Keys: p pause/sync or resume policy, Space/c start recording the correction,
+    C/n save (success), B/r discard (failure), A/q quit (invalid).
     """
     names = list(camera_names)
     phase = "policy"
@@ -63,8 +61,7 @@ def run_dagger_loop(
     tags = list(episode_tags or ())
     policy.reset()
     print(
-        "HG-DAgger  p=pause (leader moves to follower)  c=record correction  "
-        "p=resume policy  n=save  r=discard  q=quit",
+        "HG-DAgger  p=pause  Space=start correction  C=save  B=discard  A=quit",
         flush=True,
     )
     print("Policy is driving. Leader stays where it is until you press p.", flush=True)
@@ -72,23 +69,23 @@ def run_dagger_loop(
     while True:
         t0 = time.perf_counter()
         key = _normalize_key(keys.poll())
-        if key == "q":
+        if key in {"a", "q"}:
             if writer is not None and not writer.is_saved:
                 writer.abort()
             print("Quit", flush=True)
             break
-        if key == "r":
+        if key in {"b", "r"}:
             if writer is not None:
                 writer.abort()
                 writer = None
-                print("Discarded the open correction", flush=True)
+                print("Discarded the open correction (failure)", flush=True)
             phase = "policy"
             hold_q = None
             policy.reset()
             print("Policy is driving.", flush=True)
-        elif key == "n":
+        elif key in {"c", "n"} and phase == "correct":
             if writer is None or writer.num_frames < 1:
-                print("Nothing to save — press p, then c, and move the leader first", flush=True)
+                print("Nothing to save — press p, then Space, and move the leader first", flush=True)
             else:
                 writer.save()
                 saved += 1
@@ -107,7 +104,7 @@ def run_dagger_loop(
             )
             phase = "handoff"
             print(
-                "Leader matches the follower and torque is off. Grab it, press c to record, "
+                "Leader matches the follower and torque is off. Grab it, Space to record, "
                 "or p to give control back to the policy.",
                 flush=True,
             )
@@ -115,8 +112,8 @@ def run_dagger_loop(
             phase = "policy"
             hold_q = None
             policy.reset()
-            print("Policy resumed. Unsaved correction frames stay until n or r.", flush=True)
-        elif key == "c" and phase == "handoff":
+            print("Policy resumed. Unsaved correction frames stay until C or B.", flush=True)
+        elif key in {" ", "c"} and phase == "handoff":
             if writer is None:
                 writer = EpisodeWriter(
                     dataset,
@@ -126,9 +123,11 @@ def run_dagger_loop(
                     tags=tags,
                 )
             phase = "correct"
-            print("Recording correction. n=save  r=discard  p=resume policy", flush=True)
-        elif key == "c" and phase == "policy":
+            print("Recording correction. C=save  B=discard  p=resume policy", flush=True)
+        elif key in {" ", "c"} and phase == "policy":
             print("Press p first so the leader moves to the follower before you correct.", flush=True)
+        elif key in {"c", "n"} and phase == "policy":
+            print("Nothing to save — press p, then Space to start a correction.", flush=True)
 
         if phase == "policy":
             obs = follower.get_observation()
@@ -241,7 +240,7 @@ def dagger_from_env(
     from so101.dataset import compute_stats, write_stats
     from so101.eval import _dataset_home_qpos, _load_eval_policy
     from so101.hardware import make_follower, make_leader
-    from so101.home import interpolate_to_qpos, safe_power_down
+    from so101.home import interpolate_to_qpos, move_to_rest, resolve_rest_qpos, safe_power_down
     from so101.keys import OperatorKeys
     from so101.train import detect_device
 
@@ -295,12 +294,14 @@ def dagger_from_env(
         depth_source.wait_for_depth(depth_name, timeout_s=20.0)
     try:
         home = _dataset_home_qpos(root, dataset_name)
-        rest_pose = home
+        rest_pose = move_to_rest(follower, root, fallback=home, sleep=time.sleep)
+        if rest_pose is None:
+            rest_pose = home
         print(f"Moving follower to demo start pose {list(home)}", flush=True)
         interpolate_to_qpos(follower, home, n_steps=80, dt=0.04, sleep=time.sleep)
         from so101.dataset.tags import dagger_tags
 
-        with OperatorKeys(allowed={"p", "c", "n", "r", "q", " "}) as op_keys:
+        with OperatorKeys(allowed={"p", "a", "b", "c", "n", "r", "q", " "}) as op_keys:
             saved = run_dagger_loop(
                 dataset=dataset,
                 follower=follower,
@@ -321,7 +322,7 @@ def dagger_from_env(
         raise SystemExit(130) from None
     finally:
         try:
-            safe_power_down(follower, rest_pose, sleep=time.sleep)
+            safe_power_down(follower, resolve_rest_qpos(root, rest_pose), sleep=time.sleep)
         finally:
             if depth_source is not None:
                 depth_source.close()

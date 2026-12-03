@@ -164,6 +164,8 @@ class D405Stream:
     pipeline: rs.pipeline
     align: rs.align | None
     with_depth: bool
+    # RealSense meters-per-unit; Z16 → mm uses scale * 1000.
+    depth_scale: float = 0.001
 
 
 @dataclass
@@ -207,9 +209,26 @@ def start_d405(
     profile = pipeline.start(cfg)
     device = profile.get_device()
     got = device.get_info(rs.camera_info.serial_number)
-    print(f"D405 {name!r} serial={got} depth={'on' if with_depth else 'off'}", flush=True)
+    depth_scale = 0.001
+    if with_depth:
+        try:
+            depth_scale = float(device.first_depth_sensor().get_depth_scale())
+        except Exception as exc:  # noqa: BLE001
+            print(f"D405 {name!r} depth_scale fallback 0.001 ({exc})", flush=True)
+    print(
+        f"D405 {name!r} serial={got} depth={'on' if with_depth else 'off'} "
+        f"depth_scale={depth_scale} ({depth_scale * 1000:.4f} mm/unit)",
+        flush=True,
+    )
     align = rs.align(rs.stream.color) if with_depth else None
-    return D405Stream(name=name, serial=got, pipeline=pipeline, align=align, with_depth=with_depth)
+    return D405Stream(
+        name=name,
+        serial=got,
+        pipeline=pipeline,
+        align=align,
+        with_depth=with_depth,
+        depth_scale=depth_scale,
+    )
 
 
 def stop_d405(stream: D405Stream | None) -> None:
@@ -233,7 +252,10 @@ def grab_d405(stream: D405Stream, timeout_ms: int = GRAB_TIMEOUT_MS) -> tuple[np
     if stream.align is not None:
         depth = frames.get_depth_frame()
         if depth:
-            depth_u16 = np.asanyarray(depth.get_data())
+            raw = np.asanyarray(depth.get_data())
+            # Always publish millimeters (Z16), independent of device unit scale.
+            mm = raw.astype(np.float32) * (float(stream.depth_scale) * 1000.0)
+            depth_u16 = np.clip(mm, 0, 65535).astype(np.uint16)
     return bgr, depth_u16
 
 

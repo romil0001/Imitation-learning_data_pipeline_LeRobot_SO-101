@@ -48,7 +48,9 @@ Lab safety and power rules. Research methods: [`methods.md`](methods.md).
 ## Session
 1. Mac: `bash scripts/09_dashboard.sh` → http://127.0.0.1:8080 (operator site; **D** = status check)
 2. Mac: `bash scripts/06_teleoperate.sh`
-3. Mac: `bash scripts/08_record.sh` (~50 episodes for ACT; same cameras/task; data in `data/datasets/`)
-4. Mac: `bash scripts/10_train_act.sh` (MPS, hours — not the Omen; holds out episodes, writes `best_val`; depth used automatically if recorded; optional `--backend jax`)
-5. Mac: follower + Omen publisher → `bash scripts/11_eval_act.sh` (numbered menu: dataset from `data/datasets/*/meta.json`, checkpoint under `outputs/train/`, protocol `bag_clip_in_bowl.yaml` or timed; **control mode** default **act25**; loads `best_val`; wrist depth when trained with depth; reset scene, **y**/**n** each trial; **y** saves demos to `data/datasets/<dataset>_eval`; logs under `outputs/eval/`)
-6. Optional HG-DAgger: both arms + Omen → `bash scripts/18_dagger.sh` (**p** pause/sync, **c** record correction, **n** save) → `bash scripts/19_train_dagger.sh` → `bash scripts/20_rescore_compare.sh` (or re-eval + `python -m so101 compare-eval`)
+3. Mac: capture-home if nest changed; then `CONDITION=clip=left bash scripts/08_record.sh` (script: home → jaw open → place → release → stop in 20–35s; rotate `clip=center` / `clip=right`; target **~100 QA-passed** demos — see [`data_quality.md`](data_quality.md))
+4. Mac: `bash scripts/27_qa_trim.sh` → inspect / idle-trim into `so101_bag_clip_bowl_trimmed` (never train on distill / broken pseudo-dagger)
+5. Mac: `bash scripts/28_train_act_trimmed.sh` (MPS, hours — not the Omen; holds out episodes, writes `best_val`)
+6. Mac: follower + Omen publisher → `DATASET_NAME=so101_bag_clip_bowl_trimmed bash scripts/11_eval_act.sh` (protocol `bag_clip_in_bowl.yaml`; **act25**; **y**/**n** each trial; successes → `*_eval`)
+7. Optional HG-DAgger: both arms + Omen → `DATASET_NAME=so101_bag_clip_bowl_trimmed bash scripts/18_dagger.sh` (**p** pause/sync, **c** record correction only, **n** save; reset home each trial) → `bash scripts/19_train_dagger.sh` → `bash scripts/20_rescore_compare.sh`
+8. Optional Demo-SCORE: `bash scripts/29_demo_score.sh` then retrain on `*_demo_score`

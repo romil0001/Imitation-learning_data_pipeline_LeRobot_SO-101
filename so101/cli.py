@@ -1,4 +1,4 @@
-"""python -m so101 {record,dagger,pseudo-dagger,residual-rl,train,eval,replay,replay-capture,inspect,convert,algorithms,capture-home}"""
+"""python -m so101 {record,dagger,pseudo-dagger,residual-rl,distill,train,eval,replay,replay-capture,inspect,qa,demo-score,convert,algorithms,capture-home}"""
 
 from __future__ import annotations
 
@@ -39,6 +39,89 @@ def cmd_inspect(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_qa(args: argparse.Namespace) -> int:
+    """Idle-trim + grasp/release/home QA; optionally write a filtered dataset copy."""
+    from so101.dataset import QaConfig, SO101Dataset, analyze_dataset, report_table, write_filtered_dataset
+    from so101.dataset.quality import load_home_qpos
+
+    root = Path(args.dataset_dir) if args.dataset_dir else _dataset_dir(args.dataset)
+    ds = SO101Dataset(root)
+    protocol = (args.protocol or "").strip()
+    home = load_home_qpos(Path(protocol)) if protocol else None
+    cfg = QaConfig(
+        gripper_closed=float(args.gripper_closed),
+        gripper_open=float(args.gripper_open),
+        idle_speed_deg_s=float(args.idle_speed),
+        min_idle_len=int(args.min_idle_len),
+        home_tol_deg=float(args.home_tol),
+        duration_min_s=float(args.duration_min),
+        duration_max_s=float(args.duration_max),
+        require_start_open=not args.allow_start_closed,
+        require_grasp=not args.allow_no_grasp,
+        require_release=not args.allow_no_release,
+        trim_mid_idle=not args.no_mid_idle_trim,
+    )
+    reports = analyze_dataset(ds, cfg=cfg, home_qpos=home)
+    print(report_table(reports))
+    n_pass = sum(1 for r in reports if r.passed)
+    home_list = None if home is None else [round(float(x), 3) for x in home]
+    print(f"QA summary: {n_pass}/{len(reports)} passed  home={home_list}")
+
+    if args.write_filtered:
+        dest_name = (args.output_dataset or "").strip() or f"{args.dataset}_trimmed"
+        dest = Path(args.output_dir) if args.output_dir else _dataset_dir(dest_name)
+        exclude = frozenset(
+            s.strip() for s in (args.exclude_sources or "").split(",") if s.strip()
+        )
+        # Never pull distill / broken pseudo into the BC corpus by default.
+        if not exclude:
+            exclude = frozenset({"distill", "pseudo_dagger"})
+        summary = write_filtered_dataset(
+            root,
+            dest,
+            cfg=cfg,
+            home_qpos=home,
+            only_passing=not args.keep_failing,
+            exclude_sources=exclude,
+        )
+        print(
+            f"Wrote filtered dataset {dest}  "
+            f"{summary['n_written']}/{summary['n_source']} episodes  "
+            f"(qa_pass={summary['n_passed_qa']})"
+        )
+        print(f"Filter log: {dest / 'qa_filter.json'}")
+    # Always exit 0 so scripts can report then write; callers inspect the table.
+    return 0
+
+
+def cmd_demo_score(args: argparse.Namespace) -> int:
+    from so101.dataset import DemoScoreConfig, write_demo_scored_dataset
+
+    src = Path(args.dataset_dir) if args.dataset_dir else _dataset_dir(args.dataset)
+    dest_name = (args.output_dataset or "").strip() or f"{Path(src).name}_demo_score"
+    dest = Path(args.output_dir) if args.output_dir else _dataset_dir(dest_name)
+    eval_ds = None
+    if args.eval_dataset:
+        eval_ds = (
+            Path(args.eval_dataset)
+            if Path(args.eval_dataset).is_dir()
+            else _dataset_dir(args.eval_dataset)
+        )
+    summary = write_demo_scored_dataset(
+        src,
+        dest,
+        eval_success_dataset=eval_ds,
+        cfg=DemoScoreConfig(keep_frac=float(args.keep_frac)),
+        keep_frac=float(args.keep_frac),
+    )
+    print(
+        f"Demo-SCORE kept {summary['n_written']}/{summary['n_source']} → {dest}  "
+        f"(keep_frac={summary['keep_frac']})"
+    )
+    print(f"Log: {dest / 'demo_score.json'}")
+    return 0
+
+
 def cmd_record(args: argparse.Namespace) -> int:
     from so101.record import record_from_env
 
@@ -46,6 +129,7 @@ def cmd_record(args: argparse.Namespace) -> int:
         dataset_name=args.dataset,
         num_episodes=args.num_episodes,
         task=args.task,
+        condition=getattr(args, "condition", "") or "",
         confirm=not args.yes,
     )
     return 0
@@ -89,6 +173,7 @@ def cmd_train(args: argparse.Namespace) -> int:
             backend=args.backend,
             corrections_name=args.corrections,
             init_checkpoint=args.init_checkpoint,
+            cameras=args.cameras,
         )
     )
     return 0
@@ -143,13 +228,33 @@ def cmd_residual_rl(args: argparse.Namespace) -> int:
         residual_checkpoint=args.residual_checkpoint,
         output_dir=args.output_dir,
         config_path=args.config,
+        grasp_config=args.grasp_config,
         num_episodes=args.num_episodes,
         episode_duration_s=args.duration,
         policy=args.policy,
         confirm=not args.yes,
         explore=not args.deterministic,
+        n_action_steps=args.n_action_steps,
+        recipe=args.recipe,
     )
     return 0
+
+
+def cmd_distill(args: argparse.Namespace) -> int:
+    from so101.rl.distill_collect import distill_collect_from_env
+
+    return distill_collect_from_env(
+        dataset_name=args.dataset,
+        distill_dataset=args.distill_dataset,
+        checkpoint=args.checkpoint,
+        residual_checkpoint=args.residual_checkpoint,
+        grasp_config=args.grasp_config,
+        policy=args.policy,
+        num_episodes=args.num_episodes,
+        episode_duration_s=args.duration,
+        confirm=not args.yes,
+        task=args.task,
+    )
 
 
 def cmd_compare_eval(args: argparse.Namespace) -> int:
@@ -216,6 +321,7 @@ def cmd_capture_home(args: argparse.Namespace) -> int:
         protocol=args.protocol,
         confirm=not args.yes,
         write=not args.print_only,
+        as_rest=bool(getattr(args, "rest", False)),
     )
     return 0
 
@@ -251,6 +357,11 @@ def build_parser() -> argparse.ArgumentParser:
     rec.add_argument("--dataset", default="so101_bag_clip_bowl")
     rec.add_argument("--num-episodes", type=int, default=50)
     rec.add_argument("--task", default="Place bag clip in bowl")
+    rec.add_argument(
+        "--condition",
+        default="",
+        help="Pose/layout tag stamped on episodes (e.g. clip=left). Stored as condition=<value>.",
+    )
     rec.add_argument("-y", "--yes", action="store_true", help="Skip hardware confirm prompt")
     rec.set_defaults(func=cmd_record)
 
@@ -283,6 +394,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--init-checkpoint",
         default="",
         help="ACT weights to fine-tune (file or directory with best_val/model.pt)",
+    )
+    tr.add_argument(
+        "--cameras",
+        default="",
+        help="Comma-separated subset of dataset cameras (e.g. overhead,base). Default: all.",
     )
     tr.set_defaults(func=cmd_train)
 
@@ -375,12 +491,52 @@ def build_parser() -> argparse.ArgumentParser:
     rrl.add_argument("--duration", type=float, default=45.0)
     rrl.add_argument("--policy", default="act", help="Base ML policy (usually act)")
     rrl.add_argument(
+        "--grasp-config",
+        default="config/hybrid_grasp.yaml",
+        help="Same hybrid_grasp.yaml as hybrid eval (depth target / close)",
+    )
+    rrl.add_argument(
+        "--n-action-steps",
+        type=int,
+        default=None,
+        help="ACT chunk length (default 25 = act25, same as hybrid eval)",
+    )
+    rrl.add_argument(
+        "--recipe",
+        default="",
+        help="Optional control recipe YAML (e.g. config/recipes/act25.yaml)",
+    )
+    rrl.add_argument(
         "--deterministic",
         action="store_true",
         help="No exploration noise (eval-style); default explores while learning",
     )
     rrl.add_argument("-y", "--yes", action="store_true")
     rrl.set_defaults(func=cmd_residual_rl)
+
+    dist = sub.add_parser(
+        "distill",
+        help="Roll out phase-mix / hybrid and log teacher actions for ACT distillation",
+    )
+    dist.add_argument("--dataset", default="so101_bag_clip_bowl", help="Base demo dataset (meta/home)")
+    dist.add_argument(
+        "--distill-dataset",
+        default="",
+        help="Dest name (default: {dataset}_phase_mix_distill)",
+    )
+    dist.add_argument("--checkpoint", default="", help="Base ACT checkpoint")
+    dist.add_argument(
+        "--residual-checkpoint",
+        default="",
+        help="phase-mix residual dir (residual_sac.pt)",
+    )
+    dist.add_argument("--grasp-config", default="config/hybrid_grasp.yaml")
+    dist.add_argument("--policy", default="phase-mix", help="Teacher policy (phase-mix or hybrid)")
+    dist.add_argument("--num-episodes", type=int, default=20)
+    dist.add_argument("--duration", type=float, default=60.0)
+    dist.add_argument("--task", default="Place bag clip in bowl")
+    dist.add_argument("-y", "--yes", action="store_true")
+    dist.set_defaults(func=cmd_distill)
 
     cmp = sub.add_parser("compare-eval", help="Diff two protocol summary.json files")
     cmp.add_argument("--baseline", required=True, help="summary.json or eval run directory")
@@ -479,12 +635,17 @@ def build_parser() -> argparse.ArgumentParser:
 
     cap = sub.add_parser(
         "capture-home",
-        help="Read follower joints and write home_qpos into an eval protocol YAML",
+        help="Capture episode start/end pose into config/home_qpos.yaml (+ protocols/rest); --rest = Ctrl-C only",
     )
     cap.add_argument(
         "--protocol",
         default="config/eval/bag_clip_in_bowl.yaml",
         help="Protocol YAML to update (default: config/eval/bag_clip_in_bowl.yaml)",
+    )
+    cap.add_argument(
+        "--rest",
+        action="store_true",
+        help="Write config/rest_qpos.yaml only (Ctrl-C / power-down park pose)",
     )
     cap.add_argument(
         "--print-only",
@@ -498,6 +659,63 @@ def build_parser() -> argparse.ArgumentParser:
     insp.add_argument("--dataset", default="so101_bag_clip_bowl")
     insp.add_argument("--dataset-dir", default="")
     insp.set_defaults(func=cmd_inspect)
+
+    qa = sub.add_parser(
+        "qa",
+        help="Idle-trim + grasp/release/home QA; optionally write a filtered dataset copy",
+    )
+    qa.add_argument("--dataset", default="so101_bag_clip_bowl")
+    qa.add_argument("--dataset-dir", default="")
+    qa.add_argument(
+        "--protocol",
+        default="config/eval/bag_clip_in_bowl.yaml",
+        help="Protocol YAML for home_qpos (empty string skips home check)",
+    )
+    qa.add_argument("--write-filtered", action="store_true", help="Write trimmed QA-pass dataset")
+    qa.add_argument(
+        "--output-dataset",
+        default="",
+        help="Dest dataset name under data/datasets/ (default <dataset>_trimmed)",
+    )
+    qa.add_argument("--output-dir", default="", help="Absolute dest root (overrides --output-dataset)")
+    qa.add_argument(
+        "--keep-failing",
+        action="store_true",
+        help="Write trimmed copies of failing episodes too (still excludes --exclude-sources)",
+    )
+    qa.add_argument(
+        "--exclude-sources",
+        default="distill,pseudo_dagger",
+        help="Comma-separated episode sources to drop (default: distill,pseudo_dagger)",
+    )
+    qa.add_argument("--gripper-closed", type=float, default=20.0)
+    qa.add_argument("--gripper-open", type=float, default=50.0)
+    qa.add_argument("--idle-speed", type=float, default=5.0, help="Idle joint-speed threshold deg/s")
+    qa.add_argument("--min-idle-len", type=int, default=8)
+    qa.add_argument("--home-tol", type=float, default=25.0)
+    qa.add_argument("--duration-min", type=float, default=15.0)
+    qa.add_argument("--duration-max", type=float, default=40.0)
+    qa.add_argument("--allow-start-closed", action="store_true")
+    qa.add_argument("--allow-no-grasp", action="store_true")
+    qa.add_argument("--allow-no-release", action="store_true")
+    qa.add_argument("--no-mid-idle-trim", action="store_true")
+    qa.set_defaults(func=cmd_qa)
+
+    dsc = sub.add_parser(
+        "demo-score",
+        help="Demo-SCORE-style keep top demos by proximity to eval-success starts",
+    )
+    dsc.add_argument("--dataset", default="so101_bag_clip_bowl_trimmed")
+    dsc.add_argument("--dataset-dir", default="")
+    dsc.add_argument(
+        "--eval-dataset",
+        default="so101_bag_clip_bowl_eval",
+        help="Saved eval-success dataset (or empty to score by cycle only)",
+    )
+    dsc.add_argument("--output-dataset", default="", help="Default <dataset>_demo_score")
+    dsc.add_argument("--output-dir", default="")
+    dsc.add_argument("--keep-frac", type=float, default=0.75)
+    dsc.set_defaults(func=cmd_demo_score)
 
     alg = sub.add_parser("algorithms", help="List setup algorithms and ML algorithms")
     alg.add_argument(

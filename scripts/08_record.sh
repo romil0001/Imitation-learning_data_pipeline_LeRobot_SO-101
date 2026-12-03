@@ -11,8 +11,9 @@ require_leader_port_exists
 load_camera
 
 DATASET_NAME="${DATASET_NAME:-so101_bag_clip_bowl}"
-NUM_EPISODES="${NUM_EPISODES:-50}"
+NUM_EPISODES="${NUM_EPISODES:-100}"
 TASK="${TASK:-Place bag clip in bowl}"
+CONDITION="${CONDITION:-}"
 
 EXISTING="$(dataset_episode_count)"
 banner_both_arms
@@ -21,15 +22,25 @@ echo "Leader:   $LEADER_PORT ($LEADER_ID)"
 echo "Camera:   ${CAMERA_NAMES:-$CAMERA_NAME} backend=$CAMERA_BACKEND zmq=${ZMQ_HOST:-}:${ZMQ_PORT:-}"
 echo "Dataset:  $(dataset_local_root)  existing=$EXISTING  target=$NUM_EPISODES"
 echo "Task:     $TASK"
+if [[ -n "$CONDITION" ]]; then
+  echo "Condition: $CONDITION  (stamped on each saved episode)"
+fi
+echo "Script:   home → jaw OPEN → grasp → place → RELEASE → save immediately (20–35s)"
 echo "Episode:  n = save, r = redo, q = quit  — keep this terminal focused"
-if [[ "$NUM_EPISODES" -lt 30 ]]; then
-  echo "Note: ACT usually needs ~50 consistent episodes. $NUM_EPISODES is a smoke test."
+echo "Docs:     docs/data_quality.md"
+if [[ "$NUM_EPISODES" -lt 50 ]]; then
+  echo "Note: SO-101 scaling study — ACT jumps sharply toward ~100 clean demos."
 fi
 confirm_continue
 
 export PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}"
-run_logged record "$(conda_lerobot_python)" -m so101 record \
-  --dataset="$DATASET_NAME" \
-  --num-episodes="$NUM_EPISODES" \
-  --task="$TASK" \
+RECORD_ARGS=(
+  --dataset="$DATASET_NAME"
+  --num-episodes="$NUM_EPISODES"
+  --task="$TASK"
   --yes
+)
+if [[ -n "$CONDITION" ]]; then
+  RECORD_ARGS+=(--condition="$CONDITION")
+fi
+run_logged record "$(conda_lerobot_python)" -m so101 record "${RECORD_ARGS[@]}"

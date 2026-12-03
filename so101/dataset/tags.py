@@ -14,8 +14,15 @@ def _policy_framework_tags(policy: str, policy_base: str = "") -> list[str]:
     return tags
 
 
-def collection_tags() -> list[str]:
-    return ["success_collection", "method_teleop", "framework_so101"]
+def collection_tags(condition: str = "") -> list[str]:
+    tags = ["success_collection", "method_teleop", "framework_so101"]
+    cond = (condition or "").strip()
+    if cond:
+        # Match eval episode tag style: condition=clip=left
+        if not cond.startswith("condition="):
+            cond = f"condition={cond}"
+        tags.append(cond)
+    return tags
 
 
 def dagger_tags(policy: str, policy_base: str = "") -> list[str]:
@@ -45,6 +52,16 @@ def eval_tags(policy: str, policy_base: str = "") -> list[str]:
     ]
 
 
+def distill_tags(policy: str = "phase-mix") -> list[str]:
+    kind = (policy or "phase-mix").strip().lower().replace("_", "-")
+    return [
+        "method_distill",
+        "framework_so101",
+        f"teacher_{kind}",
+        *_policy_framework_tags(kind, ""),
+    ]
+
+
 def replay_capture_tags() -> list[str]:
     return ["method_replay_capture", "framework_so101"]
 
@@ -61,6 +78,8 @@ def derived_tags(source: str, intervention: bool) -> list[str]:
         tags.extend(["method_pseudo_dagger", "intervention", "expert_depth_servo"])
     elif src == "replay_capture":
         tags.append("method_replay_capture")
+    elif src == "distill":
+        tags.extend(["method_distill", "teacher_phase-mix"])
     else:
         tags.append(f"method_{src}")
     if intervention and "intervention" not in tags:

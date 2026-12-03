@@ -17,7 +17,6 @@ class DenseDepthRewardConfig:
     """Shaped reward for bag-clip approach / grasp (no learned model)."""
 
     target_mm: float = 120.0
-    approach_max_mm: float = 1100.0
     min_mm: float = 40.0
     max_mm: float = 2000.0
     track_roi_frac: float = 0.75
@@ -51,6 +50,28 @@ class DenseDepthRewardConfig:
         if not isinstance(reward, dict):
             raise ValueError(f"reward config must be a mapping: {path}")
         return cls.from_dict(reward)
+
+    def apply_grasp(self, grasp: Any) -> DenseDepthRewardConfig:
+        """Copy depth / jaw fields from ``DepthGraspConfig`` / hybrid_grasp.yaml."""
+        if grasp is None:
+            return self
+        mapping = (
+            ("target_mm", "target_mm"),
+            ("min_mm", "min_mm"),
+            ("max_mm", "max_mm"),
+            ("track_roi_frac", "track_roi_frac"),
+            ("track_band_mm", "track_band_mm"),
+            ("gripper_closed", "gripper_closed"),
+            ("gripper_open", "gripper_open"),
+            ("stall_gap", "stall_gap"),
+        )
+        for src, dst in mapping:
+            if hasattr(grasp, src):
+                setattr(self, dst, float(getattr(grasp, src)))
+        # Close / reward band follows hybrid tol_mm when present.
+        if hasattr(grasp, "tol_mm"):
+            self.grasp_depth_tol_mm = float(grasp.tol_mm)
+        return self
 
 
 @dataclass
