@@ -4,7 +4,7 @@ enabled: true
 fuse_mode: true
 align_only: false
 warmup_hold_frames: 15
-fuse_act_weight: 0.65
+fuse_act_weight: 0.55
 # Keep depth vertical until closer (was 25 → hover with err≈+20, vert=ACT).
 fuse_vert_min_err_mm: 10.0
 fuse_lateral_boost: 0.30
