@@ -2,67 +2,60 @@
 # When wrist already reads ~target but fingers are short, vertical = pure ACT.
 enabled: true
 fuse_mode: true
-align_only: false
+
+# --- Fusion & Blending ---
 warmup_hold_frames: 15
 fuse_act_weight: 0.55
-# Keep depth vertical until closer (was 25 → hover with err≈+20, vert=ACT).
+# Keep depth vertical active until within 10 mm of eff_target (98 mm).
 fuse_vert_min_err_mm: 10.0
 fuse_lateral_boost: 0.30
-# Open jaws from home (ACT was stalling ~20 < open_seen_min 40).
+# Open jaws from home (ACT often stalls ~20 < open_seen_min 40).
 fuse_force_open: true
-# Pinch once near contact so HELD/MISS can fire (ACT never closed).
-fuse_close_err_mm: 22.0
+# Tightened from 22.0 -> 14.0 so jaws don't pinch mid-descent.
+fuse_close_err_mm: 14.0
 smooth_alpha: 0.60
 max_step_deg: 6.0
 max_gripper_step: 10.0
 
-roi_frac: 0.3
-enter_mm: 200.0
+# --- Vertical Depth Servoing ---
 target_mm: 110.0
-preclose_push_mm: 12.0
+preclose_push_mm: 12.0       # eff_target = 98.0 mm
 exit_mm: 350.0
-tol_mm: 8.0
-min_mm: 105.0
+# Lowered from 105.0 -> 75.0 so pixels around eff_target (98 mm) aren't clipped.
+min_mm: 75.0
 max_mm: 2000.0
-gain_deg_per_mm: 0.40
+gain_deg_per_mm: 0.35
 vertical_joints: [shoulder_lift, elbow_flex]
 joint_signs:
   shoulder_lift: 1.0
   elbow_flex: 1.0
 max_delta_deg: 5.0
-max_lateral_delta_deg: 2.5
-center_pan_limit_deg: 0.0
 
-close_gripper: false
-binary_gripper: false
+# --- Lateral Blob Tracking ---
+track_enabled: true
+track_roi_frac: 0.55
+track_band_mm: 25.0
+# Reject single flying D405 depth pixels (was defaulting to 0.0 = absolute min).
+near_pct: 0.5
+gain_deg_per_norm: 14.0
+max_lateral_delta_deg: 2.5
+lateral_joints: [shoulder_pan]
+lateral_signs:
+  shoulder_pan: -1.0
+close_ox_bias: 0.0
+
+# --- Gripper, Grasp Detect & Retry ---
 gripper_closed: 0.0
 gripper_open: 100.0
-hold_close_frames: 40
-approach_dampen: 1.0
-# Empty pinch → back off + retry; HELD → 100% ACT place-in-bowl (no depth).
+# Empty pinch -> back off + retry; HELD -> 100% ACT place-in-bowl (no depth).
 detect_grasp: true
 stall_gap: 4.0
 empty_grip_max: 25.0
 open_seen_min: 40.0
 place_release_min: 45.0
-# Unused while place is 100% ACT (kept for older configs / docs).
-place_max_step_deg: 8.0
-close_settle_frames: 5
+# Raised 5 -> 8 so jaws finish closing from empty_grip_max (25) -> 0 before HELD/MISS check.
+close_settle_frames: 8
 reopen_frames: 20
-reopen_retreat_deg: 3.0
+# Applied per-frame during retry; 2.0 deg/frame avoids over-retreating across 20 frames.
+reopen_retreat_deg: 2.0
 retry_on_miss: 2
-depth_confirm: false
-depth_confirm_tol_mm: 40.0
-
-track_enabled: true
-track_roi_frac: 0.55
-track_band_mm: 25.0
-gain_deg_per_norm: 14.0
-lateral_joints: [shoulder_pan]
-lateral_signs:
-  shoulder_pan: -1.0
-close_ox_bias: 0.0
-close_ox_max: 0.0
-
-center_before_depth: false
-freeze_while_centering: false
