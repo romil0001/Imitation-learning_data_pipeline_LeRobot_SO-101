@@ -15,12 +15,17 @@ _eval_list_train_runs() {
 }
 
 _eval_list_datasets() {
-  local root ds
+  # Training corpora only (skip empty / success-save *_eval folders).
+  local root ds ep_count
   root="$(project_root)"
   ds="$root/data/datasets"
   [[ -d "$ds" ]] || return 0
   find "$ds" -mindepth 1 -maxdepth 1 -type d -print 2>/dev/null | sort | while IFS= read -r d; do
     [[ -f "$d/meta.json" ]] || continue
+    # *_eval is where successes are saved — not a source corpus for home/cameras.
+    [[ "$(basename "$d")" == *_eval ]] && continue
+    ep_count="$(python3 -c "import json; print(json.load(open('$d/meta.json')).get('episode_count',0))" 2>/dev/null || echo 0)"
+    [[ "${ep_count:-0}" -ge 1 ]] || continue
     basename "$d"
   done
 }

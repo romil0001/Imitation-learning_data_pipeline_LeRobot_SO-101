@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -9,6 +10,7 @@ from typing import Any
 
 import numpy as np
 
+from so101.depth_grasp import format_joint_angles
 from so101.hardware import action_dict_from_qpos, qpos_from_obs, rgbs_from_obs
 
 
@@ -64,12 +66,94 @@ def open_success_dataset(
     return SO101Dataset.create(dest, fresh)
 
 
-def _dataset_home_qpos(root: Path, dataset_name: str) -> tuple[float, ...]:
-    from so101.dataset import SO101Dataset
-    from so101.home import mean_start_qpos
+def _dataset_home_qpos(
+    root: Path,
+    dataset_name: str,
+    *,
+    protocol_path: str | Path | None = None,
+) -> tuple[float, ...]:
+    """Episode start / between-episode pose.
 
-    ds = SO101Dataset(root / "data" / "datasets" / dataset_name)
-    return tuple(float(x) for x in mean_start_qpos(ds))
+    Order: ``config/home_qpos.yaml`` → protocol ``home_qpos`` → mean demo
+    start (named dataset → strip ``_eval``).
+    """
+    from so101.dataset import SO101Dataset
+    from so101.home import load_home_qpos, mean_start_qpos
+
+    root = Path(root)
+    configured = load_home_qpos(root)
+    if configured is not None:
+        print(
+            "Home: using config/home_qpos.yaml "
+            f"{[round(float(x), 3) for x in configured]}",
+            flush=True,
+        )
+        return tuple(float(x) for x in configured)
+
+    proto = protocol_path
+    if proto is None:
+        candidate = root / "config" / "eval" / "bag_clip_in_bowl.yaml"
+        if candidate.is_file():
+            proto = candidate
+    if proto:
+        from so101.eval_protocol import load_protocol
+
+        loaded = load_protocol(proto)
+        if loaded.home_qpos is not None:
+            print(
+                f"Home: using protocol home_qpos ({proto})",
+                flush=True,
+            )
+            return tuple(float(x) for x in loaded.home_qpos)
+
+    candidates: list[str] = [dataset_name]
+    if dataset_name.endswith("_eval"):
+        candidates.append(dataset_name[: -len("_eval")])
+    # Common mistake: pick trimmed_eval / bag_clip_eval as the "dataset" in the menu.
+    if dataset_name.endswith("_trimmed_eval"):
+        candidates.append(dataset_name.replace("_trimmed_eval", "_trimmed"))
+    tried: list[str] = []
+    for name in candidates:
+        if not name or name in tried:
+            continue
+        tried.append(name)
+        path = root / "data" / "datasets" / name
+        if not (path / "meta.json").is_file():
+            continue
+        ds = SO101Dataset(path)
+        if ds.meta.episode_count < 1:
+            continue
+        print(f"Home: mean of episode starts in dataset {name!r}", flush=True)
+        return tuple(float(x) for x in mean_start_qpos(ds))
+
+    raise ValueError(
+        f"No home pose for dataset {dataset_name!r}. "
+        "Run: python -m so101 capture-home   "
+        "or set config/home_qpos.yaml / protocol home_qpos."
+    )
+
+
+def _checkpoint_camera_names(checkpoint: str, root: Path) -> list[str] | None:
+    """Read ``camera_names`` from a train-run ``config.json``, if present."""
+    import json
+
+    raw = (checkpoint or "").strip()
+    if not raw:
+        return None
+    path = Path(raw)
+    if not path.is_absolute():
+        path = root / path
+    for cand in (path / "config.json", path.parent / "config.json"):
+        if not cand.is_file():
+            continue
+        try:
+            data = json.loads(cand.read_text())
+        except (OSError, json.JSONDecodeError):
+            continue
+        cams = data.get("camera_names")
+        if isinstance(cams, list) and cams:
+            return [str(c) for c in cams]
+    return None
 
 
 def run_eval_loop(
@@ -143,6 +227,17 @@ def run_eval_loop(
         qpos = qpos_from_obs(obs)
         action = policy.select_action(image, qpos, depth_u16=depth_u16)
         follower.send_action(action_dict_from_qpos(action))
+        # Periodic joint dump (default ~1 Hz at 15 fps). LOG_JOINTS=0 disables.
+        try:
+            every = int(os.environ.get("LOG_JOINTS", "15"))
+        except ValueError:
+            every = 15
+        if every > 0 and steps % every == 0:
+            print(
+                f"[joints] step={steps} qpos | {format_joint_angles(qpos)} "
+                f"|| cmd | {format_joint_angles(action)}",
+                flush=True,
+            )
         if writer is not None:
             writer.add_frame(
                 state=qpos,
@@ -155,7 +250,12 @@ def run_eval_loop(
         try:
             from so101.live_viz import publish_live_joints
 
-            publish_live_joints(qpos, action)
+            skill = getattr(policy, "last_skill_probs", None)
+            phase = getattr(policy, "last_phase", None)
+            payload = None
+            if isinstance(skill, dict):
+                payload = {"phase": phase, "probs": skill}
+            publish_live_joints(qpos, action, step=steps, skill=payload)
         except Exception:
             pass
         steps += 1
@@ -246,7 +346,7 @@ def eval_from_env(
 
     from so101.config import load_cameras, load_ports, project_root
     from so101.hardware import make_follower
-    from so101.home import interpolate_to_qpos, safe_power_down
+    from so101.home import interpolate_to_qpos, move_to_rest, resolve_rest_qpos, safe_power_down
     from so101.keys import OperatorKeys
     from so101.train import detect_device
 
@@ -255,6 +355,18 @@ def eval_from_env(
     cameras = load_cameras()
     cam0 = cameras[0]
     names = [c.name for c in cameras]
+    # Prefer cameras the checkpoint was trained on (e.g. overhead,base only).
+    ckpt_cams = _checkpoint_camera_names(checkpoint, root)
+    if ckpt_cams:
+        available = {c.name for c in cameras}
+        missing = [n for n in ckpt_cams if n not in available]
+        if missing:
+            raise ValueError(
+                f"Checkpoint cameras {ckpt_cams} missing from camera.env {[c.name for c in cameras]} "
+                f"(missing {missing})"
+            )
+        names = list(ckpt_cams)
+        print(f"Using checkpoint cameras: {names}", flush=True)
     device = detect_device()
     proto_path = protocol.strip()
     task_text = task.strip()
@@ -320,9 +432,19 @@ def eval_from_env(
             + (f" low_pass={low_pass_alpha}" if low_pass_alpha is not None else "")
             + (f" freespace={freespace_scale}" if freespace_scale is not None else "")
         )
+    if ckpt_cams:
+        use_depth = bool(getattr(getattr(policy_obj, "cfg", None), "use_depth", False))
     if use_depth:
         print(f"Depth: {depth_name} uint16 from ZMQ (Omen publisher must not use --no-depth)")
-        if policy_l in {"hybrid", "phase-mix", "phase_mix"}:
+        if policy_l in {
+            "hybrid",
+            "phase-mix",
+            "phase_mix",
+            "depth-only",
+            "depth_only",
+            "center-depth",
+            "center_depth",
+        }:
             print(f"Depth grasp: {grasp_config or 'defaults (config/hybrid_grasp.yaml recommended)'}")
     cam_label = ",".join(names)
     if proto_path:
@@ -331,6 +453,7 @@ def eval_from_env(
         print(f"Policy {ckpt_label}  camera={cam_label}  {cam0.width}x{cam0.height}@{cam0.fps}  duration={duration_s}s")
     if confirm:
         input("Confirm hardware, then press Enter (Ctrl-C to abort) ")
+
     follower = make_follower(ports, cameras, with_cameras=True)
     follower.connect()
     depth_source = None
@@ -341,14 +464,15 @@ def eval_from_env(
         depth_source = LatestZMQRGBD(cam0.zmq_host, cam0.zmq_port)
     try:
         home = _dataset_home_qpos(root, dataset_name)
-        rest_pose = home
+        rest_pose = move_to_rest(follower, root, fallback=home, sleep=time.sleep)
+        if rest_pose is None:
+            rest_pose = np.asarray(home, dtype=np.float32)
         if proto_path:
             from so101.eval_protocol import load_protocol, run_protocol
 
             loaded = load_protocol(proto_path)
-            if loaded.home_qpos is None:
-                loaded = replace(loaded, home_qpos=home)
-            rest_pose = loaded.home_qpos
+            # Prefer the resolved episode home (config/home_qpos.yaml wins).
+            loaded = replace(loaded, home_qpos=home)
             print(f"Home qpos={list(loaded.home_qpos)}  steps={loaded.home_steps}  dt={loaded.home_dt}s")
             run_id = time.strftime("%Y%m%d_%H%M%S")
             safe_name = Path(str(ckpt_label).replace("/", "_")).name
@@ -390,11 +514,49 @@ def eval_from_env(
             if keys is not None:
                 summary = run_protocol(keys=keys, **kw)
             else:
-                with OperatorKeys(allowed={"y", "n", "s", "f"}) as op_keys:
+                with OperatorKeys(allowed={" ", "a", "b", "c", "y", "n", "s", "f"}) as op_keys:
                     summary = run_protocol(keys=op_keys, **kw)
             return int(summary["n_success"])
-        print(f"Home qpos={list(home)}")
-        interpolate_to_qpos(follower, home, n_steps=80, dt=0.04, sleep=time.sleep)
+        if policy_l in {"depth-only", "depth_only"}:
+            # Demo home aims the wrist away from the table mark; depth-only has no
+            # RGB approach, so staying at rest (or current pose) is required.
+            print(
+                "Depth-only: skipping demo-home. Wrist D405 must see the object "
+                "(overhead depth on the dashboard is not enough).",
+                flush=True,
+            )
+            if depth_source is not None:
+                from so101.depth_grasp import nearest_depth_blob
+
+                grasp = getattr(policy_obj, "grasp", None)
+                cfg = getattr(grasp, "cfg", None)
+                deadline = time.perf_counter() + 45.0
+                print("Waiting for a wrist depth blob… (teleop over the clip if needed)", flush=True)
+                while time.perf_counter() < deadline:
+                    z = depth_source.latest_depth(depth_name)
+                    if z is not None and cfg is not None:
+                        blob = nearest_depth_blob(
+                            z,
+                            roi_frac=float(cfg.track_roi_frac),
+                            min_mm=float(cfg.min_mm),
+                            max_mm=float(cfg.max_mm),
+                            band_mm=float(cfg.track_band_mm),
+                        )
+                        if blob is not None:
+                            print(
+                                f"Wrist blob at {blob[2]:.0f}mm ox={blob[0]:+.2f} — starting",
+                                flush=True,
+                            )
+                            break
+                    time.sleep(0.1)
+                else:
+                    print(
+                        "No wrist blob yet — starting anyway (arm will hold until depth appears).",
+                        flush=True,
+                    )
+        else:
+            print(f"Home qpos={list(home)}")
+            interpolate_to_qpos(follower, home, n_steps=80, dt=0.04, sleep=time.sleep)
         return run_eval_loop(
             follower=follower,
             policy=policy_obj,
@@ -409,7 +571,7 @@ def eval_from_env(
         raise SystemExit(130) from None
     finally:
         try:
-            safe_power_down(follower, rest_pose, sleep=time.sleep)
+            safe_power_down(follower, resolve_rest_qpos(root, rest_pose), sleep=time.sleep)
         finally:
             if depth_source is not None:
                 depth_source.close()

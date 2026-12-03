@@ -22,8 +22,10 @@ from so101.eval import run_eval_loop
 from so101.home import interpolate_to_qpos
 from so101.keys import KeySource
 
-SCORE_SUCCESS = frozenset({"y", "s"})
-SCORE_FAIL = frozenset({"n", "f"})
+# Primary: C=success, B=failure, A=invalid. Legacy: y/s, n/f.
+SCORE_SUCCESS = frozenset({"c", "y", "s"})
+SCORE_FAIL = frozenset({"b", "n", "f"})
+SCORE_INVALID = frozenset({"a"})
 
 
 @dataclass(frozen=True)
@@ -112,13 +114,26 @@ def _condition_fields(raw: dict[str, Any]) -> dict[str, Any]:
 
 
 def score_from_key(ch: str | None) -> bool | None:
+    """Legacy bool API: success→True, fail→False, invalid/other→None."""
+    outcome = score_outcome_from_key(ch)
+    if outcome == "success":
+        return True
+    if outcome == "fail":
+        return False
+    return None
+
+
+def score_outcome_from_key(ch: str | None) -> str | None:
+    """Return 'success' | 'fail' | 'invalid' | None."""
     if ch is None:
         return None
     c = ch.strip().lower()
     if c in SCORE_SUCCESS:
-        return True
+        return "success"
     if c in SCORE_FAIL:
-        return False
+        return "fail"
+    if c in SCORE_INVALID:
+        return "invalid"
     return None
 
 
@@ -128,22 +143,48 @@ def _pc_success(n_success: int, n: int) -> float:
     return 100.0 * n_success / n
 
 
-def _default_reset_confirm(condition: Condition, trial_i: int, n_trials: int) -> None:
+def _default_reset_confirm(
+    condition: Condition,
+    trial_i: int,
+    n_trials: int,
+    keys: KeySource | None = None,
+) -> None:
+    import os
+    import time as _time
+
     print(
         f"Reset scene for {condition.id}  trial {trial_i + 1}/{n_trials}  "
         f"(pen={condition.pen}, lighting={condition.lighting}, distractors={condition.distractors})",
         flush=True,
     )
-    print("Arm is at the demo start pose. Place the pen on the taped mark. Ready the keys zone.", flush=True)
+    print("Arm is at the demo start pose. Place the object on the mark.", flush=True)
+    # Dashboard launches have no TTY — Enter would hang forever. Wait for Space instead.
+    if os.environ.get("DASHBOARD_LAUNCH") == "1" or os.environ.get("INTERACTIVE") == "0":
+        print(
+            "Dashboard: press Space when the scene is ready (A = start without waiting).",
+            flush=True,
+        )
+        from so101.keys import FileKeys
+
+        key_src = keys if keys is not None else FileKeys(allowed={" ", "a"})
+        while True:
+            ch = key_src.poll()
+            if ch == " ":
+                print("Space — starting trial", flush=True)
+                return
+            if ch == "a":
+                print("A — starting trial", flush=True)
+                return
+            _time.sleep(0.05)
     input("Press Enter when the scene is reset (Ctrl-C to abort) ")
 
 
-def _wait_for_score(keys: KeySource, sleep: Callable[[float], None]) -> bool:
-    print("Score this trial: y=success  n=fail  (s/f aliases)", flush=True)
+def _wait_for_score(keys: KeySource, sleep: Callable[[float], None]) -> str:
+    print("Score: C=success  B=failure  A=invalid (retry)  (y/n legacy)", flush=True)
     while True:
-        verdict = score_from_key(keys.poll())
-        if verdict is not None:
-            return verdict
+        outcome = score_outcome_from_key(keys.poll())
+        if outcome is not None:
+            return outcome
         sleep(0.05)
 
 
@@ -188,7 +229,13 @@ def run_protocol(
     if n < 1:
         raise ValueError("n_trials must be >= 1")
     effective = replace(protocol, n_trials_per_condition=n)
-    confirm = reset_confirm if reset_confirm is not None else _default_reset_confirm
+    if reset_confirm is not None:
+        confirm = reset_confirm
+    else:
+
+        def confirm(condition: Condition, trial_i: int, n_trials: int) -> None:
+            _default_reset_confirm(condition, trial_i, n_trials, keys=keys)
+
     run_dir = Path(run_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
     (run_dir / "protocol.json").write_text(json.dumps(effective.to_dict(), indent=2) + "\n")
@@ -206,7 +253,8 @@ def run_protocol(
     trial_index = 0
     n_saved = 0
     for condition in effective.conditions:
-        for trial_i in range(n):
+        trial_i = 0
+        while trial_i < n:
             trial_index += 1
             if effective.home_qpos is not None:
                 print("Returning slowly to demo start pose (keep the workspace clear)…", flush=True)
@@ -218,13 +266,13 @@ def run_protocol(
                     sleep=sleep,
                 )
             confirm(condition, trial_i, n)
-            scored: list[bool] = []
+            scored: list[str] = []
 
             def should_stop() -> bool:
-                verdict = score_from_key(keys.poll())
-                if verdict is None:
+                outcome = score_outcome_from_key(keys.poll())
+                if outcome is None:
                     return False
-                scored.append(verdict)
+                scored.append(outcome)
                 return True
 
             writer = None
@@ -265,7 +313,18 @@ def run_protocol(
                 raise
 
             early_stop = bool(scored)
-            success = scored[0] if scored else _wait_for_score(keys, sleep)
+            outcome = scored[0] if scored else _wait_for_score(keys, sleep)
+            if outcome == "invalid":
+                if writer is not None and not writer.is_saved:
+                    writer.abort()
+                print(
+                    f"Trial {trial_index:04d} {condition.id} INVALID — retrying same slot "
+                    f"(steps={steps})",
+                    flush=True,
+                )
+                continue
+
+            success = outcome == "success"
             saved_episode: int | None = None
             if writer is not None:
                 if success and writer.num_frames > 0:
@@ -299,6 +358,7 @@ def run_protocol(
                 + (f"  saved={saved_episode:06d}" if saved_episode is not None else ""),
                 flush=True,
             )
+            trial_i += 1
 
     summary = summarize(results, [c.id for c in effective.conditions])
     summary["n_saved_success"] = n_saved

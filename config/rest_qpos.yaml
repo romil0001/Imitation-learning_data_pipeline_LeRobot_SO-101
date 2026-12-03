@@ -1,0 +1,3 @@
+# Ctrl-C / power-down park pose (degrees).
+# Update: python -m so101 capture-home --rest
+qpos: [-2.725, -104.220, 13.978, 106.681, -4.703, 6.863]

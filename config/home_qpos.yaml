@@ -1,0 +1,4 @@
+# Episode start / between-episode pose (degrees).
+# Update: python -m so101 capture-home
+# Used by eval, record, dagger, distill, residual-rl (preferred over dataset mean).
+qpos: [-2.725, -104.220, 13.978, 106.681, -4.703, 6.863]

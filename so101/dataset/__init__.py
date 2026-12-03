@@ -8,11 +8,20 @@ from so101.dataset.tags import (
     collection_tags,
     dagger_tags,
     derived_tags,
+    distill_tags,
     effective_tags,
     eval_tags,
     pseudo_dagger_tags,
     replay_capture_tags,
 )
+from so101.dataset.quality import (
+    QaConfig,
+    analyze_dataset,
+    analyze_episode,
+    report_table,
+    write_filtered_dataset,
+)
+from so101.dataset.demo_score import DemoScoreConfig, write_demo_scored_dataset
 
 __all__ = [
     "JOINT_NAMES",
@@ -27,8 +36,16 @@ __all__ = [
     "collection_tags",
     "dagger_tags",
     "derived_tags",
+    "distill_tags",
     "effective_tags",
     "eval_tags",
     "pseudo_dagger_tags",
     "replay_capture_tags",
+    "QaConfig",
+    "analyze_dataset",
+    "analyze_episode",
+    "report_table",
+    "write_filtered_dataset",
+    "DemoScoreConfig",
+    "write_demo_scored_dataset",
 ]

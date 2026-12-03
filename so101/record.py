@@ -20,11 +20,15 @@ def _busy_wait(elapsed: float, fps: int, sleep: Callable[[float], None]) -> None
 
 
 def _resolve_record_home(dataset: SO101Dataset) -> np.ndarray | None:
-    """Prefer protocol home_qpos, else mean of episode start poses."""
+    """Prefer config/home_qpos.yaml, then protocol, else mean episode starts."""
     from so101.config import project_root
-    from so101.home import mean_start_qpos
+    from so101.home import load_home_qpos, mean_start_qpos
 
-    proto = project_root() / "config" / "eval" / "bag_clip_in_bowl.yaml"
+    root = project_root()
+    configured = load_home_qpos(root)
+    if configured is not None:
+        return configured
+    proto = root / "config" / "eval" / "bag_clip_in_bowl.yaml"
     if proto.is_file():
         try:
             from so101.eval_protocol import load_protocol
@@ -106,6 +110,7 @@ def run_record_loop(
     depth_camera_name: str = "wrist",
     depth_camera_names: list[str] | None = None,
     home_qpos: np.ndarray | None = None,
+    condition: str = "",
     sleep: Callable[[float], None] = time.sleep,
 ) -> int:
     """Record until num_episodes are saved (or until q). Returns saved count."""
@@ -122,9 +127,12 @@ def run_record_loop(
     index = dataset.next_episode_index()
     from so101.dataset.tags import collection_tags
 
-    tags = collection_tags()
+    tags = collection_tags(condition=condition)
     writer = EpisodeWriter(dataset, index, tags=tags)
-    print(f"Recording episode {index:06d}  n=save  r=redo  q=quit", flush=True)
+    print(
+        f"Recording episode {index:06d}  Space=start  C=save  B=redo  A=quit",
+        flush=True,
+    )
 
     while True:
         t0 = time.perf_counter()
@@ -146,7 +154,7 @@ def run_record_loop(
             writer = EpisodeWriter(dataset, index, tags=tags)
             print(
                 f"Camera stall — discarded in-progress episode {index:06d}; "
-                "recording restarts when you continue teleop (n=save r=redo q=quit)",
+                "recording restarts when you continue teleop (C=save B=redo A=quit)",
                 flush=True,
             )
         action = leader.get_action()
@@ -180,30 +188,38 @@ def run_record_loop(
                 qpos_from_obs(sent if sent is not None else action),
             )
         key = keys.poll()
+        # Space=start episode, C=success/save, B=failure/redo, A=invalid/quit
+        # Legacy: n/r/q still accepted.
         if phase == "record":
-            if key == "n":
+            if key in {"c", "n"}:
                 writer.save()
                 saved += 1
                 print(f"Saved episode {index:06d} ({saved} total)", flush=True)
                 if num_episodes is not None and saved >= num_episodes:
                     break
                 phase = "reset"
-                print("Reset the scene, then press n for the next episode (q to stop)", flush=True)
-            elif key == "r":
+                print(
+                    "Reset the scene, then Space for the next episode (A to stop)",
+                    flush=True,
+                )
+            elif key in {"b", "r"}:
                 writer.abort()
                 writer = EpisodeWriter(dataset, index, tags=tags)
-                print(f"Redo episode {index:06d}", flush=True)
-            elif key == "q":
+                print(f"Redo episode {index:06d} (failure)", flush=True)
+            elif key in {"a", "q"}:
                 writer.abort()
-                print("Quit without saving the current episode", flush=True)
+                print("Quit without saving the current episode (invalid)", flush=True)
                 break
         else:
-            if key == "n":
+            if key in {" ", "c", "n"}:
                 index = dataset.next_episode_index()
                 writer = EpisodeWriter(dataset, index, tags=tags)
                 phase = "record"
-                print(f"Recording episode {index:06d}  n=save  r=redo  q=quit", flush=True)
-            elif key == "q":
+                print(
+                    f"Recording episode {index:06d}  Space=start  C=save  B=redo  A=quit",
+                    flush=True,
+                )
+            elif key in {"a", "q"}:
                 print("Stopped after reset", flush=True)
                 break
         _busy_wait(time.perf_counter() - t0, fps, sleep)
@@ -216,12 +232,13 @@ def record_from_env(
     dataset_name: str = "so101_bag_clip_bowl",
     num_episodes: int = 50,
     task: str = "Place bag clip in bowl",
+    condition: str = "",
     confirm: bool = True,
 ) -> int:
     from so101.config import load_cameras, load_ports, project_root
     from so101.dataset import DatasetMeta, compute_stats, write_stats
     from so101.hardware import make_follower, make_leader
-    from so101.home import safe_power_down
+    from so101.home import move_to_rest, resolve_rest_qpos, safe_power_down
     from so101.keys import OperatorKeys
 
     ports = load_ports()
@@ -275,11 +292,17 @@ def record_from_env(
 
     print("BOTH ARMS: follower + leader USB and 12V ON. Omen publisher must be running.")
     print(f"Dataset {root}  this_run={remaining}  target={num_episodes}  task={task!r}")
+    if condition.strip():
+        print(f"Condition tag: {condition.strip()}")
     print(f"Cameras: {', '.join(names)}  {cam0.width}x{cam0.height}@{cam0.fps}")
     if use_depth:
         print(f"Depth: {depth_names} uint16 from ZMQ (Omen publisher must not use --no-depth)")
     print("Live preview: dashboard http://127.0.0.1:8080  (cameras, depth, joint graphs)", flush=True)
     print("Keys n/r/q work in this terminal or on the dashboard Keys panel.", flush=True)
+    print(
+        "Script: home → jaw OPEN → continuous pick/place/release → stop immediately (target 20–35s).",
+        flush=True,
+    )
     if confirm:
         input("Confirm hardware, then press Enter (Ctrl-C to abort) ")
 
@@ -301,7 +324,8 @@ def record_from_env(
             depth_source.wait_for_depth(dname, timeout_s=20.0)
         print("Depth stream OK", flush=True)
     try:
-        with OperatorKeys() as keys:
+        move_to_rest(follower, project_root(), fallback=home_qpos, sleep=time.sleep)
+        with OperatorKeys(allowed={" ", "a", "b", "c", "n", "r", "q"}) as keys:
             saved = run_record_loop(
                 dataset=dataset,
                 follower=follower,
@@ -314,12 +338,13 @@ def record_from_env(
                 depth_camera_name=depth_name,
                 depth_camera_names=depth_names,
                 home_qpos=home_qpos,
+                condition=condition,
             )
     finally:
         if depth_source is not None:
             depth_source.close()
         leader.disconnect()
-        safe_power_down(follower, home_qpos, sleep=time.sleep)
+        safe_power_down(follower, resolve_rest_qpos(project_root(), home_qpos), sleep=time.sleep)
         follower.disconnect()
 
     if dataset.meta.episode_count > 0:

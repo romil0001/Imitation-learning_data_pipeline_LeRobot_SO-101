@@ -174,6 +174,155 @@
             font-weight: bold;
         }
         .eval-form .eval-actions button:hover { background: #3a3a3a; }
+        .eval-form textarea {
+            width: 100%;
+            background: #111;
+            color: var(--text);
+            border: 1px solid var(--border-panel);
+            border-radius: 4px;
+            padding: 6px 8px;
+            font: inherit;
+            resize: vertical;
+        }
+        .script-catalog {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 220px;
+            overflow: auto;
+            margin-bottom: 8px;
+        }
+        .script-catalog .cat-title {
+            font-size: 10px;
+            color: var(--primary-cyan, #4ed8d8);
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+        .script-catalog .script-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px;
+        }
+        .script-catalog .script-btn {
+            text-align: left;
+            font-size: 11px;
+            padding: 6px 8px;
+            background: #1a1a1a;
+            color: #eee;
+            border: 1px solid var(--border-panel);
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .script-catalog .script-btn:hover { background: #2a2a2a; }
+        .script-catalog .script-btn.active {
+            border-color: #3fb950;
+            box-shadow: inset 0 0 0 1px #3fb950;
+        }
+        .script-catalog .script-btn .name { display: block; font-weight: 600; }
+        .script-catalog .script-btn .desc {
+            display: block;
+            font-size: 9px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+        .term-shell {
+            padding: 0 !important;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            min-height: 0;
+            background: #010409;
+        }
+        .term-quick {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 6px 8px;
+            border-bottom: 1px solid var(--border-line);
+            background: #0d1117;
+        }
+        .term-quick .status-btn { font-size: 11px; padding: 4px 8px; }
+        .term-log {
+            flex: 1 1 auto;
+            margin: 0;
+            padding: 8px 10px;
+            overflow: auto;
+            min-height: 0;
+            font-size: 11px;
+            line-height: 1.4;
+            white-space: pre-wrap;
+            word-break: break-word;
+            background: #010409;
+            color: #c9d1d9;
+        }
+        .term-form {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 8px;
+            border-top: 1px solid var(--border-line);
+            background: #0d1117;
+        }
+        .term-prompt {
+            color: #3fb950;
+            font-family: var(--font-mono);
+            font-size: 12px;
+        }
+        .term-form input {
+            flex: 1;
+            background: #010409;
+            border: 1px solid var(--border-panel);
+            color: #e6edf3;
+            border-radius: 4px;
+            padding: 6px 8px;
+            font-family: var(--font-mono);
+            font-size: 12px;
+        }
+        .term-form input:focus { outline: 1px solid var(--primary-cyan); }
+        .term-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.55);
+            z-index: 6000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .term-modal[hidden] { display: none !important; }
+        .term-modal-card {
+            width: min(520px, 92vw);
+            background: #161b22;
+            border: 1px solid var(--border-panel);
+            border-radius: 8px;
+            padding: 14px;
+        }
+        .term-modal-title { font-weight: 700; margin-bottom: 6px; }
+        .term-modal-hint { font-size: 11px; color: var(--text-muted); margin: 0 0 8px; }
+        .term-modal-card textarea {
+            width: 100%;
+            background: #010409;
+            color: #e6edf3;
+            border: 1px solid var(--border-panel);
+            border-radius: 4px;
+            padding: 8px;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            resize: vertical;
+        }
+        .term-modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+        .status-btn.primary { background: #238636; border-color: #2ea043; }
+        .op-key-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+        }
+        .status-btn.op-key.ok { border-color: #2ea043; color: #3fb950; }
+        .status-btn.op-key.warn { border-color: #d29922; color: #e3b341; }
+        .status-btn.op-key.bad { border-color: #f85149; color: #ffa198; }
+        kbd[data-key] {
+            cursor: pointer;
+            user-select: none;
+        }
         .eval-form .eval-status {
             color: var(--text-muted);
             font-size: 10px;
@@ -481,6 +630,19 @@
             min-height: 0;
             overflow: hidden;
         }
+        .ee-trail-block {
+            margin-top: 6px;
+            border-top: 1px solid var(--border-line);
+            padding-top: 6px;
+        }
+        .ee-trail {
+            width: 100%;
+            height: 160px;
+            display: block;
+            background: #0a0c0f;
+            border-radius: 4px;
+            border: 1px solid var(--border-panel);
+        }
         .live-joint-waves {
             width: 100%;
             flex: 1 1 auto;
@@ -616,8 +778,12 @@
 
             <button id="firefox-status-pill" onclick="showBrowserWarning()" style="display:none;" class="status-btn">⚠️ Chrome Recommended</button>
 
+            <button class="status-btn" onclick="openControlPopup()" title="Open another dashboard window">New window</button>
             <button class="status-btn" onclick="snapshotAllCameras()">Snapshot</button>
-            <button class="status-btn" id="episode-btn" onclick="sendEpisodeKey()" title="Forward Space to record/eval/dagger">Record Episode</button>
+            <button class="status-btn op-key" data-op-key="space" id="episode-btn" title="Space = start episode">Space · Start</button>
+            <button class="status-btn op-key ok" data-op-key="c" title="C = success / save">C · Success</button>
+            <button class="status-btn op-key warn" data-op-key="b" title="B = failure / redo">B · Fail</button>
+            <button class="status-btn op-key bad" data-op-key="a" title="A = invalid / quit">A · Invalid</button>
             <button class="status-btn" id="record-btn" onclick="toggleRecording()" title="Browser tab capture (WebM)">Tab Capture</button>
             <button class="status-btn" id="alert-bell" onclick="toggleAlertPanel()">Alerts<span class="badge" id="alert-badge" style="display:none;">0</span></button>
         </div>
@@ -666,6 +832,15 @@
                     <span class="lg waves-hint">live waves · last ~10s</span>
                 </div>
                 <canvas id="live-joint-waves" class="live-joint-waves" width="640" height="360" aria-label="Live joint waveforms"></canvas>
+                <div class="ee-trail-block">
+                    <div class="joint-legend">
+                        <span class="lg state">EE trail (top-down)</span>
+                        <span class="lg waves-hint">approx FK · each step</span>
+                        <button type="button" class="status-btn" id="ee-trail-clear" style="margin-left:auto;padding:2px 8px;font-size:10px;">Clear</button>
+                    </div>
+                    <canvas id="ee-trail" class="ee-trail" width="640" height="240" aria-label="End-effector motion trail"></canvas>
+                </div>
+                <div id="skill-gate" class="meta" style="padding:4px 8px 0;font-size:12px;">skill gate —</div>
                 <div id="joints" class="joint-list">
                     <!-- Populated dynamically via read_live_joints() -->
                 </div>
@@ -741,30 +916,77 @@
                 </div>
 
                 <div style="border-top:1px solid var(--border-line); padding-top:8px;">
-                    <div style="font-size:11px; font-weight:bold; color:var(--text-muted); margin-bottom:6px; text-transform:uppercase;">Operator Hotkeys</div>
-                    <ul class="keys">
-                        <li><kbd data-key="space">Space</kbd> <span>toggle episode record</span></li>
+                    <div style="font-size:11px; font-weight:bold; color:var(--text-muted); margin-bottom:6px; text-transform:uppercase;">Bash Scripts</div>
+                    <div class="eval-form" id="scripts-form">
+                        <div id="script-catalog" class="script-catalog">Loading scripts…</div>
+                        <label style="display:none;">Script
+                            <select id="script-select"></select>
+                        </label>
+                        <label>Optional env (KEY=value lines)
+                            <textarea id="script-env" rows="2" placeholder="NUM_EPISODES=20"></textarea>
+                        </label>
+                        <div class="eval-actions">
+                            <button type="button" id="script-stop-btn">Stop script</button>
+                        </div>
+                        <div class="eval-status" id="script-status-line">Loading scripts…</div>
+                    </div>
+                </div>
+
+                <div style="border-top:1px solid var(--border-line); padding-top:8px;">
+                    <div style="font-size:11px; font-weight:bold; color:var(--text-muted); margin-bottom:6px; text-transform:uppercase;">Operator Controls</div>
+                    <div class="op-key-row">
+                        <button type="button" class="status-btn op-key" data-op-key="space">Space · Start</button>
+                        <button type="button" class="status-btn op-key ok" data-op-key="c">C · Success</button>
+                        <button type="button" class="status-btn op-key warn" data-op-key="b">B · Fail</button>
+                        <button type="button" class="status-btn op-key bad" data-op-key="a">A · Invalid</button>
+                    </div>
+                    <ul class="keys" style="margin-top:8px;">
+                        <li><kbd data-key="space">Space</kbd> <span>start episode</span></li>
+                        <li><kbd data-key="c">C</kbd> <span>success / save</span></li>
+                        <li><kbd data-key="b">B</kbd> <span>failure / redo</span></li>
+                        <li><kbd data-key="a">A</kbd> <span>invalid / quit</span></li>
                         <li><kbd data-key="d">D</kbd> <span>refresh ports & buses</span></li>
-                        <li><kbd data-key="n">n</kbd> / <kbd data-key="r">r</kbd> / <kbd data-key="q">q</kbd> <span>save / redo / abort</span></li>
-                        <li><kbd data-key="y">y</kbd> / <kbd data-key="n">n</kbd> <span>score success/fail (eval)</span></li>
                     </ul>
+                    <div style="font-size:10px;color:var(--text-muted);margin-top:6px;">Keys work even if a dropdown is focused. Click the buttons if the keyboard is grabbed.</div>
                 </div>
             </div>
         </div>
 
-        <!-- Live Terminal Logs Window -->
+        <!-- Live Operator Terminal (customizable) -->
         <div id="win-logs" class="ui-element" style="bottom: 8px; left: 8px; width: calc(65% - 12px); height: calc(30% - 4px);">
             <div class="window-header">
                 <div class="window-title">
-                    <span>📜 Session Console Stream</span>
-                    <span class="meta">outputs/session.log</span>
+                    <span>💻 Operator Terminal</span>
+                    <span class="meta" id="term-meta">session.log · type A/B/C/Space</span>
                 </div>
                 <div class="window-header-actions">
                     <span onclick="minimizeWindow('win-logs')">🗕</span>
                 </div>
             </div>
-            <div class="window-content" style="padding:0;">
-                <pre id="log">Connecting to live session stream…</pre>
+            <div class="window-content term-shell">
+                <div id="term-quick" class="term-quick" aria-label="Custom quick keys"></div>
+                <pre id="log" class="term-log">Connecting to live session stream…</pre>
+                <form id="term-form" class="term-form" autocomplete="off">
+                    <span class="term-prompt">so101&gt;</span>
+                    <input id="term-input" type="text" spellcheck="false"
+                           placeholder="space | a | b | c   ·   customize buttons →"
+                           aria-label="Terminal command"/>
+                    <button type="submit" class="status-btn">Send</button>
+                    <button type="button" class="status-btn" id="term-customize-btn">Customize</button>
+                </form>
+            </div>
+        </div>
+
+        <div id="term-customize-modal" class="term-modal" hidden>
+            <div class="term-modal-card">
+                <div class="term-modal-title">Customize terminal quick buttons</div>
+                <p class="term-modal-hint">One button per line: <code>Label | key</code> — keys: space, a, b, c, n, r, q, y, p, e</p>
+                <textarea id="term-customize-text" rows="8" spellcheck="false"></textarea>
+                <div class="term-modal-actions">
+                    <button type="button" class="status-btn" id="term-customize-reset">Reset defaults</button>
+                    <button type="button" class="status-btn primary" id="term-customize-save">Save</button>
+                    <button type="button" class="status-btn" id="term-customize-cancel">Cancel</button>
+                </div>
             </div>
         </div>
 
@@ -884,6 +1106,10 @@
         }
 
         async function sendEpisodeKey() {
+            if (typeof sendOpKey === 'function') {
+                await sendOpKey(' ');
+                return;
+            }
             try {
                 const r = await fetch('/api/key', {
                     method: 'POST',
@@ -895,7 +1121,7 @@
                 if (toastEl) {
                     toastEl.hidden = false;
                     toastEl.textContent = r.ok
-                        ? (j.listening ? 'Sent SPACE to active process' : 'Queued SPACE (no record/eval listening yet)')
+                        ? (j.listening ? 'Sent SPACE (start episode)' : 'Queued SPACE')
                         : (j.detail || 'Key rejected');
                     setTimeout(() => { toastEl.hidden = true; }, 2500);
                 }

@@ -52,6 +52,7 @@ def test_sac_update_and_save_load(tmp_path: Path) -> None:
         buffer_size=64,
         device="cpu",
         max_delta_deg=3.0,
+        use_rgb=False,
     )
     agent = ResidualSAC(cfg)
     rng = np.random.default_rng(0)
@@ -69,6 +70,49 @@ def test_sac_update_and_save_load(tmp_path: Path) -> None:
     a = loaded.act(o, deterministic=True)
     assert a.shape == (6,)
     assert float(np.max(np.abs(a))) <= cfg.max_delta_deg + 1e-3
+
+
+def test_sac_rgb_obs_and_update(tmp_path: Path) -> None:
+    cfg = ResidualSACConfig(
+        prop_dim=9,
+        use_rgb=True,
+        rgb_embed_dim=16,
+        rgb_size=32,
+        hidden=32,
+        batch_size=8,
+        start_learning_after=8,
+        buffer_size=32,
+        device="cpu",
+        max_delta_deg=2.0,
+    )
+    assert cfg.obs_dim == 9 + 16
+    agent = ResidualSAC(cfg)
+    assert agent.encoder is not None
+    rng = np.random.default_rng(1)
+    img = rng.integers(0, 255, size=(48, 64, 3), dtype=np.uint8)
+    for _ in range(12):
+        prop = rng.normal(size=9).astype(np.float32)
+        act = rng.normal(size=6).astype(np.float32) * 0.2
+        nxt = rng.normal(size=9).astype(np.float32)
+        agent.push(
+            prop,
+            act,
+            0.1,
+            nxt,
+            done=False,
+            image_rgb=img,
+            next_image_rgb=img,
+        )
+    stats = agent.update()
+    assert "q_loss" in stats
+    a = agent.act(np.zeros(9, dtype=np.float32), deterministic=True, image_rgb=img)
+    assert a.shape == (6,)
+    fused = agent.encode_obs(np.zeros(9, dtype=np.float32), image_rgb=img)
+    assert fused.shape == (cfg.obs_dim,)
+    agent.save(tmp_path)
+    loaded = ResidualSAC.load(tmp_path, device="cpu")
+    assert loaded.use_rgb is True
+    assert loaded.encoder is not None
 
 
 def test_residual_policy_adds_delta() -> None:
@@ -90,6 +134,51 @@ def test_residual_policy_adds_delta() -> None:
     assert policy.last_residual is not None
     # base wanted +10; residual bounded
     assert float(np.max(np.abs(out - 10.0))) <= 2.0 + 1e-2
+
+
+def test_gripper_gate_opens_when_empty_after_close() -> None:
+    from so101.rl.gripper_gate import GripperGraspGate
+
+    gate = GripperGraspGate(
+        closed=2.0, opened=55.0, stall_gap=2.5, hold_frames=3, tol_mm=40.0, miss_cooldown_frames=2
+    )
+    out = np.array([0.0, 0.0, 0.0, 0.0, 0.0, 40.0], dtype=np.float32)
+    # Near → start closing
+    state_open = np.array([0.0, 0.0, 0.0, 0.0, 0.0, 40.0], dtype=np.float32)
+    out = gate.apply(out, state_open, depth_mm=100.0, target_mm=100.0)
+    assert gate.phase == "closing"
+    assert out[5] == 2.0
+    # Keep commanding close while jaw is still wide (not settled yet)
+    out = gate.apply(out, state_open, depth_mm=100.0, target_mm=100.0)
+    assert gate.phase == "closing"
+    assert out[5] == 2.0
+    # Jaw reaches closed with no stall (empty) → cooldown open
+    state_empty = np.array([0.0, 0.0, 0.0, 0.0, 0.0, 2.0], dtype=np.float32)
+    for _ in range(3):
+        out = gate.apply(out, state_empty, depth_mm=100.0, target_mm=100.0)
+    assert gate.phase == "cooldown"
+    assert out[5] == 55.0
+
+
+
+def test_gripper_gate_holds_when_stall() -> None:
+    from so101.rl.gripper_gate import GripperGraspGate
+
+    gate = GripperGraspGate(closed=2.0, opened=55.0, stall_gap=2.5, hold_frames=2, tol_mm=40.0)
+    out = np.zeros(6, dtype=np.float32)
+    out[5] = 40.0
+    state = np.array([0.0, 0.0, 0.0, 0.0, 0.0, 40.0], dtype=np.float32)
+    out = gate.apply(out, state, depth_mm=95.0, target_mm=100.0)
+    # Object in fingers: jaw stalls short of closed
+    state_held = np.array([0.0, 0.0, 0.0, 0.0, 0.0, 8.0], dtype=np.float32)
+    for _ in range(2):
+        out = gate.apply(out, state_held, depth_mm=95.0, target_mm=100.0)
+    assert gate.phase == "held"
+    assert out[5] == 2.0
+    # Keep holding even if depth drifts
+    out = gate.apply(out, state_held, depth_mm=200.0, target_mm=100.0)
+    assert gate.phase == "held"
+    assert out[5] == 2.0
 
 
 def test_residual_policy_base_scale_slows() -> None:

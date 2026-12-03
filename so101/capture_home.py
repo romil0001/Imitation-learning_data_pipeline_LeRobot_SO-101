@@ -44,25 +44,40 @@ def capture_follower_qpos(follower: Any) -> np.ndarray:
     return np.asarray(qpos_from_obs(follower.get_observation()), dtype=np.float32)
 
 
+def _protocol_paths(root: Path, protocol: str | Path) -> list[Path]:
+    """Primary protocol plus other eval YAMLs that carry home_qpos."""
+    primary = Path(protocol)
+    if not primary.is_file():
+        primary = root / protocol
+    paths = [primary]
+    eval_dir = root / "config" / "eval"
+    if eval_dir.is_dir():
+        for extra in sorted(eval_dir.glob("*.yaml")):
+            if extra.resolve() not in {p.resolve() for p in paths}:
+                paths.append(extra)
+    return paths
+
+
 def capture_home_from_env(
     *,
     protocol: str = "config/eval/bag_clip_in_bowl.yaml",
     confirm: bool = True,
     write: bool = True,
+    as_rest: bool = False,
 ) -> np.ndarray:
-    """Read live follower joints; optionally write them into the protocol YAML."""
+    """Read live follower joints; write episode home and/or Ctrl-C rest pose."""
     from so101.config import load_ports, project_root
     from so101.hardware import make_follower
+    from so101.home import save_home_qpos, save_rest_qpos
 
     root = project_root()
-    proto_path = Path(protocol)
-    if not proto_path.is_file():
-        proto_path = root / protocol
     ports = load_ports()
+    kind = "Ctrl-C rest / park pose" if as_rest else "episode start/end (home) pose"
     print("CAPTURE HOME: FOLLOWER USB + 12V ON. Leader can be OFF.")
-    print("Move the follower to the episode start pose you want, then continue.")
+    print(f"Move the follower to the {kind} you want, then continue.")
     print(f"Joints: {list(JOINT_NAMES)}")
-    print(f"Protocol: {proto_path}")
+    if not as_rest:
+        print("Writes: config/home_qpos.yaml + all config/eval/*.yaml + rest_qpos.yaml")
     if confirm:
         input("Pose the arm, then press Enter to capture (Ctrl-C to abort) ")
     follower = make_follower(ports, camera=None, with_cameras=False)
@@ -79,6 +94,19 @@ def capture_home_from_env(
         print(f"  {name:16s} {float(val):8.3f}")
     print(format_home_qpos_line(q))
     if write:
-        line = write_home_qpos_to_protocol(proto_path, q)
-        print(f"Wrote {line} → {proto_path}")
+        if as_rest:
+            path = save_rest_qpos(q, root)
+            print(f"Wrote Ctrl-C rest pose → {path}")
+        else:
+            home_path = save_home_qpos(q, root)
+            print(f"Wrote episode home → {home_path}")
+            for proto_path in _protocol_paths(root, protocol):
+                if not proto_path.is_file():
+                    continue
+                line = write_home_qpos_to_protocol(proto_path, q)
+                print(f"Wrote {line} → {proto_path}")
+            # Also refresh park pose so Ctrl-C matches the captured home unless
+            # a dedicated rest pose was set separately via --rest.
+            path = save_rest_qpos(q, root)
+            print(f"Also wrote Ctrl-C rest pose → {path}")
     return q

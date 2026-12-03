@@ -24,13 +24,37 @@ def test_file_keys_filters_allowed(tmp_path: Path) -> None:
     push_live_key("y", path=path)
     push_live_key("n", path=path)
     src = FileKeys(allowed={"n", "r", "q"}, path=path)
+    # y is not allowed — left in queue; n is consumed
     assert src.poll() == "n"
     assert src.poll() is None
+    # leftover y still present for a consumer that allows it
+    src_y = FileKeys(allowed={"y"}, path=path)
+    assert src_y.poll() == "y"
+
+
+def test_file_keys_preserves_space_for_other_waiter(tmp_path: Path) -> None:
+    path = tmp_path / "live_keys.json"
+    push_live_key(" ", path=path)
+    scorer = FileKeys(allowed={"a", "b", "c"}, path=path)
+    assert scorer.poll() is None  # must not drop Space
+    starter = FileKeys(allowed={" ", "a"}, path=path)
+    assert starter.poll() == " "
 
 
 def test_push_rejects_unknown_key(tmp_path: Path) -> None:
     with pytest.raises(ValueError):
         push_live_key("z", path=tmp_path / "live_keys.json")
+
+
+def test_push_abc_scoring_keys(tmp_path: Path) -> None:
+    path = tmp_path / "live_keys.json"
+    for ch in ("a", "b", "c", " "):
+        push_live_key(ch, path=path)
+    src = FileKeys(allowed={"a", "b", "c", " "}, path=path)
+    assert src.poll() == "a"
+    assert src.poll() == "b"
+    assert src.poll() == "c"
+    assert src.poll() == " "
 
 
 def test_any_keys_prefers_first_source(tmp_path: Path) -> None:

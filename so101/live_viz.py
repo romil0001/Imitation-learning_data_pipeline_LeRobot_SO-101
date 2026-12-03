@@ -20,15 +20,30 @@ def publish_live_joints(
     action: Sequence[float] | np.ndarray,
     *,
     path: Path | None = None,
+    step: int | None = None,
+    skill: dict | None = None,
 ) -> None:
     """Atomically write latest follower state + leader action for the dashboard."""
+    from so101.kinematics import ee_xy_mm, ee_xyz_mm
+
     out = path or LIVE_JOINTS_PATH
     out.parent.mkdir(parents=True, exist_ok=True)
+    state_f = [float(x) for x in np.asarray(state, dtype=np.float64).reshape(-1)]
+    action_f = [float(x) for x in np.asarray(action, dtype=np.float64).reshape(-1)]
+    try:
+        ex, ey = ee_xy_mm(state_f)
+        _ex, _ey, ez = ee_xyz_mm(state_f)
+        ee = {"x_mm": ex, "y_mm": ey, "z_mm": ez}
+    except (ValueError, TypeError):
+        ee = None
     payload = {
         "ts": time.time(),
         "names": list(JOINT_NAMES),
-        "state": [float(x) for x in np.asarray(state, dtype=np.float64).reshape(-1)],
-        "action": [float(x) for x in np.asarray(action, dtype=np.float64).reshape(-1)],
+        "state": state_f,
+        "action": action_f,
+        "ee": ee,
+        "step": step,
+        "skill": skill,
     }
     tmp = out.with_suffix(".tmp")
     tmp.write_text(json.dumps(payload) + "\n")

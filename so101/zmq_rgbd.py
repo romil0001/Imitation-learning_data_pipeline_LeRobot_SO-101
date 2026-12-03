@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 import threading
 import time
 from typing import Any
@@ -11,6 +12,38 @@ from typing import Any
 import cv2
 import numpy as np
 import zmq
+
+_depth_scale_cache: float | None = None
+
+
+def depth_unit_scale() -> float:
+    """Multiply raw Z16 by this to get millimeters (see CAMERA_DEPTH_SCALE)."""
+    global _depth_scale_cache
+    if _depth_scale_cache is not None:
+        return _depth_scale_cache
+    raw = os.environ.get("CAMERA_DEPTH_SCALE", "").strip()
+    if not raw:
+        try:
+            from so101.config import load_env_file, project_root
+
+            env = load_env_file(project_root() / "config" / "camera.env")
+            raw = str(env.get("CAMERA_DEPTH_SCALE", "1.0")).strip()
+        except Exception:
+            raw = "1.0"
+    try:
+        _depth_scale_cache = float(raw or "1.0")
+    except ValueError:
+        _depth_scale_cache = 1.0
+    return _depth_scale_cache
+
+
+def apply_depth_unit_scale(depth_u16: np.ndarray) -> np.ndarray:
+    """Apply CAMERA_DEPTH_SCALE so grasp code sees millimeters."""
+    z = np.asarray(depth_u16, dtype=np.uint16)
+    scale = depth_unit_scale()
+    if abs(scale - 1.0) < 1e-12:
+        return z
+    return np.clip(z.astype(np.float32) * scale, 0, 65535).astype(np.uint16)
 
 
 def depth_png_b64(depth_u16: np.ndarray) -> str:
@@ -27,11 +60,26 @@ def decode_depth_png_b64(b64: str) -> np.ndarray:
     z = cv2.imdecode(arr, cv2.IMREAD_UNCHANGED)
     if z is None:
         raise ValueError("failed to decode depth PNG")
+    # Raw Z16 from the wire; callers apply CAMERA_DEPTH_SCALE via apply_depth_unit_scale.
     return np.asarray(z, dtype=np.uint16)
 
 
-def depth_colormap_bgr(depth_u16: np.ndarray, max_mm: int = 2000) -> np.ndarray:
+def depth_colormap_bgr(depth_u16: np.ndarray, max_mm: int | None = None) -> np.ndarray:
+    """Colorize depth for the dashboard.
+
+    If ``max_mm`` is None, stretch to ~p95 of valid pixels (so a ~100–200 mm
+    grasp view is not crushed into dark blue when the old default was 2000 mm).
+    """
     z = np.asarray(depth_u16, dtype=np.float32)
+    valid = z[(z > 0) & np.isfinite(z)]
+    if max_mm is None:
+        if valid.size:
+            auto = float(np.percentile(valid, 95))
+            # Keep some headroom; never go below 300 so noise doesn't dominate.
+            max_mm = int(np.clip(auto * 1.15, 300.0, 2000.0))
+        else:
+            max_mm = 2000
+    z = z.copy()
     z[z <= 0] = np.nan
     scaled = np.nan_to_num(z, nan=0.0)
     scaled = np.clip(scaled, 0, max_mm)
@@ -92,7 +140,7 @@ class LatestZMQRGBD:
             depths: dict[str, np.ndarray] = {}
             for name, b64 in (data.get("depths") or {}).items():
                 try:
-                    depths[name] = decode_depth_png_b64(b64)
+                    depths[name] = apply_depth_unit_scale(decode_depth_png_b64(b64))
                 except Exception:
                     continue
             if jpegs or depths:

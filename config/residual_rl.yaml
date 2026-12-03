@@ -1,48 +1,58 @@
-# Residual SAC on top of ACT with dense wrist-depth rewards.
-# Online: bash scripts/24_residual_rl.sh
+# Plain residual SAC on ACT (not phase-mix).
+# Depth / jaws / close band come from hybrid_grasp.yaml (do not duplicate here).
+# Train:
+#   YES=1 INTERACTIVE=0 \
+#     DATASET_NAME=so101_bag_clip_bowl_trimmed \
+#     POLICY_PATH=$PWD/outputs/train/act_so101_bag_clip_bowl_trimmed \
+#     CONFIG=$PWD/config/residual_rl.yaml \
+#     OUTPUT_DIR=$PWD/outputs/train/residual_rl_act \
+#     bash scripts/24_residual_rl.sh
+# Eval:
+#   YES=1 INTERACTIVE=0 \
+#     DATASET_NAME=so101_bag_clip_bowl_trimmed \
+#     POLICY=residual-rl POLICY_BASE=act \
+#     POLICY_PATH=$PWD/outputs/train/act_so101_bag_clip_bowl_trimmed \
+#     RESIDUAL_CKPT=$PWD/outputs/train/residual_rl_act \
+#     GRASP_CONFIG=$PWD/config/hybrid_grasp.yaml \
+#     CONTROL_MODE=act25 \
+#     bash scripts/11_eval_act.sh
 
-# Slow / smooth execution (reduces jerky ACT + residual).
+grasp_config: config/center_depth_grasp.yaml
+
 control:
-  # Scale ACT arm deltas toward current pose (1.0 = full speed).
   base_scale: 0.55
-  # Full residual after actor (±max_delta_deg).
   residual_scale: 1.0
-  # EMA on commanded joints (0 = off, 0.25 = heavy smooth).
   low_pass_alpha: 0.2
-  # Force gripper closed when wrist depth is near target (stops nudge-without-grasp).
   auto_close: true
-  auto_close_tol_mm: 45.0
-  gripper_closed: 2.0
+  # auto_close_tol_mm / gripper_* / stall / hold_close_frames ← hybrid_grasp.yaml
 
 reward:
-  # Closer target so "near" means grasp range, not push-from-afar.
-  target_mm: 95.0
-  approach_max_mm: 1100.0
-  track_roi_frac: 0.75
-  track_band_mm: 50.0
+  # Depth target / min / track / jaws ← hybrid_grasp.yaml via apply_grasp()
+  # Reward shaping only:
   w_center: 1.5
   w_depth: 1.5
   w_time: 0.01
   w_grasp: 5.0
   w_close: 3.0
   depth_scale_mm: 200.0
-  grasp_depth_tol_mm: 35.0
-  gripper_closed: 2.0
-  gripper_open: 55.0
-  stall_gap: 2.5
   success_bonus: 10.0
 
 sac:
+  # Match outputs/train/residual_rl_act (prop-only). RGB retrain → use_rgb true, obs_dim 41, new dir.
+  prop_dim: 9
+  use_rgb: false
+  rgb_embed_dim: 32
+  rgb_size: 64
   obs_dim: 9
   act_dim: 6
   hidden: 128
-  max_delta_deg: 3.5
+  max_delta_deg: 2.5
   gamma: 0.99
   tau: 0.005
-  lr: 0.0005
-  alpha: 0.12
+  lr: 0.0003
+  alpha: 0.05
   batch_size: 64
   buffer_size: 50000
-  update_every: 1
-  updates_per_step: 2
-  start_learning_after: 128
+  update_every: 2
+  updates_per_step: 1
+  start_learning_after: 256

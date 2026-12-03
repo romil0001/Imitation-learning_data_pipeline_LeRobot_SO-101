@@ -160,6 +160,9 @@ Tune thresholds in `config/hybrid_grasp.yaml`. Logged trial metrics still use
 the same binary task success; depth grasp is an **intervention**, not a separate
 score, unless you add ablation conditions to the protocol YAML.
 
+The learned router, the arm-only mixture, and the distillation plan are in
+[learned_gate.md](learned_gate.md).
+
 ## Suggested reporting table (thesis / paper)
 
 | Method | Observations | Contact phase | Metric |
@@ -171,6 +174,8 @@ score, unless you add ablation conditions to the protocol YAML.
 | Hybrid (SmolVLA/ACT + depth) | RGB; depth at grasp only | analytic depth controller | same |
 | Residual-RL | RGB + wrist-depth features | ACT + SAC residual | same (plus `metrics.jsonl` returns) |
 | Phase-mix | RGB + wrist depth | far ACT / mid residual / near grasp | same |
+| Phase-mix + skill router | same 9-D depth features | arm mixture by `p_far, p_mid, p_near`; gripper stays discrete | same; see [learned gate](learned_gate.md) |
+| Distilled ACT | RGB (teacher used depth) | single ACT BC on phase-mix rollouts | same; `scripts/26_distill_phase_mix.sh` |
 
 Hold camera config, task string, and protocol YAML constant across rows.
 

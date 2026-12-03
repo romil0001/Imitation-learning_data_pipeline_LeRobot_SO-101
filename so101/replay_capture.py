@@ -109,7 +109,7 @@ def replay_capture_from_env(
     """Replay source episode(s) and write a new multi-cam dataset."""
     from so101.config import load_cameras, load_ports, project_root
     from so101.hardware import make_follower
-    from so101.home import interpolate_to_qpos, safe_power_down
+    from so101.home import interpolate_to_qpos, move_to_rest, resolve_rest_qpos, safe_power_down
     from so101.zmq_rgbd import LatestZMQRGBD
 
     root = project_root()
@@ -174,7 +174,7 @@ def replay_capture_from_env(
     follower = make_follower(ports, cameras, with_cameras=True)
     follower.connect()
     depth_source = LatestZMQRGBD(cam0.zmq_host, cam0.zmq_port)
-    rest_pose = None
+    rest_pose = move_to_rest(follower, root, sleep=time.sleep)
     saved = 0
     try:
         for name in depth_names:
@@ -217,7 +217,7 @@ def replay_capture_from_env(
         raise SystemExit(130) from None
     finally:
         try:
-            safe_power_down(follower, rest_pose, sleep=time.sleep)
+            safe_power_down(follower, resolve_rest_qpos(root, rest_pose), sleep=time.sleep)
         finally:
             depth_source.close()
             try:

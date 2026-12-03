@@ -57,7 +57,10 @@ def train_jax(
     lr_backbone: float = 1e-5,
     lr_rest: float = 1e-5,
     weight_decay: float = 1e-4,
+    camera_names: list[str] | tuple[str, ...] | str | None = None,
 ) -> Path:
+    from so101.train import resolve_camera_subset
+
     dataset_root = Path(dataset_root)
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -69,12 +72,15 @@ def train_jax(
     set_seed(seed)
 
     ds = SO101Dataset(dataset_root)
-    if cfg.use_depth != ds.meta.use_depth:
+    cam_names = resolve_camera_subset(ds.meta.names(), camera_names)
+    depth_cam = str(ds.meta.depth_camera_name or "wrist")
+    use_depth = bool(ds.meta.use_depth) and depth_cam in cam_names
+    if cfg.use_depth != use_depth:
         cfg = ACTConfig(
             **{
                 **cfg.to_dict(),
-                "use_depth": ds.meta.use_depth,
-                "depth_camera_name": ds.meta.depth_camera_name,
+                "use_depth": use_depth,
+                "depth_camera_name": depth_cam,
             }
         )
     train_episodes, val_episodes = split_episodes(ds.meta.episode_count, val_frac=val_frac, seed=seed)
@@ -88,14 +94,18 @@ def train_jax(
         + "\n"
     )
 
-    data = ACTChunkDataset(dataset_root, cfg, stats, episode_indices=train_episodes)
+    data = ACTChunkDataset(
+        dataset_root, cfg, stats, episode_indices=train_episodes, camera_names=cam_names, use_depth=use_depth
+    )
     if len(data) < 1:
         raise ValueError(f"No frames in train split of {dataset_root}")
     bs = min(batch_size, len(data))
     loader = DataLoader(data, batch_size=bs, shuffle=True, num_workers=0, drop_last=len(data) > bs)
     val_loader: DataLoader | None = None
     if val_episodes:
-        val_data = ACTChunkDataset(dataset_root, cfg, stats, episode_indices=val_episodes)
+        val_data = ACTChunkDataset(
+            dataset_root, cfg, stats, episode_indices=val_episodes, camera_names=cam_names, use_depth=use_depth
+        )
         if len(val_data) >= 1:
             val_bs = min(batch_size, len(val_data))
             val_loader = DataLoader(val_data, batch_size=val_bs, shuffle=False, num_workers=0)
@@ -108,7 +118,7 @@ def train_jax(
         "val_frac": val_frac,
         "eval_every": eval_every,
         "task": ds.meta.task,
-        "camera_names": list(ds.meta.names()),
+        "camera_names": list(cam_names),
         "lr_backbone": lr_backbone,
         "lr_rest": lr_rest,
         "weight_decay": weight_decay,
@@ -117,7 +127,7 @@ def train_jax(
     }
     (output_dir / "config.json").write_text(json.dumps(run_config, indent=2) + "\n")
 
-    n_cams = len(ds.meta.names())
+    n_cams = len(cam_names)
     rng = jax.random.PRNGKey(seed)
     rng, init_rng = jax.random.split(rng)
     params = init_act_params(cfg, init_rng, n_cams=n_cams)

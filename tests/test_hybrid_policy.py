@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 
 from so101.dataset.schema import JOINT_NAMES
@@ -46,9 +48,41 @@ def test_hybrid_uses_depth_near_object() -> None:
     assert policy.cfg.use_depth is True
 
 
+def test_depth_only_servos_without_rgb_base(tmp_path) -> None:
+    from so101.algorithms.loaders import load_depth_only
+    from so101.algorithms.registry import LoadContext
+
+    g = tmp_path / "depth_only.yaml"
+    g.write_text(
+        "enter_mm: 200\ntarget_mm: 100\ntol_mm: 20\nmin_mm: 40\n"
+        "close_gripper: true\ngripper_closed: 1.0\nhold_close_frames: 2\n"
+        "track_enabled: false\ndetect_grasp: false\n"
+    )
+    ctx = LoadContext(
+        checkpoint="",
+        dataset_name="so101_bag_clip_bowl",
+        root=Path("."),
+        device="cpu",
+        task="test",
+        camera_names=("wrist",),
+        image_height=48,
+        image_width=64,
+        grasp_config=str(g),
+        policy_base="",
+    )
+    policy = load_depth_only(ctx)
+    assert policy.cfg.use_depth is True
+    img = np.zeros((24, 32, 3), dtype=np.uint8)
+    state = np.zeros(6, dtype=np.float32)
+    state[JOINT_NAMES.index("gripper")] = 55.0
+    depth = np.full((48, 64), 100, dtype=np.uint16)
+    out = policy.select_action(img, state, depth_u16=depth)
+    assert out[JOINT_NAMES.index("gripper")] == policy.grasp.cfg.gripper_closed
+
+
 def test_hybrid_passthrough_when_far() -> None:
     base = _StubBase()
-    cfg = DepthGraspConfig(enter_mm=120.0, target_mm=90.0)
+    cfg = DepthGraspConfig(enter_mm=120.0, target_mm=90.0, binary_gripper=False)
     policy = HybridGraspPolicy(base, grasp_cfg=cfg)
     img = np.zeros((24, 32, 3), dtype=np.uint8)
     state = np.arange(6, dtype=np.float32)

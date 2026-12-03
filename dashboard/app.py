@@ -198,7 +198,7 @@ def fresh_stream_ids(max_age_s: float = STALE_S, now: float | None = None) -> li
 
 def jpeg_loop_zmq(host: str, port: int, camera_name: str) -> None:
     global _latest_jpeg
-    from so101.zmq_rgbd import decode_depth_png_b64, depth_colormap_bgr
+    from so101.zmq_rgbd import apply_depth_unit_scale, decode_depth_png_b64, depth_colormap_bgr
     zmq = _zmq()
     ctx = zmq.Context.instance()
     sock = ctx.socket(zmq.SUB)
@@ -229,7 +229,7 @@ def jpeg_loop_zmq(host: str, port: int, camera_name: str) -> None:
 
         for name, b64 in (data.get("depths") or {}).items():
             try:
-                z = decode_depth_png_b64(b64)
+                z = apply_depth_unit_scale(decode_depth_png_b64(b64))
                 vis = depth_colormap_bgr(z)
                 ok, buf = cv2.imencode(".jpg", vis, [int(cv2.IMWRITE_JPEG_QUALITY), 70])
                 if ok:
@@ -388,6 +388,12 @@ app.mount("/static", StaticFiles(directory=STATIC), name="static")
 def index():
     return FileResponse(STATIC / "index.html")
 
+
+@app.get("/control")
+def control_same_as_dashboard():
+    """Alias for the main dashboard (feeds + script controls in one page)."""
+    return FileResponse(STATIC / "index.html")
+
 @app.get("/api/status")
 def api_status():
     apply_camera_env()
@@ -536,33 +542,77 @@ def api_episode_depth_frame(name: str, index: int, camera_name: str, frame: int)
 
 # Pydantic v2 compliant schema
 class KeyBody(BaseModel):
-    key: str = Field(..., min_length=1, max_length=8)
+    key: str = Field(..., min_length=1, max_length=16)
+
+def _operator_listening() -> bool:
+    return (
+        process_running("so101 record")
+        or process_running("so101 dagger")
+        or process_running("so101 eval")
+        or process_running("so101 residual-rl")
+        or process_running("so101 residual_rl")
+        or process_running("so101 pseudo-dagger")
+        or process_running("lerobot-record")
+    )
+
+
+def _echo_dashboard_key(ch: str) -> None:
+    """Mirror operator keys into session.log so the live terminal shows them."""
+    try:
+        SESSION_LOG.parent.mkdir(parents=True, exist_ok=True)
+        label = "Space" if ch == " " else ch.upper()
+        with SESSION_LOG.open("a", encoding="utf-8") as f:
+            f.write(f"[dashboard] key={label}\n")
+    except OSError:
+        pass
+
 
 @app.post("/api/key")
 def api_key(body: KeyBody):
     """Forward an operator key to the running record/eval/dagger process."""
     from so101.keys import DASHBOARD_KEYS, push_live_key
-    raw = body.key
-    ch = " " if raw in {" ", "Space", "space"} else raw.lower()
-    if ch not in DASHBOARD_KEYS:
-        raise HTTPException(status_code=400, detail=f"unsupported key {body.key!r}")
+    raw = (body.key or "").strip()
+    # Accept synonyms from the customizable terminal.
+    aliases = {
+        "space": " ",
+        "start": " ",
+        "success": "c",
+        "fail": "b",
+        "failure": "b",
+        "invalid": "a",
+        "abort": "a",
+        "quit": "a",
+        "save": "c",
+        "redo": "b",
+    }
+    low = raw.lower()
+    if low in aliases:
+        ch = aliases[low]
+    elif raw in {" ", "Space", "space"}:
+        ch = " "
+    else:
+        ch = low
+    if len(ch) != 1 or ch not in DASHBOARD_KEYS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"unsupported key {body.key!r}; use Space/A/B/C or legacy n/r/q/y",
+        )
     try:
         pushed = push_live_key(ch)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
+    _echo_dashboard_key(pushed)
     state = session_state()
-    listening = (
-        process_running("so101 record")
-        or process_running("so101 dagger")
-        or process_running("so101 eval")
-        or process_running("lerobot-record")
-    )
+    listening = _operator_listening()
     return {
         "ok": True,
         "key": pushed,
+        "label": "Space" if pushed == " " else pushed.upper(),
         "state": state,
         "listening": listening,
-        "hint": None if listening else "No record/eval/dagger process is listening yet",
+        "hint": None
+        if listening
+        else "No record/eval/dagger process is listening yet — Start eval first",
     }
 
 
@@ -580,6 +630,12 @@ class EvalStartBody(BaseModel):
     n_trials: int | None = None
     n_action_steps: int | None = 25
     recipe: str = ""
+
+
+class ScriptStartBody(BaseModel):
+    script_id: str = Field(..., min_length=1)
+    env: dict[str, str] = Field(default_factory=dict)
+    extra_args: str = ""
 
 
 @app.get("/api/eval/options")
@@ -631,6 +687,45 @@ def api_eval_stop():
         return stop_eval()
     except RuntimeError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
+
+
+@app.get("/api/scripts/options")
+def api_scripts_options():
+    from dashboard.script_launch import options_payload
+
+    return options_payload(ROOT)
+
+
+@app.get("/api/scripts/status")
+def api_scripts_status():
+    from dashboard.script_launch import script_status
+
+    return script_status()
+
+
+@app.post("/api/scripts/start")
+def api_scripts_start(body: ScriptStartBody):
+    from dashboard.script_launch import start_script
+
+    try:
+        return start_script(
+            ROOT,
+            script_id=body.script_id,
+            env=body.env,
+            extra_args=body.extra_args,
+        )
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+    except (ValueError, RuntimeError) as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+
+
+@app.post("/api/scripts/stop")
+def api_scripts_stop():
+    from dashboard.script_launch import stop_script
+
+    return stop_script()
+
 
 @app.get("/api/log")
 def api_log():

@@ -51,6 +51,21 @@ if [[ "$POLICY" == "act" || "$POLICY" == "act-jax" ]]; then
   fi
 fi
 
+# Residual / phase-mix defaults (same env style as hybrid).
+POLICY_BASE="${POLICY_BASE:-act}"
+if [[ "$POLICY" == "center-depth" || "$POLICY" == "center_depth" ]]; then
+  GRASP_CONFIG="${GRASP_CONFIG:-$ROOT/config/center_depth_grasp.yaml}"
+else
+  GRASP_CONFIG="${GRASP_CONFIG:-$ROOT/config/hybrid_grasp.yaml}"
+fi
+if [[ -z "${RESIDUAL_CKPT:-}" ]]; then
+  case "$POLICY" in
+    residual-rl|residual_rl) RESIDUAL_CKPT="$ROOT/outputs/train/residual_rl_act" ;;
+    phase-mix|phase_mix) RESIDUAL_CKPT="$ROOT/outputs/train/phase_mix_act_rgb" ;;
+    *) RESIDUAL_CKPT="" ;;
+  esac
+fi
+
 echo "============================================================"
 echo " $POLICY EVAL — FOLLOWER + D405 (Omen publisher)"
 echo " - Power ON:  FOLLOWER bus + 12V + USB"
@@ -58,6 +73,13 @@ echo " - Leader can be OFF"
 echo " - Omen: omen\\run_publish.bat must be streaming"
 echo "============================================================"
 echo "Policy:   $POLICY  ($POLICY_PATH)"
+if [[ "$POLICY" == "hybrid" || "$POLICY" == "center-depth" || "$POLICY" == "center_depth" || "$POLICY" == "residual-rl" || "$POLICY" == "residual_rl" || "$POLICY" == "phase-mix" || "$POLICY" == "phase_mix" ]]; then
+  echo "Base:     $POLICY_BASE"
+  echo "Grasp:    $GRASP_CONFIG"
+fi
+if [[ -n "${RESIDUAL_CKPT:-}" ]]; then
+  echo "Residual: $RESIDUAL_CKPT"
+fi
 echo "Follower: $FOLLOWER_PORT ($FOLLOWER_ID)"
 echo "Camera:   ${CAMERA_NAMES:-$CAMERA_NAME} backend=$CAMERA_BACKEND zmq=${ZMQ_HOST:-}:${ZMQ_PORT:-}"
 echo "Control:  ${CONTROL_MODE:-act25}  (act25=less jerk; reactive=twitchy; miss-grasp → bash scripts/18_dagger.sh)"
@@ -82,9 +104,16 @@ EVAL_ARGS=(
   --policy="$POLICY"
   --yes
 )
-if [[ "$POLICY" == "hybrid" ]]; then
-  EVAL_ARGS+=(--policy-base="${POLICY_BASE:-smolvla}")
-  EVAL_ARGS+=(--grasp-config="${GRASP_CONFIG:-$ROOT/config/hybrid_grasp.yaml}")
+if [[ "$POLICY" == "hybrid" || "$POLICY" == "center-depth" || "$POLICY" == "center_depth" ]]; then
+  EVAL_ARGS+=(--policy-base="${POLICY_BASE:-act}")
+  EVAL_ARGS+=(--grasp-config="$GRASP_CONFIG")
+fi
+if [[ "$POLICY" == "residual-rl" || "$POLICY" == "residual_rl" || "$POLICY" == "phase-mix" || "$POLICY" == "phase_mix" ]]; then
+  EVAL_ARGS+=(--policy-base="$POLICY_BASE")
+  EVAL_ARGS+=(--grasp-config="$GRASP_CONFIG")
+  if [[ -n "${RESIDUAL_CKPT:-}" ]]; then
+    EVAL_ARGS+=(--residual-checkpoint="$RESIDUAL_CKPT")
+  fi
 fi
 if [[ "${EVAL_MODE}" == "protocol" && -n "${PROTOCOL:-}" ]]; then
   EVAL_ARGS+=(--protocol="$PROTOCOL")

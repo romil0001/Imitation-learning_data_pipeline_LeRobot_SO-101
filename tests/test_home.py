@@ -9,7 +9,19 @@ import numpy as np
 from so101.dataset import JOINT_NAMES, DatasetMeta, EpisodeWriter, SO101Dataset
 from so101.eval_protocol import load_protocol, run_protocol
 from so101.hardware import qpos_from_obs
-from so101.home import interpolate_to_qpos, mean_start_qpos, safe_power_down
+from so101.home import (
+    install_shutdown_interrupt,
+    interpolate_to_qpos,
+    load_home_qpos,
+    load_rest_qpos,
+    mean_start_qpos,
+    move_to_rest,
+    resolve_episode_home,
+    resolve_rest_qpos,
+    safe_power_down,
+    save_home_qpos,
+    save_rest_qpos,
+)
 
 
 class FakeFollower:
@@ -66,6 +78,63 @@ def test_safe_power_down_parks_at_home() -> None:
 
 def test_safe_power_down_none_follower_noop() -> None:
     safe_power_down(None, np.zeros(6, dtype=np.float32), sleep=lambda _s: None)
+
+
+def test_install_shutdown_interrupt_maps_sigterm() -> None:
+    import signal
+
+    install_shutdown_interrupt()
+    try:
+        raise_ki = False
+        try:
+            signal.raise_signal(signal.SIGTERM)
+        except KeyboardInterrupt:
+            raise_ki = True
+        assert raise_ki
+    finally:
+        signal.signal(signal.SIGTERM, signal.SIG_DFL)
+
+
+def test_home_qpos_prefers_config_over_fallback(tmp_path: Path) -> None:
+    q = np.array([-1.8, -104.9, 46.9, 86.9, -4.6, 6.1], dtype=np.float32)
+    path = save_home_qpos(q, tmp_path)
+    assert path.is_file()
+    loaded = load_home_qpos(tmp_path)
+    assert loaded is not None
+    np.testing.assert_allclose(loaded, q, atol=1e-3)
+    fallback = np.zeros(6, dtype=np.float32)
+    got = resolve_episode_home(tmp_path, fallback)
+    np.testing.assert_allclose(got, q, atol=1e-3)
+    empty = tmp_path / "empty_root"
+    empty.mkdir()
+    got_fb = resolve_episode_home(empty, fallback)
+    np.testing.assert_allclose(got_fb, fallback)
+
+
+def test_rest_qpos_prefers_config_over_fallback(tmp_path: Path) -> None:
+    q = np.array([-10.5, -93.4, 38.7, 89.6, -6.3, 24.1], dtype=np.float32)
+    path = save_rest_qpos(q, tmp_path)
+    assert path.is_file()
+    loaded = load_rest_qpos(tmp_path)
+    assert loaded is not None
+    np.testing.assert_allclose(loaded, q, atol=1e-3)
+    fallback = np.zeros(6, dtype=np.float32)
+    got = resolve_rest_qpos(tmp_path, fallback)
+    np.testing.assert_allclose(got, q, atol=1e-3)
+    empty = tmp_path / "empty_root"
+    empty.mkdir()
+    got_fb = resolve_rest_qpos(empty, fallback)
+    np.testing.assert_allclose(got_fb, fallback)
+
+
+def test_move_to_rest_uses_config(tmp_path: Path) -> None:
+    q = np.array([-10.5, -93.4, 38.7, 89.6, -6.3, 24.1], dtype=np.float32)
+    save_rest_qpos(q, tmp_path)
+    follower = FakeFollower(np.array([10.0, 0.0, 0.0, 0.0, 0.0, 40.0], dtype=np.float32))
+    got = move_to_rest(follower, tmp_path, n_steps=4, dt=0.0, sleep=lambda _s: None)
+    assert got is not None
+    np.testing.assert_allclose(got, q, atol=1e-3)
+    np.testing.assert_allclose(follower.sent[-1], q, atol=1e-3)
 
 
 def test_mean_start_qpos_averages_first_states(tmp_path: Path) -> None:

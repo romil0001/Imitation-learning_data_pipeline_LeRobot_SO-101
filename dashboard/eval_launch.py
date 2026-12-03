@@ -28,6 +28,7 @@ class EvalProcess:
 
 _lock = threading.Lock()
 _current: EvalProcess | None = None
+_last_result: dict | None = None
 
 
 def _checkpoint_kind(run: Path) -> str:
@@ -99,11 +100,23 @@ def _status_unlocked() -> dict:
     global _current
     cur = _current
     if cur is None:
-        return {"running": _pgrep_eval(), "pid": None, "info": None}
+        return {
+            "running": _pgrep_eval(),
+            "pid": None,
+            "info": None,
+            "last": _last_result,
+        }
     alive = cur.popen is not None and cur.popen.poll() is None
     if not alive:
+        code = cur.popen.returncode if cur.popen is not None else None
+        _record_finished(cur, code)
         _current = None
-        return {"running": _pgrep_eval(), "pid": None, "info": None}
+        return {
+            "running": _pgrep_eval(),
+            "pid": None,
+            "info": None,
+            "last": _last_result,
+        }
     return {
         "running": True,
         "pid": cur.pid,
@@ -115,6 +128,22 @@ def _status_unlocked() -> dict:
             "elapsed_s": round(time.time() - cur.started_at, 1),
             "cmd": cur.cmd,
         },
+        "last": _last_result,
+    }
+
+
+def _record_finished(cur: EvalProcess, code: int | None) -> None:
+    global _last_result
+    _last_result = {
+        "ok": code == 0,
+        "exit_code": code,
+        "policy": cur.policy,
+        "mode": cur.mode,
+        "checkpoint": cur.checkpoint,
+        "finished_at": time.time(),
+        "hint": None
+        if code == 0
+        else "Eval exited with an error — check Session Console (often ZMQ camera timeout or arm port).",
     }
 
 
@@ -221,18 +250,25 @@ def start_eval(
 
         env = os.environ.copy()
         env["PYTHONPATH"] = str(root) + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
+        env["PYTHONUNBUFFERED"] = "1"
+        env["DASHBOARD_LAUNCH"] = "1"
+        env["INTERACTIVE"] = "0"
         session_log = root / "outputs" / "session.log"
         session_log.parent.mkdir(parents=True, exist_ok=True)
 
         log_f = open(session_log, "a", encoding="utf-8")  # noqa: SIM115 — kept open for subprocess lifetime
         log_f.write(f"\n===== {time.strftime('%Y-%m-%d %H:%M:%S')} eval =====\n")
         log_f.write(f"$ {' '.join(cmd)}\n")
+        log_f.write(
+            "# Dashboard launch: Space=ready between trials, C=success B=fail A=invalid\n"
+        )
         log_f.flush()
 
         popen = subprocess.Popen(
             cmd,
             cwd=str(root),
             env=env,
+            stdin=subprocess.DEVNULL,
             stdout=log_f,
             stderr=subprocess.STDOUT,
             start_new_session=True,
@@ -272,6 +308,7 @@ def _wait_and_close(popen: subprocess.Popen, log_f) -> None:
             pass
         with _lock:
             if _current is not None and _current.pid == popen.pid:
+                _record_finished(_current, popen.returncode)
                 _current = None
 
 
@@ -283,17 +320,10 @@ def stop_eval() -> dict:
             if _pgrep_eval():
                 raise RuntimeError("eval is running outside the dashboard; stop it from that terminal")
             return {"ok": True, "stopped": False, "hint": "no dashboard-launched eval"}
-        try:
-            os.killpg(cur.pid, signal.SIGTERM)
-        except ProcessLookupError:
-            pass
-        try:
-            cur.popen.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            try:
-                os.killpg(cur.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
+        from dashboard.process_stop import stop_process_group
+
+        # SIGINT first so Python parks to rest; old SIGTERM+5s often killed mid-park.
+        stop_process_group(cur.popen, soft_timeout_s=15.0, term_timeout_s=3.0)
         _current = None
         return {"ok": True, "stopped": True, "pid": cur.pid}
 

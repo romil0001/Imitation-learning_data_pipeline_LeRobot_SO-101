@@ -27,10 +27,13 @@ def replay_from_env(*, dataset_name: str = "so101_bag_clip_bowl", episode: int =
     from so101.config import load_ports, project_root
     from so101.dataset import SO101Dataset
     from so101.hardware import make_follower
-    from so101.home import safe_power_down
+    from so101.home import install_shutdown_interrupt, resolve_rest_qpos, safe_power_down
+
+    install_shutdown_interrupt()
 
     ports = load_ports()
-    root = project_root() / "data" / "datasets" / dataset_name
+    proj = project_root()
+    root = proj / "data" / "datasets" / dataset_name
     ds = SO101Dataset(root)
     if episode < 0 or episode >= ds.meta.episode_count:
         raise IndexError(f"Episode {episode} does not exist (count={ds.meta.episode_count})")
@@ -49,7 +52,7 @@ def replay_from_env(*, dataset_name: str = "so101_bag_clip_bowl", episode: int =
         raise SystemExit(130) from None
     finally:
         try:
-            safe_power_down(follower, rest_pose, sleep=time.sleep)
+            safe_power_down(follower, resolve_rest_qpos(proj, rest_pose), sleep=time.sleep)
         finally:
             try:
                 follower.disconnect()

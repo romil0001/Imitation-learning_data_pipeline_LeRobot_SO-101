@@ -52,6 +52,7 @@ class TrainContext:
     backend: str
     corrections_name: str = ""
     init_checkpoint: str = ""
+    cameras: str = ""
 
 
 @dataclass(frozen=True)

@@ -8,7 +8,16 @@ require_conda_lerobot
 
 DATASET_NAME="${DATASET_NAME:-so101_bag_clip_bowl}"
 ALGO="${ALGO:-act}"
-JOB_NAME="${JOB_NAME:-act_${DATASET_NAME}}"
+# Optional: train on a camera subset, e.g. CAMERAS=overhead,base
+CAMERAS="${CAMERAS:-}"
+if [[ -z "${JOB_NAME:-}" ]]; then
+  if [[ -n "$CAMERAS" ]]; then
+    CAM_TAG="$(echo "$CAMERAS" | tr ',' '_' | tr -d ' ')"
+    JOB_NAME="act_${DATASET_NAME}_${CAM_TAG}"
+  else
+    JOB_NAME="act_${DATASET_NAME}"
+  fi
+fi
 OUTPUT_DIR="${OUTPUT_DIR:-$ROOT/outputs/train/$JOB_NAME}"
 STEPS="${STEPS:-40000}"
 VAL_FRAC="${VAL_FRAC:-0.2}"
@@ -36,21 +45,30 @@ echo " Algo:     $ALGO"
 echo " Device:   $DEVICE  batch=$BATCH_SIZE  steps=$STEPS"
 echo " Split:    val_frac=$VAL_FRAC  seed=$SEED  eval_every=$EVAL_EVERY"
 echo " Output:   $OUTPUT_DIR"
+if [[ -n "$CAMERAS" ]]; then
+  echo " Cameras:  $CAMERAS"
+fi
 echo "============================================================"
 echo "Holds out episodes; pick best_val for protocol eval. Train loss is not the score."
 echo "Keep cameras/task identical between record and eval."
 confirm_continue
 
 export PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}"
-run_logged train_act "$(conda_lerobot_python)" -m so101 train \
-  --algo="$ALGO" \
-  --dataset="$DATASET_NAME" \
-  --steps="$STEPS" \
-  --batch-size="$BATCH_SIZE" \
-  --output-dir="$OUTPUT_DIR" \
-  --val-frac="$VAL_FRAC" \
-  --seed="$SEED" \
+TRAIN_ARGS=(
+  "$(conda_lerobot_python)" -m so101 train
+  --algo="$ALGO"
+  --dataset="$DATASET_NAME"
+  --steps="$STEPS"
+  --batch-size="$BATCH_SIZE"
+  --output-dir="$OUTPUT_DIR"
+  --val-frac="$VAL_FRAC"
+  --seed="$SEED"
   --eval-every="$EVAL_EVERY"
+)
+if [[ -n "$CAMERAS" ]]; then
+  TRAIN_ARGS+=(--cameras="$CAMERAS")
+fi
+run_logged train_act "${TRAIN_ARGS[@]}"
 
 echo
 echo "Checkpoints: $OUTPUT_DIR/last/model.pt and $OUTPUT_DIR/best_val/model.pt"

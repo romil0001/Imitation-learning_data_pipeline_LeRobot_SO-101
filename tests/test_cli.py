@@ -184,3 +184,32 @@ def test_convert_parser() -> None:
     )
     assert args.dataset == "so101_d405_demo"
     assert args.max_episodes == 2
+
+
+def test_distill_parser() -> None:
+    args = build_parser().parse_args(
+        [
+            "distill",
+            "--dataset",
+            "so101_bag_clip_bowl",
+            "--distill-dataset",
+            "so101_bag_clip_bowl_phase_mix_distill",
+            "--policy",
+            "phase-mix",
+            "--num-episodes",
+            "5",
+            "--duration",
+            "30",
+            "-y",
+        ]
+    )
+    assert args.dataset == "so101_bag_clip_bowl"
+    assert args.distill_dataset == "so101_bag_clip_bowl_phase_mix_distill"
+    assert args.policy == "phase-mix"
+    assert args.num_episodes == 5
+    assert args.duration == 30.0
+    assert args.yes is True
+    defaults = build_parser().parse_args(["distill"])
+    assert defaults.policy == "phase-mix"
+    assert defaults.num_episodes == 20
+    assert defaults.grasp_config == "config/hybrid_grasp.yaml"

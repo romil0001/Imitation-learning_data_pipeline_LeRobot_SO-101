@@ -3,11 +3,20 @@
 # Eval:   python -m so101 eval --policy phase-mix ...
 
 phases:
-  # Mid for approach fix; hand off to grasp early so ACT doesn't drive through.
-  far_enter_mm: 380.0
-  near_enter_mm: 200.0
+  # Mid for approach; near = depth-grasp. Episodes often start ~115–120 mm — if
+  # near_enter is above that, mid_steps stay 0 and the residual never trains.
+  # Far: overhead+base ACT. Mid: ACT + residual. Near: depth track+servo+close.
+  far_enter_mm: 1000.0
+  # Mid while above contact; near/depth-grasp once ≤105 (match hybrid target).
+  near_enter_mm: 105.0
 
 grasp_config: config/hybrid_grasp.yaml
+
+# Learned router. Train: bash scripts/25_train_skill_gate.sh
+# Missing weights fall back to far_enter_mm / near_enter_mm.
+skill_gate:
+  enabled: true
+  path: outputs/train/skill_gate
 
 # Mid-band residual; dampen as depth nears contact.
 control:
@@ -17,14 +26,20 @@ control:
   # Slow arm more when d < approach_dampen_mm (stops “drive through”).
   approach_dampen_mm: 260.0
   approach_dampen_scale: 0.35
-  # Disabled — forced close was not helping.
+  # Depth-grasp owns the jaw at contact. Mid auto_close + near depth-grasp
+  # fought around near_enter and reopened after a good pinch.
   auto_close: false
-  auto_close_tol_mm: 70.0
-  gripper_closed: 2.0
+  auto_close_tol_mm: 8.0
+  gripper_closed: 1.0
+  gripper_open: 55.0
+  stall_gap: 1.2
+  hold_close_frames: 55
 
 reward:
-  target_mm: 95.0
-  approach_max_mm: 1100.0
+  # Align with hybrid_grasp target (servo below empty-close float ~116 mm).
+  target_mm: 105.0
+  min_mm: 40.0
+  max_mm: 1200.0
   track_roi_frac: 0.75
   track_band_mm: 50.0
   w_center: 1.5
@@ -34,13 +49,19 @@ reward:
   w_close: 3.0
   depth_scale_mm: 200.0
   grasp_depth_tol_mm: 35.0
-  gripper_closed: 2.0
+  gripper_closed: 1.0
   gripper_open: 55.0
-  stall_gap: 2.5
+  stall_gap: 1.2
   success_bonus: 10.0
 
 sac:
-  obs_dim: 9
+  # Depth props (9) + tiny wrist RGB CNN (32). Retrain into a new OUTPUT_DIR —
+  # old residual_sac.pt (obs_dim=9) will not load with use_rgb.
+  prop_dim: 9
+  use_rgb: true
+  rgb_embed_dim: 32
+  rgb_size: 64
+  obs_dim: 41
   act_dim: 6
   hidden: 128
   # Bigger mid-band corrections (gated — safer than always-on ±4°).

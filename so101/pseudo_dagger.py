@@ -320,16 +320,16 @@ def run_pseudo_dagger_loop(
         force_save = False
         while True:
             key = keys.poll() if keys is not None else None
-            if key == "q":
+            if key in {"a", "q"}:
                 writer.abort()
-                print("Quit", flush=True)
+                print("Quit (invalid)", flush=True)
                 return saved
-            if key in {"r"}:
+            if key in {"b", "r"}:
                 writer.abort()
                 abort_episode = True
-                print("Discarded episode buffer", flush=True)
+                print("Discarded episode buffer (failure)", flush=True)
                 break
-            if key in {"n"}:
+            if key in {"c", "n"}:
                 force_save = True
                 break
             if key in {"e", " "}:
@@ -424,7 +424,7 @@ def pseudo_dagger_from_env(
     from so101.dataset.tags import pseudo_dagger_tags
     from so101.eval import _dataset_home_qpos, _load_eval_policy
     from so101.hardware import make_follower
-    from so101.home import interpolate_to_qpos, safe_power_down
+    from so101.home import interpolate_to_qpos, move_to_rest, resolve_rest_qpos, safe_power_down
     from so101.keys import OperatorKeys
     from so101.train import detect_device
 
@@ -484,10 +484,12 @@ def pseudo_dagger_from_env(
     rest_pose = None
     try:
         home = _dataset_home_qpos(root, dataset_name)
-        rest_pose = home
+        rest_pose = move_to_rest(follower, root, fallback=home, sleep=time.sleep)
+        if rest_pose is None:
+            rest_pose = home
         print(f"Moving follower to demo start pose {list(home)}", flush=True)
         interpolate_to_qpos(follower, home, n_steps=80, dt=0.04, sleep=time.sleep)
-        with OperatorKeys(allowed={"n", "r", "q", "e", " "}) as op_keys:
+        with OperatorKeys(allowed={"a", "b", "c", "n", "r", "q", "e", " "}) as op_keys:
             saved = run_pseudo_dagger_loop(
                 dataset=dataset,
                 follower=follower,
@@ -508,7 +510,7 @@ def pseudo_dagger_from_env(
         raise SystemExit(130) from None
     finally:
         try:
-            safe_power_down(follower, rest_pose, sleep=time.sleep)
+            safe_power_down(follower, resolve_rest_qpos(root, rest_pose), sleep=time.sleep)
         finally:
             depth_source.close()
             try:

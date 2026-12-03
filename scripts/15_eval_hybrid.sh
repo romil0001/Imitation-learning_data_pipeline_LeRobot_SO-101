@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Hybrid eval: SmolVLA (or ACT) for overall motion + wrist-depth grasp assist.
-# Interactive menu by default. Skip: INTERACTIVE=0 POLICY_BASE=smolvla ...
+# Eval launcher (hybrid-oriented defaults): pick policy/checkpoint interactively.
+# For depth-grasp hybrid: choose policy=hybrid, then ACT or SmolVLA as base.
+# Skip prompts: INTERACTIVE=0 POLICY=hybrid POLICY_BASE=act POLICY_PATH=...
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=scripts/_common.sh
@@ -14,14 +15,21 @@ load_camera
 
 DATASET_NAME="${DATASET_NAME:-so101_bag_clip_bowl}"
 POLICY="${POLICY:-hybrid}"
-POLICY_BASE="${POLICY_BASE:-smolvla}"
-if [[ "$POLICY_BASE" == "act" || "$POLICY_BASE" == "act-jax" ]]; then
-  POLICY_PATH="${POLICY_PATH:-$ROOT/outputs/train/act_${DATASET_NAME}}"
-elif [[ "$POLICY_BASE" == "smolvla" ]]; then
+POLICY_BASE="${POLICY_BASE:-act}"
+if [[ "$POLICY" == "hybrid" ]]; then
+  if [[ "$POLICY_BASE" == "act" || "$POLICY_BASE" == "act-jax" ]]; then
+    POLICY_PATH="${POLICY_PATH:-$ROOT/outputs/train/act_${DATASET_NAME}}"
+  elif [[ "$POLICY_BASE" == "smolvla" ]]; then
+    JOB_NAME="${JOB_NAME:-smolvla_${DATASET_NAME}}"
+    POLICY_PATH="${POLICY_PATH:-$ROOT/outputs/train/$JOB_NAME}"
+  else
+    POLICY_PATH="${POLICY_PATH:-$ROOT/outputs/train/${POLICY_BASE}_${DATASET_NAME}}"
+  fi
+elif [[ "$POLICY" == "smolvla" ]]; then
   JOB_NAME="${JOB_NAME:-smolvla_${DATASET_NAME}}"
   POLICY_PATH="${POLICY_PATH:-$ROOT/outputs/train/$JOB_NAME}"
 else
-  POLICY_PATH="${POLICY_PATH:-$ROOT/outputs/train/${POLICY_BASE}_${DATASET_NAME}}"
+  POLICY_PATH="${POLICY_PATH:-$ROOT/outputs/train/act_${DATASET_NAME}}"
 fi
 DURATION="${DURATION:-60}"
 if [[ -z "${PROTOCOL+x}" ]]; then
@@ -32,17 +40,24 @@ GRASP_CONFIG="${GRASP_CONFIG:-$ROOT/config/hybrid_grasp.yaml}"
 TASK="${TASK:-}"
 
 prompt_eval_options
-POLICY=hybrid
 
 echo "============================================================"
-echo " HYBRID EVAL — SmolVLA/ACT + depth grasp"
+if [[ "$POLICY" == "hybrid" ]]; then
+  echo " HYBRID EVAL — ${POLICY_BASE} + depth grasp"
+else
+  echo " EVAL — policy=${POLICY}"
+fi
 echo " - Power ON:  FOLLOWER bus + 12V + USB"
 echo " - Leader can be OFF"
 echo " - Omen: omen\\run_publish.bat must stream RGB+depth"
 echo "============================================================"
-echo "Base:     $POLICY_BASE"
+if [[ "$POLICY" == "hybrid" ]]; then
+  echo "Base:     $POLICY_BASE"
+fi
 echo "Policy:   $POLICY_PATH"
-echo "Grasp:    $GRASP_CONFIG"
+if [[ "$POLICY" == "hybrid" ]]; then
+  echo "Grasp:    $GRASP_CONFIG"
+fi
 echo "Follower: $FOLLOWER_PORT ($FOLLOWER_ID)"
 echo "Camera:   ${CAMERA_NAMES:-$CAMERA_NAME} backend=$CAMERA_BACKEND zmq=${ZMQ_HOST:-}:${ZMQ_PORT:-}"
 if [[ "${EVAL_MODE}" == "protocol" && -n "${PROTOCOL:-}" ]]; then
@@ -57,11 +72,12 @@ EVAL_ARGS=(
   "$(conda_lerobot_python)" -m so101 eval
   --dataset="$DATASET_NAME"
   --checkpoint="$POLICY_PATH"
-  --policy=hybrid
-  --policy-base="$POLICY_BASE"
-  --grasp-config="$GRASP_CONFIG"
+  --policy="$POLICY"
   --yes
 )
+if [[ "$POLICY" == "hybrid" ]]; then
+  EVAL_ARGS+=(--policy-base="$POLICY_BASE" --grasp-config="$GRASP_CONFIG")
+fi
 if [[ -n "$TASK" ]]; then
   EVAL_ARGS+=(--task="$TASK")
 fi
