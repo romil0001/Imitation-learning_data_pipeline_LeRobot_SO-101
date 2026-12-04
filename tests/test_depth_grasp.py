@@ -538,3 +538,123 @@ def test_fuse_force_closes_near_contact_after_open() -> None:
     action = np.array([0, -100, 0, 0, 0, 80.0], dtype=np.float32)
     out = ctrl.override(action, state, _depth(48, 64, 118))
     assert float(out[5]) < 30.0
+
+
+def test_align_only_dives_and_holds_open_while_high() -> None:
+    """Centered but ~28mm above eff_target must not hand off; depth should dive."""
+    cfg = DepthGraspConfig(
+        align_only=True,
+        fuse_mode=False,
+        warmup_hold_frames=0,
+        act_approach_frames=0,
+        enter_mm=200.0,
+        target_mm=110.0,
+        preclose_push_mm=12.0,
+        fuse_close_err_mm=14.0,
+        fuse_vert_min_err_mm=10.0,
+        close_ox_max=0.14,
+        align_release_frames=2,
+        hold_gripper_open_until_aligned=True,
+        gripper_open=100.0,
+        track_enabled=True,
+        track_roi_frac=0.55,
+        near_pct=0.0,
+        gain_deg_per_mm=0.35,
+        max_delta_deg=5.0,
+        vertical_joints=("shoulder_lift", "elbow_flex"),
+        joint_signs={"shoulder_lift": 1.0, "elbow_flex": 1.0},
+        detect_grasp=False,
+        binary_gripper=False,
+        close_gripper=False,
+        min_mm=40.0,
+    )
+    ctrl = DepthGraspController(cfg)
+    state = np.array([0.0, -50.0, 20.0, 50.0, 0.0, 98.0], dtype=np.float32)
+    action = state.copy()
+    # Live hover: depth≈126 → err=+28 > 14.
+    out = ctrl.override(action, state, _depth(48, 64, 126))
+    assert ctrl._align_released is False
+    assert float(out[5]) >= 99.0
+    li = JOINT_NAMES.index("shoulder_lift")
+    ei = JOINT_NAMES.index("elbow_flex")
+    assert out[li] > state[li] or out[ei] > state[ei]
+
+
+def test_align_only_releases_when_centered_and_near() -> None:
+    cfg = DepthGraspConfig(
+        align_only=True,
+        fuse_mode=False,
+        warmup_hold_frames=0,
+        act_approach_frames=0,
+        enter_mm=200.0,
+        target_mm=110.0,
+        preclose_push_mm=12.0,
+        fuse_close_err_mm=14.0,
+        fuse_vert_min_err_mm=10.0,
+        close_ox_max=0.14,
+        align_release_frames=2,
+        hold_gripper_open_until_aligned=True,
+        gripper_open=100.0,
+        track_enabled=True,
+        track_roi_frac=0.55,
+        near_pct=0.0,
+        vertical_joints=("shoulder_lift",),
+        joint_signs={"shoulder_lift": 1.0},
+        detect_grasp=False,
+        binary_gripper=False,
+        close_gripper=False,
+        min_mm=40.0,
+    )
+    ctrl = DepthGraspController(cfg)
+    state = np.array([0.0, -50.0, 20.0, 50.0, 0.0, 98.0], dtype=np.float32)
+    action = np.array([0.0, -50.0, 20.0, 50.0, 0.0, 10.0], dtype=np.float32)
+    z = _depth(48, 64, 100)  # err=+2 ≤ 14
+    ctrl.override(action, state, z)
+    assert ctrl._align_released is False
+    out = ctrl.override(action, state, z)
+    assert ctrl._align_released is True
+    assert float(out[5]) == 10.0
+
+
+def test_align_only_ignores_depth_spike_while_diving() -> None:
+    """A single 131→290mm spike must not abort an in-progress dive."""
+    cfg = DepthGraspConfig(
+        align_only=True,
+        fuse_mode=False,
+        warmup_hold_frames=0,
+        act_approach_frames=0,
+        enter_mm=200.0,
+        exit_mm=350.0,
+        target_mm=110.0,
+        preclose_push_mm=12.0,
+        fuse_close_err_mm=14.0,
+        fuse_vert_min_err_mm=10.0,
+        close_ox_max=0.14,
+        align_release_frames=4,
+        hold_gripper_open_until_aligned=True,
+        gripper_open=100.0,
+        track_enabled=True,
+        track_roi_frac=0.55,
+        near_pct=0.0,
+        gain_deg_per_mm=0.35,
+        max_delta_deg=5.0,
+        vertical_joints=("shoulder_lift",),
+        joint_signs={"shoulder_lift": 1.0},
+        detect_grasp=False,
+        binary_gripper=False,
+        close_gripper=False,
+        min_mm=40.0,
+    )
+    ctrl = DepthGraspController(cfg)
+    state = np.array([0.0, -20.0, 10.0, 50.0, 0.0, 98.0], dtype=np.float32)
+    action = np.array([5.0, -10.0, 0.0, 40.0, 0.0, 10.0], dtype=np.float32)
+    ctrl.override(action, state, _depth(48, 64, 131))
+    assert ctrl.phase == "grasping"
+    assert ctrl._align_released is False
+    # Spike like the live log — must stay grasping and keep diving on held depth.
+    out = ctrl.override(action, state, _depth(48, 64, 290))
+    assert ctrl.phase == "grasping"
+    assert ctrl._align_released is False
+    assert float(out[5]) >= 99.0
+    li = JOINT_NAMES.index("shoulder_lift")
+    assert out[li] > state[li]
