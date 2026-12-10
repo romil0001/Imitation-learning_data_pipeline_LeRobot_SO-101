@@ -1,3 +1,6 @@
+from pathlib import Path
+
+from so101.keys import DASHBOARD_KEYS, clear_live_keys, push_live_key
 from so101.milestones import (
     MILESTONE_VALUES,
     format_milestone_prompt,
@@ -31,3 +34,12 @@ def test_mean_and_hist() -> None:
     }
     assert "approach" in format_milestone_prompt().lower()
     assert MILESTONE_VALUES == (0.0, 0.1, 0.3, 0.5, 0.7, 1.0)
+
+
+def test_dashboard_accepts_milestone_digits(tmp_path: Path) -> None:
+    for ch in "013579":
+        assert ch in DASHBOARD_KEYS
+    path = tmp_path / "live_keys.json"
+    clear_live_keys(path=path)
+    assert push_live_key("3", path=path) == "3"
+    clear_live_keys(path=path)
