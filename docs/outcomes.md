@@ -12,7 +12,7 @@ methodological detail and [`reproduction.md`](reproduction.md) for hardware setu
 | **Imitation policy** | ACT or fine-tuned SmolVLA checkpoint | `outputs/train/` |
 | **Autonomous rollout** | Closed-loop follower execution under a loaded policy | `outputs/eval/<checkpoint>/<run_id>/trials/` |
 | **Success rate** | Fraction of trials scored successful under a fixed protocol | `summary.json` → `pc_success` |
-| **Mean milestone** | Average per-trial progress score in [0, 1] from operator digit keys (0–9); histogram over fixed bins | `summary.json` → `mean_milestone`, `milestone_hist`; per trial in `result.json` → `milestone` |
+| **Mean milestone** | Average per-trial progress score in [0, 1] from operator digit keys (0/1/3/5/7/9); histogram over fixed bins | `summary.json` → `mean_milestone`, `milestone_hist`; per trial in `result.json` → `milestone` |
 | **Per-condition breakdown** | Success rate and mean milestone stratified by manipulation condition (e.g. clip placement) | `summary.json` → `per_condition` (`pc_success`, `mean_milestone`) |
 
 Train loss (`metrics.jsonl`) is a **training diagnostic**, not a reported outcome.

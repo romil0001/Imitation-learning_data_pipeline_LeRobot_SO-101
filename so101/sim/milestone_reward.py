@@ -101,7 +101,12 @@ class StageTracker:
                 self.stage_moved = True
                 bonus += BONUS_MOVED
 
-        if not self.stage_at_location and float(np.linalg.norm(clip[:2] - bowl[:2])) < AT_LOCATION_XY_M:
+        if (
+            not self.stage_at_location
+            and self.stage_grasp_lift
+            and self.stage_moved
+            and float(np.linalg.norm(clip[:2] - bowl[:2])) < AT_LOCATION_XY_M
+        ):
             self.stage_at_location = True
             bonus += BONUS_AT_LOCATION
 

@@ -9,8 +9,12 @@ import numpy as np
 
 from so101.dataset.schema import JOINT_NAMES
 from so101.home import load_home_qpos
-from so101.sim.follower import DEFAULT_HUB_PATH
 from so101.sim.milestone_reward import GRASP_CLOSED_PCT, StageTracker
+
+# Same pin as so101.sim.follower (defined locally so bag_clip_env imports without follower.py).
+DEFAULT_HUB_PATH = (
+    "lerobot/so101-tabletop-mujoco@4684f500b94d07194f2c860314c4e27cb9349e8c"
+)
 
 SCENE_REL = Path("assets/sim/bag_clip_bowl/so101_bag_clip_bowl.xml")
 CLIP_BODY = "bag_clip"

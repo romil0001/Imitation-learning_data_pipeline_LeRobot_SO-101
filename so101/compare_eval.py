@@ -27,9 +27,10 @@ def _conditions(summary: dict[str, Any]) -> dict[str, Any]:
 
 
 def _mean_m(summary: dict[str, Any]) -> float | None:
-    if "mean_milestone" not in summary:
+    val = summary.get("mean_milestone")
+    if val is None:
         return None
-    return float(summary["mean_milestone"])
+    return float(val)
 
 
 def _cond_mean_m(row: dict[str, Any]) -> float | None:

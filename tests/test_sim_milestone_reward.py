@@ -126,14 +126,35 @@ def test_at_location_bonus_before_in_bowl() -> None:
     t = StageTracker()
     t.reset(clip_z0=0.006)
     bowl_xy = (0.35, -0.04)
-    near = (bowl_xy[0] + AT_LOCATION_XY_M * 0.5, bowl_xy[1])
+    grasp_xy = (0.23, 0.02)
     t.stage_approach = True
-    kw = _poses(clip_xy=near, jaw_xy=near, bowl_xy=bowl_xy, gripper_pct=70.0)
+    t.stage_grasp_lift = True
+    t.stage_moved = True
+    t.grasp_xy = np.array(grasp_xy, dtype=np.float64)
+    near = (bowl_xy[0] + AT_LOCATION_XY_M * 0.5, bowl_xy[1])
+    kw = _poses(
+        clip_xy=near,
+        jaw_xy=near,
+        bowl_xy=bowl_xy,
+        clip_z=0.03,
+        gripper_pct=70.0,
+    )
     d1 = t.reward_delta(**kw)
     d2 = t.reward_delta(**kw)
     assert d1 == pytest.approx(0.7)
     assert d2 == 0.0
     assert t.stage_at_location
+
+
+def test_at_location_requires_grasp_lift_and_moved() -> None:
+    t = StageTracker()
+    t.reset(clip_z0=0.006)
+    bowl_xy = (0.35, -0.04)
+    near = (bowl_xy[0] + AT_LOCATION_XY_M * 0.5, bowl_xy[1])
+    t.stage_approach = True
+    kw = _poses(clip_xy=near, jaw_xy=near, bowl_xy=bowl_xy, gripper_pct=70.0)
+    assert t.reward_delta(**kw) == 0.0
+    assert not t.stage_at_location
 
 
 def test_terminal_shaped_includes_distance_and_bonuses() -> None:
