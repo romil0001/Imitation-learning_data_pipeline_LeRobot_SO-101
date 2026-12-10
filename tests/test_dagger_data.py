@@ -75,6 +75,44 @@ def test_compare_summaries_reports_delta() -> None:
     assert "delta=+20.0" in text
 
 
+def test_compare_summaries_includes_mean_milestone() -> None:
+    baseline = {
+        "pc_success": 40.0,
+        "n_trials": 10,
+        "mean_milestone": 0.4,
+        "per_condition": {
+            "clip=left": {"pc_success": 40.0, "n": 5, "mean_milestone": 0.3},
+        },
+    }
+    candidate = {
+        "pc_success": 60.0,
+        "n_trials": 10,
+        "mean_milestone": 0.7,
+        "per_condition": {
+            "clip=left": {"pc_success": 60.0, "n": 5, "mean_milestone": 0.6},
+        },
+    }
+    report = compare_summaries(baseline, candidate)
+    assert report["baseline_mean_milestone"] == 0.4
+    assert report["candidate_mean_milestone"] == 0.7
+    assert report["delta_mean_milestone"] == 0.3
+    row = report["per_condition"]["clip=left"]
+    assert row["baseline_mean_milestone"] == 0.3
+    assert row["candidate_mean_milestone"] == 0.6
+    assert row["delta_mean_milestone"] == 0.3
+    text = format_comparison(report)
+    assert "mean_milestone" in text
+
+
+def test_compare_summaries_missing_mean_milestone() -> None:
+    baseline = {"pc_success": 40.0, "n_trials": 10}
+    candidate = {"pc_success": 60.0, "n_trials": 10, "mean_milestone": 0.7}
+    report = compare_summaries(baseline, candidate)
+    assert report["delta_mean_milestone"] is None
+    text = format_comparison(report)
+    assert "mean_milestone" not in text
+
+
 def test_compare_accepts_by_condition_alias() -> None:
     report = compare_summaries(
         {"pc_success": 10, "by_condition": {"a": {"trials": 2, "pc_success": 0}}},
