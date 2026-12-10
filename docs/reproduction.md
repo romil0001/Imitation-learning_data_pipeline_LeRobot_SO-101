@@ -77,9 +77,15 @@ bash scripts/19_train_dagger.sh       # fine-tune ACT on demos + corrections
 bash scripts/20_rescore_compare.sh    # print re-eval + compare-eval commands (or run compare if env summaries set)
 POLICY_PATH=outputs/train/act_so101_bag_clip_bowl_dagger bash scripts/11_eval_act.sh
 python -m so101 compare-eval --baseline <baseline>/summary.json --candidate <dagger>/summary.json
-bash scripts/13_convert_lerobot.sh    # for SmolVLA
+bash scripts/13_convert_lerobot.sh    # for SmolVLA / OpenVLA (LeRobot RGB export)
 bash scripts/14_train_smolvla.sh
+# OpenVLA-OFT LoRA (NVIDIA CUDA only; install lerobot-policy-openvla-oft first;
+# one-time: convert openvla/openvla-7b → outputs/checkpoints/openvla-7b):
+# bash scripts/14_train_openvla.sh
+# python -m so101 eval --policy openvla --checkpoint outputs/train/openvla_<dataset>
 bash scripts/15_eval_hybrid.sh        # hybrid + config/hybrid_grasp.yaml
+# residual SAC offline in MuJoCo tabletop (no USB/Omen; pip install mujoco):
+YES=1 INTERACTIVE=0 bash scripts/30_residual_rl_sim.sh   # Linux headless: MUJOCO_GL=egl
 ```
 
 Direct CLI equivalents:
@@ -92,6 +98,7 @@ python -m so101 dagger --dataset so101_bag_clip_bowl --checkpoint outputs/train/
 python -m so101 train --algo act --dataset so101_bag_clip_bowl --corrections so101_bag_clip_bowl_dagger --init-checkpoint outputs/train/act_so101_bag_clip_bowl --steps 8000
 python -m so101 eval --policy act --protocol config/eval/bag_clip_in_bowl.yaml --n-trials 5
 python -m so101 eval --policy hybrid --policy-base act --grasp-config config/hybrid_grasp.yaml --protocol config/eval/bag_clip_in_bowl.yaml -y
+python -m so101 residual-rl --sim --base scripted --config config/residual_rl_sim.yaml --num-episodes 5 --duration 20 -y
 python -m so101 compare-eval --baseline <a>/summary.json --candidate <b>/summary.json
 ```
 

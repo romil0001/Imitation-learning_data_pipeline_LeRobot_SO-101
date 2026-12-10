@@ -11,8 +11,8 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-POLICIES = ("act", "act-jax", "smolvla", "hybrid", "gemfuse")
-POLICY_BASES = ("smolvla", "act", "act-jax")
+POLICIES = ("act", "act-jax", "smolvla", "openvla", "hybrid", "gemfuse", "gemini", "gemini-skills")
+POLICY_BASES = ("smolvla", "openvla", "act", "act-jax")
 
 
 @dataclass
@@ -188,10 +188,14 @@ def start_eval(
     if policy not in POLICIES:
         raise ValueError(f"unsupported policy {policy!r}; choose from {POLICIES}")
 
-    ckpt = resolve_checkpoint(checkpoint, weights=weights)
     mode = (mode or "protocol").strip().lower()
     if mode not in {"protocol", "timed"}:
         raise ValueError("mode must be 'protocol' or 'timed'")
+    if policy == "gemini-skills":
+        ckpt_s = ""
+    else:
+        ckpt = resolve_checkpoint(checkpoint, weights=weights)
+        ckpt_s = str(ckpt)
 
     with _lock:
         st = _status_unlocked()
@@ -207,12 +211,23 @@ def start_eval(
             "so101",
             "eval",
             f"--dataset={dataset}",
-            f"--checkpoint={ckpt}",
+            f"--checkpoint={ckpt_s}",
             f"--policy={policy}",
             "--yes",
         ]
         if policy == "hybrid":
             cmd.append(f"--policy-base={policy_base or 'smolvla'}")
+            grasp = grasp_config or str(root / "config" / "hybrid_grasp.yaml")
+            cmd.append(f"--grasp-config={grasp}")
+        if policy == "gemini":
+            cmd.append("--policy-base=smolvla")
+            gemini_cfg = root / "config" / "gemini_hl.yaml"
+            if gemini_cfg.is_file():
+                cmd.append(f"--gemini-config={gemini_cfg}")
+        if policy == "gemini-skills":
+            gemini_cfg = root / "config" / "gemini_skills.yaml"
+            if gemini_cfg.is_file():
+                cmd.append(f"--gemini-config={gemini_cfg}")
             grasp = grasp_config or str(root / "config" / "hybrid_grasp.yaml")
             cmd.append(f"--grasp-config={grasp}")
         if task:
@@ -278,7 +293,7 @@ def start_eval(
             cmd=cmd,
             started_at=time.time(),
             policy=policy,
-            checkpoint=str(ckpt),
+            checkpoint=ckpt_s,
             mode=mode_label,
             popen=popen,
         )
@@ -291,7 +306,7 @@ def start_eval(
             "ok": True,
             "pid": popen.pid,
             "cmd": cmd,
-            "checkpoint": str(ckpt),
+            "checkpoint": ckpt_s,
             "policy": policy,
             "mode": mode_label,
         }
