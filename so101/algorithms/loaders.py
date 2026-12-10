@@ -124,10 +124,99 @@ def load_smolvla(ctx: LoadContext) -> Any:
     )
 
 
+def _is_openvla_pretrained_dir(path: Path) -> bool:
+    """True if ``path/config.json`` is a LeRobot OpenVLA-OFT config (``type: openvla_oft``)."""
+    cfg = path / "config.json"
+    if not cfg.is_file():
+        return False
+    try:
+        import json
+
+        data = json.loads(cfg.read_text())
+    except (OSError, json.JSONDecodeError):
+        return False
+    return str(data.get("type") or "").lower() == "openvla_oft"
+
+
+def _normalize_openvla_checkpoint(path: Path) -> Path | None:
+    """Map a train-run dir or checkpoint root to the HF ``pretrained_model`` folder.
+
+    Accepts:
+    - ``.../pretrained_model`` (already loadable)
+    - ``.../checkpoints/<step>`` (has ``pretrained_model/``)
+    - ``.../openvla_<job>`` train output (has ``checkpoints/last`` or numbered steps)
+
+    Rejects ACT and SmolVLA run dirs.
+    """
+    if not path.is_dir():
+        return None
+    if _is_openvla_pretrained_dir(path):
+        return path
+    nested = path / "pretrained_model"
+    if _is_openvla_pretrained_dir(nested):
+        return nested
+    last = path / "checkpoints" / "last" / "pretrained_model"
+    if _is_openvla_pretrained_dir(last):
+        return last.resolve()
+    ckpts = sorted(
+        p for p in path.glob("checkpoints/*/pretrained_model") if _is_openvla_pretrained_dir(p)
+    )
+    if ckpts:
+        numeric = [p for p in ckpts if p.parent.name.isdigit()]
+        return (numeric[-1] if numeric else ckpts[-1]).resolve()
+    return None
+
+
+def _resolve_openvla_checkpoint(root: Path, checkpoint: str, dataset_name: str) -> Path:
+    if checkpoint:
+        explicit = Path(checkpoint)
+        resolved = _normalize_openvla_checkpoint(explicit)
+        if resolved is not None:
+            return resolved
+        raise FileNotFoundError(
+            f"Path {explicit} is not an OpenVLA-OFT pretrained_model "
+            "(ACT/SmolVLA run dirs are rejected). Pick outputs/train/openvla_* "
+            f"(e.g. openvla_{dataset_name})."
+        )
+    candidates = [
+        root / "outputs" / "train" / f"openvla_{dataset_name}_v2",
+        root / "outputs" / "train" / f"openvla_{dataset_name}",
+        root
+        / "outputs"
+        / "train"
+        / f"openvla_{dataset_name}_v2"
+        / "checkpoints"
+        / "last"
+        / "pretrained_model",
+        root
+        / "outputs"
+        / "train"
+        / f"openvla_{dataset_name}"
+        / "checkpoints"
+        / "last"
+        / "pretrained_model",
+    ]
+    for candidate in candidates:
+        resolved = _normalize_openvla_checkpoint(candidate)
+        if resolved is not None:
+            return resolved
+    raise FileNotFoundError(
+        f"No OpenVLA checkpoint under outputs/train/openvla_{dataset_name}[_v2]. "
+        "Convert + train first: bash scripts/13_convert_lerobot.sh && bash scripts/14_train_openvla.sh"
+    )
+
+
 def load_openvla(ctx: LoadContext) -> Any:
-    raise NotImplementedError(
-        "OpenVLA loader not implemented yet. "
-        "Convert + train: bash scripts/13_convert_lerobot.sh && bash scripts/14_train_openvla.sh"
+    from so101.models.openvla_wrap import OpenVLAPolicyWrap
+
+    ckpt = _resolve_openvla_checkpoint(ctx.root, ctx.checkpoint, ctx.dataset_name)
+    return OpenVLAPolicyWrap.load(
+        ckpt,
+        device=ctx.device,
+        task=ctx.task,
+        camera_names=ctx.camera_names,
+        image_height=ctx.image_height,
+        image_width=ctx.image_width,
     )
 
 
