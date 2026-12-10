@@ -21,6 +21,12 @@ import yaml
 from so101.eval import run_eval_loop
 from so101.home import interpolate_to_qpos
 from so101.keys import KeySource
+from so101.milestones import (
+    format_milestone_prompt,
+    mean_milestone,
+    milestone_from_key,
+    milestone_hist,
+)
 
 # Primary: C=success, B=failure, A=invalid. Legacy: y/s, n/f.
 SCORE_SUCCESS = frozenset({"c", "y", "s"})
@@ -69,6 +75,7 @@ class TrialResult:
     steps: int
     early_stop: bool
     timeout_s: float
+    milestone: float
     saved_episode: int | None = None
 
     def to_dict(self) -> dict[str, Any]:
@@ -188,19 +195,53 @@ def _wait_for_score(keys: KeySource, sleep: Callable[[float], None]) -> str:
         sleep(0.05)
 
 
+def _wait_for_milestone(
+    keys: KeySource,
+    sleep: Callable[[float], None],
+    *,
+    default: float | None,
+    now: Callable[[], float] | None = None,
+    override_timeout_s: float = 3.0,
+) -> float:
+    """If default is set (success path), accept Space to keep it or digit to override.
+
+    If default is None (fail path), wait until a valid milestone digit.
+    """
+    t0 = now() if default is not None and now is not None else None
+    while True:
+        ch = keys.poll()
+        m = milestone_from_key(ch)
+        if m is not None:
+            return m
+        if default is not None:
+            if ch == " ":
+                return default
+            if t0 is not None and now is not None and (now() - t0) >= override_timeout_s:
+                return default
+        sleep(0.05)
+
+
 def summarize(results: list[TrialResult], condition_ids: list[str]) -> dict[str, Any]:
     n_trials = len(results)
     n_success = sum(1 for r in results if r.success)
+    vals = [r.milestone for r in results]
     per_condition: dict[str, dict[str, float | int]] = {}
     for cid in condition_ids:
         rows = [r for r in results if r.condition_id == cid]
         n = len(rows)
         ns = sum(1 for r in rows if r.success)
-        per_condition[cid] = {"n": n, "n_success": ns, "pc_success": _pc_success(ns, n)}
+        per_condition[cid] = {
+            "n": n,
+            "n_success": ns,
+            "pc_success": _pc_success(ns, n),
+            "mean_milestone": mean_milestone([r.milestone for r in rows]),
+        }
     return {
         "pc_success": _pc_success(n_success, n_trials),
         "n_trials": n_trials,
         "n_success": n_success,
+        "mean_milestone": mean_milestone(vals),
+        "milestone_hist": milestone_hist(vals),
         "per_condition": per_condition,
     }
 
@@ -325,6 +366,15 @@ def run_protocol(
                 continue
 
             success = outcome == "success"
+            if success:
+                print(
+                    "Milestone default 1.0 (placed). Digit to override, Space to accept.",
+                    flush=True,
+                )
+                milestone = _wait_for_milestone(keys, sleep, default=1.0, now=now)
+            else:
+                print(format_milestone_prompt(), flush=True)
+                milestone = _wait_for_milestone(keys, sleep, default=None, now=now)
             saved_episode: int | None = None
             if writer is not None:
                 if success and writer.num_frames > 0:
@@ -344,6 +394,7 @@ def run_protocol(
                 steps=steps,
                 early_stop=early_stop,
                 timeout_s=effective.timeout_s,
+                milestone=milestone,
                 saved_episode=saved_episode,
             )
             results.append(result)
@@ -354,7 +405,7 @@ def run_protocol(
             mark = "SUCCESS" if success else "FAIL"
             print(
                 f"Trial {trial_index:04d} {condition.id} {mark}  steps={steps} "
-                f"early_stop={early_stop}"
+                f"milestone={milestone:.1f}  early_stop={early_stop}"
                 + (f"  saved={saved_episode:06d}" if saved_episode is not None else ""),
                 flush=True,
             )
@@ -376,6 +427,7 @@ def run_protocol(
     (run_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(
         f"pc_success={summary['pc_success']}  {summary['n_success']}/{summary['n_trials']}  "
+        f"mean_milestone={summary['mean_milestone']}  "
         f"saved={n_saved}  logs={run_dir}",
         flush=True,
     )

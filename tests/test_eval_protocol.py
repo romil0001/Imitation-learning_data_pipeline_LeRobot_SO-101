@@ -127,15 +127,19 @@ def test_run_protocol_writes_summary_and_trial_logs(tmp_path: Path) -> None:
             None,
             None,
             "y",
+            " ",
             None,
             None,
             "n",
+            "3",
             None,
             None,
             "s",
+            " ",
             None,
             None,
             "f",
+            "1",
         ]
     )
     resets: list[str] = []
@@ -160,9 +164,13 @@ def test_run_protocol_writes_summary_and_trial_logs(tmp_path: Path) -> None:
     assert summary["n_trials"] == 4
     assert summary["n_success"] == 2
     assert summary["pc_success"] == 50.0
+    assert summary["mean_milestone"] == 0.6
+    assert summary["milestone_hist"]["1.0"] == 2
+    assert summary["milestone_hist"]["0.3"] == 1
+    assert summary["milestone_hist"]["0.1"] == 1
     assert summary["per_condition"] == {
-        "pen=left": {"n": 2, "n_success": 1, "pc_success": 50.0},
-        "pen=center": {"n": 2, "n_success": 1, "pc_success": 50.0},
+        "pen=left": {"n": 2, "n_success": 1, "pc_success": 50.0, "mean_milestone": 0.65},
+        "pen=center": {"n": 2, "n_success": 1, "pc_success": 50.0, "mean_milestone": 0.55},
     }
     written = json.loads((run_dir / "summary.json").read_text())
     assert written == summary
@@ -172,11 +180,15 @@ def test_run_protocol_writes_summary_and_trial_logs(tmp_path: Path) -> None:
     result = json.loads((run_dir / "trials" / "0001" / "result.json").read_text())
     condition = json.loads((run_dir / "trials" / "0001" / "condition.json").read_text())
     assert result["success"] is True
+    assert result["milestone"] == 1.0
     assert result["early_stop"] is False
     assert result["steps"] == 2
     assert condition["id"] == "pen=left"
     last = json.loads((run_dir / "trials" / "0004" / "result.json").read_text())
     assert last["success"] is False
+    assert last["milestone"] == 0.1
+    r2 = json.loads((run_dir / "trials" / "0002" / "result.json").read_text())
+    assert r2["milestone"] == 0.3
 
 
 def test_run_protocol_early_stop_on_y_during_rollout(tmp_path: Path) -> None:
@@ -199,7 +211,7 @@ def test_run_protocol_early_stop_on_y_during_rollout(tmp_path: Path) -> None:
         + "\n"
     )
     proto = load_protocol(path)
-    keys = QueueKeys([None, None, "y"])
+    keys = QueueKeys([None, None, "y", " "])
     policy = StubPolicy()
     summary = run_protocol(
         protocol=proto,
@@ -272,16 +284,20 @@ def test_run_protocol_saves_success_episodes(tmp_path: Path) -> None:
         [
             None,
             None,
-            "y",  # success → save
-            None,
-            None,
-            "n",  # fail → discard
-            None,
-            None,
             "y",
+            " ",
             None,
             None,
             "n",
+            "3",
+            None,
+            None,
+            "y",
+            " ",
+            None,
+            None,
+            "n",
+            "1",
         ]
     )
     summary = run_protocol(
@@ -315,3 +331,75 @@ def test_run_protocol_saves_success_episodes(tmp_path: Path) -> None:
     assert r1["success"] is False
     assert r1["saved_episode"] is None
     assert (success_root / "stats.json").is_file()
+
+
+def test_success_milestone_override(tmp_path: Path) -> None:
+    path = tmp_path / "one.yaml"
+    path.write_text(
+        "\n".join(
+            [
+                "task: Pick pen",
+                "timeout_s: 20",
+                "n_trials_per_condition: 1",
+                "success_criterion: done",
+                "conditions:",
+                "  - id: pen=left",
+                "    pen: left",
+            ]
+        )
+        + "\n"
+    )
+    proto = load_protocol(path)
+    keys = QueueKeys([None, None, "c", "5"])
+    summary = run_protocol(
+        protocol=proto,
+        follower=FakeFollower(),
+        policy=StubPolicy(),
+        camera_name="front",
+        fps=15,
+        run_dir=tmp_path / "run",
+        keys=keys,
+        reset_confirm=lambda *_a: None,
+        sleep=lambda _s: None,
+        max_steps=2,
+    )
+    result = json.loads((tmp_path / "run" / "trials" / "0001" / "result.json").read_text())
+    assert result["success"] is True
+    assert result["milestone"] == 0.5
+    assert summary["mean_milestone"] == 0.5
+
+
+def test_fail_requires_milestone_digit(tmp_path: Path) -> None:
+    path = tmp_path / "one.yaml"
+    path.write_text(
+        "\n".join(
+            [
+                "task: Pick pen",
+                "timeout_s: 20",
+                "n_trials_per_condition: 1",
+                "success_criterion: done",
+                "conditions:",
+                "  - id: pen=left",
+                "    pen: left",
+            ]
+        )
+        + "\n"
+    )
+    proto = load_protocol(path)
+    keys = QueueKeys([None, None, "b", None, "7"])
+    summary = run_protocol(
+        protocol=proto,
+        follower=FakeFollower(),
+        policy=StubPolicy(),
+        camera_name="front",
+        fps=15,
+        run_dir=tmp_path / "run",
+        keys=keys,
+        reset_confirm=lambda *_a: None,
+        sleep=lambda _s: None,
+        max_steps=2,
+    )
+    result = json.loads((tmp_path / "run" / "trials" / "0001" / "result.json").read_text())
+    assert result["success"] is False
+    assert result["milestone"] == 0.7
+    assert summary["mean_milestone"] == 0.7

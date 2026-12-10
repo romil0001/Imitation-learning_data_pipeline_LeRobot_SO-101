@@ -134,7 +134,7 @@ def _dataset_home_qpos(
 
 
 def _checkpoint_camera_names(checkpoint: str, root: Path) -> list[str] | None:
-    """Read ``camera_names`` from a train-run ``config.json``, if present."""
+    """Read cameras from train ``config.json`` or SmolVLA ``train_config.json`` rename_map."""
     import json
 
     raw = (checkpoint or "").strip()
@@ -143,7 +143,26 @@ def _checkpoint_camera_names(checkpoint: str, root: Path) -> list[str] | None:
     path = Path(raw)
     if not path.is_absolute():
         path = root / path
-    for cand in (path / "config.json", path.parent / "config.json"):
+    candidates = [
+        path / "config.json",
+        path.parent / "config.json",
+        path / "train_config.json",
+        path.parent / "train_config.json",
+        path / "checkpoints" / "last" / "pretrained_model" / "train_config.json",
+        path / "checkpoints" / "last" / "pretrained_model" / "config.json",
+    ]
+    # Numbered SmolVLA steps (prefer highest).
+    ckpt_root = path / "checkpoints"
+    if ckpt_root.is_dir():
+        step_dirs = sorted(
+            (p for p in ckpt_root.iterdir() if p.is_dir() and p.name.isdigit()),
+            key=lambda p: int(p.name),
+            reverse=True,
+        )
+        for step in step_dirs[:3]:
+            candidates.append(step / "pretrained_model" / "train_config.json")
+            candidates.append(step / "pretrained_model" / "config.json")
+    for cand in candidates:
         if not cand.is_file():
             continue
         try:
@@ -153,6 +172,16 @@ def _checkpoint_camera_names(checkpoint: str, root: Path) -> list[str] | None:
         cams = data.get("camera_names")
         if isinstance(cams, list) and cams:
             return [str(c) for c in cams]
+        rename = data.get("rename_map")
+        if isinstance(rename, dict) and rename:
+            # Keys like observation.images.wrist → source camera names (training order).
+            out: list[str] = []
+            for src in rename:
+                s = str(src)
+                if ".images." in s:
+                    out.append(s.rsplit(".", 1)[-1])
+            if out:
+                return out
     return None
 
 
@@ -172,16 +201,21 @@ def run_eval_loop(
     depth_camera_name: str = "wrist",
     writer: Any | None = None,
 ) -> int:
-    names = list(camera_names) if camera_names else [str(camera_name)]
+    policy_names = list(camera_names) if camera_names else [str(camera_name)]
+    # Prefer the policy's own camera list when present (e.g. wrist-only SmolVLA).
+    cfg_cams = getattr(getattr(policy, "cfg", None), "camera_names", None)
+    if cfg_cams:
+        policy_names = [str(n) for n in cfg_cams]
     policy.reset()
     t0 = now()
     steps = 0
     use_depth = bool(getattr(getattr(policy, "cfg", None), "use_depth", False))
     record_depth_names: tuple[str, ...] = ()
+    # Writer may record a superset of policy cameras (full demo dataset schema).
+    record_names = list(policy_names)
     if writer is not None:
         record_depth_names = tuple(writer.dataset.meta.depth_names())
-        # Writer cameras are the source of truth for saved frames.
-        names = list(writer.dataset.meta.names())
+        record_names = list(writer.dataset.meta.names())
     while True:
         if max_steps is not None and steps >= max_steps:
             break
@@ -203,8 +237,16 @@ def run_eval_loop(
         if obs is None:
             assert last_cam_err is not None
             raise last_cam_err
-        images = rgbs_from_obs(obs, names)
-        image = images[0] if len(images) == 1 else images
+        record_images = rgbs_from_obs(obs, record_names)
+        record_by_name = {n: img for n, img in zip(record_names, record_images, strict=True)}
+        try:
+            policy_images = [record_by_name[n] for n in policy_names]
+        except KeyError as exc:
+            raise RuntimeError(
+                f"Policy camera {exc.args[0]!r} missing from observation "
+                f"(have {sorted(record_by_name)})"
+            ) from exc
+        image = policy_images[0] if len(policy_images) == 1 else policy_images
         depth_u16 = None
         depths: dict[str, Any] | None = None
         if use_depth or record_depth_names:
@@ -243,7 +285,7 @@ def run_eval_loop(
                 state=qpos,
                 action=np.asarray(action, dtype=np.float32).reshape(-1),
                 timestamp=time.time(),
-                images={name: img for name, img in zip(names, images, strict=True)},
+                images={name: img for name, img in zip(record_names, record_images, strict=True)},
                 depths=depths,
                 depth_u16=None if depths is not None else depth_u16,
             )
@@ -285,8 +327,10 @@ def _load_eval_policy(
     low_pass_alpha: float | None = None,
     freespace_scale: float | None = None,
     residual_checkpoint: str = "",
+    gemini_config: str = "",
 ) -> Any:
     from so101.algorithms import LoadContext, load_policy
+    from so101.gemini_client import default_gemini_config_path
     from so101.recipe import default_gemfuse_recipe_path
 
     recipe_path = (recipe or "").strip()
@@ -294,6 +338,19 @@ def _load_eval_policy(
         default = default_gemfuse_recipe_path(root)
         if default.is_file():
             recipe_path = str(default)
+
+    gemini_path = (gemini_config or "").strip()
+    policy_l = policy_kind.strip().lower()
+    if not gemini_path and policy_l == "gemini":
+        default_g = default_gemini_config_path(root)
+        if default_g.is_file():
+            gemini_path = str(default_g)
+    if not gemini_path and policy_l in {"gemini-skills", "gemini_skills"}:
+        from so101.gemini_client import default_gemini_skills_config_path
+
+        default_s = default_gemini_skills_config_path(root)
+        if default_s.is_file():
+            gemini_path = str(default_s)
 
     ctx = LoadContext(
         checkpoint=checkpoint,
@@ -313,6 +370,7 @@ def _load_eval_policy(
         low_pass_alpha=low_pass_alpha,
         freespace_scale=freespace_scale,
         residual_checkpoint=residual_checkpoint,
+        gemini_config=gemini_path,
     )
     return load_policy(policy_kind, ctx)
 
@@ -339,6 +397,7 @@ def eval_from_env(
     low_pass_alpha: float | None = None,
     freespace_scale: float | None = None,
     residual_checkpoint: str = "",
+    gemini_config: str = "",
     save_successes: bool = True,
     success_dataset: str = "",
 ) -> int:
@@ -396,6 +455,7 @@ def eval_from_env(
         low_pass_alpha=low_pass_alpha,
         freespace_scale=freespace_scale,
         residual_checkpoint=residual_checkpoint,
+        gemini_config=gemini_config,
     )
     use_depth = bool(getattr(getattr(policy_obj, "cfg", None), "use_depth", False))
     depth_name = getattr(getattr(policy_obj, "cfg", None), "depth_camera_name", "wrist")
@@ -462,6 +522,23 @@ def eval_from_env(
         from so101.zmq_rgbd import LatestZMQRGBD
 
         depth_source = LatestZMQRGBD(cam0.zmq_host, cam0.zmq_port)
+        # Local dashboard RGB relay has no uint16 depth; Omen often rejects new
+        # Wi-Fi SUBs. Soft policies (e.g. gemini-skills) can run without depth.
+        try:
+            depth_source.wait_for_depth(depth_name, timeout_s=3.0)
+        except Exception:
+            print(
+                f"Depth unavailable for {depth_name!r} on "
+                f"{cam0.zmq_host}:{cam0.zmq_port} (RGB-only relay / stale Omen?). "
+                "Continuing without depth.",
+                flush=True,
+            )
+            depth_source.close()
+            depth_source = None
+            use_depth = False
+            cfg = getattr(policy_obj, "cfg", None)
+            if cfg is not None and hasattr(cfg, "use_depth"):
+                cfg.use_depth = False
     try:
         home = _dataset_home_qpos(root, dataset_name)
         rest_pose = move_to_rest(follower, root, fallback=home, sleep=time.sleep)
@@ -491,12 +568,30 @@ def eval_from_env(
             ):
                 from so101.zmq_rgbd import LatestZMQRGBD
 
+                depth_names = list(success_ds.meta.depth_names())
                 print(
                     "Depth: saving success trials from ZMQ "
-                    f"({', '.join(success_ds.meta.depth_names())})",
+                    f"({', '.join(depth_names)})",
                     flush=True,
                 )
                 depth_source = LatestZMQRGBD(cam0.zmq_host, cam0.zmq_port)
+                # Local dashboard RGB relay has no uint16 depth — don't crash the trial.
+                missing: list[str] = []
+                for dname in depth_names:
+                    try:
+                        depth_source.wait_for_depth(dname, timeout_s=3.0)
+                    except Exception:
+                        missing.append(dname)
+                if missing:
+                    print(
+                        "Depth unavailable for "
+                        f"{', '.join(missing)} (RGB-only relay?). "
+                        "Continuing without success-demo recording.",
+                        flush=True,
+                    )
+                    depth_source.close()
+                    depth_source = None
+                    success_ds = None
             kw = dict(
                 protocol=loaded,
                 follower=follower,
@@ -514,7 +609,9 @@ def eval_from_env(
             if keys is not None:
                 summary = run_protocol(keys=keys, **kw)
             else:
-                with OperatorKeys(allowed={" ", "a", "b", "c", "y", "n", "s", "f"}) as op_keys:
+                with OperatorKeys(
+                    allowed={" ", "a", "b", "c", "y", "n", "s", "f", "0", "1", "3", "5", "7", "9"}
+                ) as op_keys:
                     summary = run_protocol(keys=op_keys, **kw)
             return int(summary["n_success"])
         if policy_l in {"depth-only", "depth_only"}:
