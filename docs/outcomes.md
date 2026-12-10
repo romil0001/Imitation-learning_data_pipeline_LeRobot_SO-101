@@ -12,7 +12,8 @@ methodological detail and [`reproduction.md`](reproduction.md) for hardware setu
 | **Imitation policy** | ACT or fine-tuned SmolVLA checkpoint | `outputs/train/` |
 | **Autonomous rollout** | Closed-loop follower execution under a loaded policy | `outputs/eval/<checkpoint>/<run_id>/trials/` |
 | **Success rate** | Fraction of trials scored successful under a fixed protocol | `summary.json` → `pc_success` |
-| **Per-condition breakdown** | Success rate stratified by manipulation condition (e.g. clip placement) | `summary.json` → `per_condition` |
+| **Mean milestone** | Average per-trial progress score in [0, 1] from operator digit keys (0–9); histogram over fixed bins | `summary.json` → `mean_milestone`, `milestone_hist`; per trial in `result.json` → `milestone` |
+| **Per-condition breakdown** | Success rate and mean milestone stratified by manipulation condition (e.g. clip placement) | `summary.json` → `per_condition` (`pc_success`, `mean_milestone`) |
 
 Train loss (`metrics.jsonl`) is a **training diagnostic**, not a reported outcome.
 Reported manipulation performance uses **protocol eval** only.
@@ -128,9 +129,10 @@ After `python -m so101 eval --protocol config/eval/bag_clip_in_bowl.yaml`:
 ```text
 outputs/eval/<checkpoint>/<run_id>/
   protocol.json      # frozen protocol + checkpoint metadata
-  summary.json       # pc_success, per_condition, trial counts
+  summary.json       # pc_success, mean_milestone, milestone_hist, per_condition, trial counts
   trials/0001/
-    trial.json       # success, steps, condition_id, early_stop
+    result.json      # success, milestone, steps, early_stop
+    condition.json   # condition_id
   trials/0002/
     ...
 ```
@@ -138,8 +140,12 @@ outputs/eval/<checkpoint>/<run_id>/
 `summary.json` fields used in papers/reports:
 
 - `pc_success` — overall success rate in [0, 1]
-- `per_condition` — map from condition id → `{n, n_success, pc_success}` (percent 0–100)
+- `mean_milestone` — mean of per-trial `milestone` values in [0, 1]
+- `milestone_hist` — counts per canonical milestone (`"0.0"` … `"1.0"`) across all trials
+- `per_condition` — map from condition id → `{n, n_success, pc_success, mean_milestone}` (success percent 0–100)
 - `n_trials` — total scored trials
+
+Each trial’s `result.json` includes `milestone` (float). After success (`y`), scoring defaults to `1.0`; otherwise the operator enters a dashboard digit (0, 1, 3, 5, 7, 9). See `so101.milestones` for key→value mapping.
 
 ## Depth-assisted grasp outcome
 
@@ -167,7 +173,7 @@ The learned router, the arm-only mixture, and the distillation plan are in
 
 | Method | Observations | Contact phase | Metric |
 |--------|--------------|---------------|--------|
-| ACT | RGB (+ depth optional) | learned end-to-end | `pc_success`, `by_condition` |
+| ACT | RGB (+ depth optional) | learned end-to-end | `pc_success`, `mean_milestone`, `by_condition` |
 | ACT + HG-DAgger | RGB (+ depth); correction episodes | learned end-to-end | same; report Δ vs ACT via `compare-eval` |
 | ACT + pseudo-DAgger | RGB + depth corrections | learned end-to-end | same |
 | SmolVLA | RGB + language | learned end-to-end | same |
