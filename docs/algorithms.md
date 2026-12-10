@@ -70,10 +70,31 @@ Units match `state.npy` and `action.npy`.
 | `act` | `python -m so101 train --algo act` | `python -m so101 eval --policy act` |
 | `act-jax` | `python -m so101 train --algo act-jax` | `python -m so101 eval --policy act` (checkpoint `config.json` selects Flax) |
 | `smolvla` | `bash scripts/13_convert_lerobot.sh` then `bash scripts/14_train_smolvla.sh` | `python -m so101 eval --policy smolvla` |
+| `openvla` | `bash scripts/13_convert_lerobot.sh` then `bash scripts/14_train_openvla.sh` (**CUDA only**) | `python -m so101 eval --policy openvla` |
+| `gemini` | use SmolVLA | `export GEMINI_API_KEY=...` then `python -m so101 eval --policy gemini --policy-base smolvla` (or `bash scripts/17_eval_gemini.sh`) |
+| `gemini-skills` | n/a | `export GEMINI_API_KEY=...` then `python -m so101 eval --policy gemini-skills` (or `bash scripts/17_eval_gemini_skills.sh`) |
 
 `--backend jax` on `--algo act` is the same trainer as `--algo act-jax`.
 SmolVLA training stays in `lerobot-train`; `python -m so101 train --algo smolvla`
 prints that command and stops.
+
+OpenVLA uses the same LeRobot convert as SmolVLA, then fine-tunes
+**OpenVLA-OFT** via `lerobot-train` + LoRA (`scripts/14_train_openvla.sh`).
+Train requires **NVIDIA CUDA** (the script exits on Mac/MPS/CPU). Install the
+LeRobot OpenVLA-OFT plugin in the `lerobot` conda env and convert the base
+weights once (`openvla/openvla-7b` → `outputs/checkpoints/openvla-7b`) before
+the first train. Mac can still convert demos and run eval if the plugin and
+checkpoint are present. `python -m so101 train --algo openvla` prints the
+CUDA train command and does not train locally.
+
+`gemini` is a free-tier Google AI Studio high-level planner: it periodically sets
+SmolVLA’s language `task` from camera frames (`config/gemini_hl.yaml`). Joints
+still come from the local SmolVLA checkpoint. Install `google-genai` and `pillow`
+in the LeRobot conda env. Never commit `GEMINI_API_KEY` (use env or a gitignored `.env`).
+
+`gemini-skills` does **not** route motion through SmolVLA. Gemini returns a discrete
+skill (`MOVE_LEFT`, `GRASP`, `LIFT`, `PLACE`, …); a joint-space executor applies
+deltas / depth-grasp / place pose (`config/gemini_skills.yaml`, `config/place_qpos.yaml`).
 
 Wrap a learned policy with the contact override:
 

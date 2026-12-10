@@ -38,8 +38,16 @@ _eval_is_smolvla_pretrained() {
   grep -q '"type"[[:space:]]*:[[:space:]]*"smolvla"' "$cfg" 2>/dev/null
 }
 
+_eval_is_openvla_pretrained() {
+  # True if dir has LeRobot OpenVLA-OFT config.json (type=openvla_oft)
+  local dir="$1"
+  local cfg="$dir/config.json"
+  [[ -f "$cfg" ]] || return 1
+  grep -q '"type"[[:space:]]*:[[:space:]]*"openvla_oft"' "$cfg" 2>/dev/null
+}
+
 _eval_checkpoint_kind() {
-  # Prints: best_val | last | legacy | smolvla | none  for a train run dir
+  # Prints: best_val | last | legacy | smolvla | openvla | none  for a train run dir
   local run="$1"
   if [[ -f "$run/best_val/model.pt" || -f "$run/best_val/model.msgpack" ]]; then
     echo best_val
@@ -47,18 +55,26 @@ _eval_checkpoint_kind() {
     echo last
   elif [[ -f "$run/model.pt" || -f "$run/model.msgpack" ]]; then
     echo legacy
+  elif _eval_is_openvla_pretrained "$run/checkpoints/last/pretrained_model"; then
+    echo openvla
   elif _eval_is_smolvla_pretrained "$run/checkpoints/last/pretrained_model"; then
     echo smolvla
   elif compgen -G "$run/checkpoints/*/pretrained_model/config.json" >/dev/null 2>&1; then
-    local any=0
+    local any_openvla=0
+    local any_smol=0
     local p
     for p in "$run"/checkpoints/*/pretrained_model; do
-      if _eval_is_smolvla_pretrained "$p"; then
-        any=1
+      if _eval_is_openvla_pretrained "$p"; then
+        any_openvla=1
         break
       fi
+      if _eval_is_smolvla_pretrained "$p"; then
+        any_smol=1
+      fi
     done
-    if [[ "$any" -eq 1 ]]; then
+    if [[ "$any_openvla" -eq 1 ]]; then
+      echo openvla
+    elif [[ "$any_smol" -eq 1 ]]; then
       echo smolvla
     else
       echo none
@@ -77,12 +93,20 @@ _eval_run_matches_policy() {
     smolvla)
       [[ "$kind" == "smolvla" ]]
       ;;
+    openvla)
+      [[ "$kind" == "openvla" ]]
+      ;;
     act|act-jax|gemfuse)
       [[ "$kind" == "best_val" || "$kind" == "last" || "$kind" == "legacy" ]]
+      ;;
+    gemini)
+      [[ "$kind" == "smolvla" ]]
       ;;
     hybrid)
       if [[ "$base" == "smolvla" ]]; then
         [[ "$kind" == "smolvla" ]]
+      elif [[ "$base" == "openvla" ]]; then
+        [[ "$kind" == "openvla" ]]
       else
         [[ "$kind" == "best_val" || "$kind" == "last" || "$kind" == "legacy" ]]
       fi
@@ -147,7 +171,13 @@ prompt_eval_options() {
       return 1
     fi
     if [[ -z "${POLICY_PATH:-${CHECKPOINT:-}}" ]]; then
-      if [[ "$POLICY" == "smolvla" || ( "$POLICY" == "hybrid" && "${POLICY_BASE:-smolvla}" == "smolvla" ) ]]; then
+      if [[ "$POLICY" == "openvla" || ( "$POLICY" == "hybrid" && "${POLICY_BASE:-}" == "openvla" ) ]]; then
+        if [[ -d "$root/outputs/train/openvla_${DATASET_NAME}_v2" ]]; then
+          POLICY_PATH="$root/outputs/train/openvla_${DATASET_NAME}_v2"
+        else
+          POLICY_PATH="$root/outputs/train/openvla_${DATASET_NAME}"
+        fi
+      elif [[ "$POLICY" == "smolvla" || "$POLICY" == "gemini" || ( "$POLICY" == "hybrid" && "${POLICY_BASE:-smolvla}" == "smolvla" ) ]]; then
         if [[ -d "$root/outputs/train/smolvla_${DATASET_NAME}_v2" ]]; then
           POLICY_PATH="$root/outputs/train/smolvla_${DATASET_NAME}_v2"
         else
@@ -227,14 +257,17 @@ prompt_eval_options() {
   fi
   DATASET_NAME="$(_eval_prompt_choice "Dataset" "$ds_default" "${datasets[@]}")"
 
-  local -a policies=(act act-jax smolvla hybrid gemfuse)
+  local -a policies=(act act-jax smolvla openvla hybrid gemfuse gemini)
   POLICY="${POLICY:-act}"
   POLICY="$(_eval_prompt_choice "Policy" "$POLICY" "${policies[@]}")"
 
   POLICY_BASE="${POLICY_BASE:-smolvla}"
   if [[ "$POLICY" == "hybrid" ]]; then
-    local -a bases=(smolvla act act-jax)
+    local -a bases=(smolvla openvla act act-jax)
     POLICY_BASE="$(_eval_prompt_choice "Hybrid policy-base" "$POLICY_BASE" "${bases[@]}")"
+  fi
+  if [[ "$POLICY" == "gemini" ]]; then
+    POLICY_BASE="smolvla"
   fi
 
   # Checkpoint discovery (filtered to match selected policy)
@@ -252,7 +285,9 @@ prompt_eval_options() {
   done < <(_eval_list_train_runs)
 
   if [[ ${#runs[@]} -eq 0 ]]; then
-    if [[ "$POLICY" == "smolvla" || ( "$POLICY" == "hybrid" && "${POLICY_BASE:-}" == "smolvla" ) ]]; then
+    if [[ "$POLICY" == "openvla" || ( "$POLICY" == "hybrid" && "${POLICY_BASE:-}" == "openvla" ) ]]; then
+      echo "No OpenVLA checkpoints under outputs/train/ — train first: bash scripts/14_train_openvla.sh (CUDA)" >&2
+    elif [[ "$POLICY" == "smolvla" || "$POLICY" == "gemini" || ( "$POLICY" == "hybrid" && "${POLICY_BASE:-}" == "smolvla" ) ]]; then
       echo "No SmolVLA checkpoints under outputs/train/ — train first: bash scripts/14_train_smolvla.sh" >&2
     else
       echo "No checkpoints under outputs/train/ — train first (bash scripts/10_train_act.sh)." >&2
@@ -261,7 +296,10 @@ prompt_eval_options() {
   fi
 
   local default_run=""
-  if [[ "$POLICY" == "smolvla" || ( "$POLICY" == "hybrid" && "${POLICY_BASE:-}" == "smolvla" ) ]]; then
+  if [[ "$POLICY" == "openvla" || ( "$POLICY" == "hybrid" && "${POLICY_BASE:-}" == "openvla" ) ]]; then
+    default_run="$root/outputs/train/openvla_${DATASET_NAME}_v2"
+    [[ -d "$default_run" ]] || default_run="$root/outputs/train/openvla_${DATASET_NAME}"
+  elif [[ "$POLICY" == "smolvla" || "$POLICY" == "gemini" || ( "$POLICY" == "hybrid" && "${POLICY_BASE:-}" == "smolvla" ) ]]; then
     default_run="$root/outputs/train/smolvla_${DATASET_NAME}_v2"
     [[ -d "$default_run" ]] || default_run="$root/outputs/train/smolvla_${DATASET_NAME}"
   else
@@ -302,30 +340,40 @@ prompt_eval_options() {
     elif [[ ${#weight_opts[@]} -eq 1 && "${weight_opts[0]}" == "last" ]]; then
       POLICY_PATH="$POLICY_PATH/last"
     fi
-  elif [[ "$kind" == "smolvla" ]]; then
-    local -a smol_opts=()
+  elif [[ "$kind" == "smolvla" || "$kind" == "openvla" ]]; then
+    local -a vla_opts=()
     local step_dir
+    local is_openvla=0
+    [[ "$kind" == "openvla" ]] && is_openvla=1
     if [[ -d "$POLICY_PATH/checkpoints" ]]; then
       for step_dir in "$POLICY_PATH"/checkpoints/*/; do
         [[ -d "$step_dir" ]] || continue
         local step_name
         step_name="$(basename "$step_dir")"
         [[ "$step_name" == "last" ]] && continue
-        if _eval_is_smolvla_pretrained "$step_dir/pretrained_model"; then
-          smol_opts+=("$step_name")
+        if [[ "$is_openvla" -eq 1 ]]; then
+          _eval_is_openvla_pretrained "$step_dir/pretrained_model" || continue
+        else
+          _eval_is_smolvla_pretrained "$step_dir/pretrained_model" || continue
         fi
+        vla_opts+=("$step_name")
       done
-      if _eval_is_smolvla_pretrained "$POLICY_PATH/checkpoints/last/pretrained_model"; then
-        smol_opts+=(last)
+      if [[ "$is_openvla" -eq 1 ]]; then
+        if _eval_is_openvla_pretrained "$POLICY_PATH/checkpoints/last/pretrained_model"; then
+          vla_opts+=(last)
+        fi
+      elif _eval_is_smolvla_pretrained "$POLICY_PATH/checkpoints/last/pretrained_model"; then
+        vla_opts+=(last)
       fi
     fi
-    if [[ ${#smol_opts[@]} -gt 1 ]]; then
-      local pick default_s="last"
-      [[ " ${smol_opts[*]} " == *" last "* ]] || default_s="${smol_opts[-1]}"
-      pick="$(_eval_prompt_choice "Which SmolVLA step under $(basename "$POLICY_PATH")?" "$default_s" "${smol_opts[@]}")"
+    if [[ ${#vla_opts[@]} -gt 1 ]]; then
+      local pick default_s="last" label="SmolVLA"
+      [[ "$is_openvla" -eq 1 ]] && label="OpenVLA"
+      [[ " ${vla_opts[*]} " == *" last "* ]] || default_s="${vla_opts[-1]}"
+      pick="$(_eval_prompt_choice "Which $label step under $(basename "$POLICY_PATH")?" "$default_s" "${vla_opts[@]}")"
       POLICY_PATH="$POLICY_PATH/checkpoints/$pick/pretrained_model"
-    elif [[ ${#smol_opts[@]} -eq 1 ]]; then
-      POLICY_PATH="$POLICY_PATH/checkpoints/${smol_opts[0]}/pretrained_model"
+    elif [[ ${#vla_opts[@]} -eq 1 ]]; then
+      POLICY_PATH="$POLICY_PATH/checkpoints/${vla_opts[0]}/pretrained_model"
     fi
   fi
 
