@@ -203,7 +203,7 @@ def _wait_for_milestone(
     now: Callable[[], float] | None = None,
     override_timeout_s: float = 3.0,
 ) -> float:
-    """If default is set (success path), accept Space to keep it or digit to override.
+    """If default is set (success path), accept Space/Enter to keep it or digit to override.
 
     If default is None (fail path), wait until a valid milestone digit.
     """
@@ -214,7 +214,7 @@ def _wait_for_milestone(
         if m is not None:
             return m
         if default is not None:
-            if ch == " ":
+            if ch in {" ", "\n", "\r"}:
                 return default
             if t0 is not None and now is not None and (now() - t0) >= override_timeout_s:
                 return default

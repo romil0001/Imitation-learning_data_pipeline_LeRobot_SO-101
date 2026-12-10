@@ -10,7 +10,12 @@ import numpy as np
 from so101.cli import build_parser
 from so101.config import project_root
 from so101.dataset.schema import JOINT_NAMES
-from so101.eval_protocol import load_protocol, run_protocol, score_outcome_from_key
+from so101.eval_protocol import (
+    _wait_for_milestone,
+    load_protocol,
+    run_protocol,
+    score_outcome_from_key,
+)
 from so101.hardware import qpos_from_obs
 
 PROTOCOL_PATH = project_root() / "config" / "eval" / "pen_to_keys.yaml"
@@ -367,6 +372,13 @@ def test_success_milestone_override(tmp_path: Path) -> None:
     assert result["success"] is True
     assert result["milestone"] == 0.5
     assert summary["mean_milestone"] == 0.5
+
+
+def test_success_milestone_enter_accepts_default() -> None:
+    keys = QueueKeys(["\n"])
+    assert _wait_for_milestone(keys, lambda _s: None, default=1.0) == 1.0
+    keys = QueueKeys(["\r"])
+    assert _wait_for_milestone(keys, lambda _s: None, default=1.0) == 1.0
 
 
 def test_fail_requires_milestone_digit(tmp_path: Path) -> None:
