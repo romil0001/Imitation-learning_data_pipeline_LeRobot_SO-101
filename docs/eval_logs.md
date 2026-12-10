@@ -10,8 +10,9 @@ Completed scored runs write under:
 ```text
 outputs/eval/<checkpoint_slug>/<run_id>/
   protocol.json
-  summary.json       # pc_success, per_condition, n_trials — only when the grid finishes
-  trials/0001/trial.json
+  summary.json       # pc_success, mean_milestone, milestone_hist, per_condition, n_trials — grid must finish
+  trials/0001/result.json   # success, milestone, steps, early_stop
+  trials/0001/condition.json
   ...
 ```
 
@@ -24,6 +25,8 @@ Partial sessions (quit early, timed abort) may leave `trials/` without
 ```bash
 python -m so101 compare-eval --baseline outputs/eval/.../summary.json --candidate outputs/eval/.../summary.json
 ```
+
+When both summaries include milestone aggregates, the report also prints `mean_milestone` deltas (overall and per condition). Per-trial `milestone` is only on each `trials/NNNN/result.json`.
 
 After DAgger fine-tune, `bash scripts/20_rescore_compare.sh` prints the same paths.
 
