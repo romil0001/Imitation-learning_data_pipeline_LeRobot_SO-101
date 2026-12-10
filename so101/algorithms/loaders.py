@@ -124,6 +124,13 @@ def load_smolvla(ctx: LoadContext) -> Any:
     )
 
 
+def load_openvla(ctx: LoadContext) -> Any:
+    raise NotImplementedError(
+        "OpenVLA loader not implemented yet. "
+        "Convert + train: bash scripts/13_convert_lerobot.sh && bash scripts/14_train_openvla.sh"
+    )
+
+
 def load_hybrid(ctx: LoadContext) -> Any:
     from so101.algorithms.registry import get
     from so101.grasp_config import load_grasp_config

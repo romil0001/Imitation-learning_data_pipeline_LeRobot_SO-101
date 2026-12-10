@@ -9,6 +9,7 @@ from so101.algorithms.loaders import (
     load_hybrid,
     load_phase_mix,
     load_residual_rl,
+    load_openvla,
     load_smolvla,
     train_act,
 )
@@ -200,6 +201,21 @@ def builtin_algorithms() -> list[Algorithm]:
             ),
             module="so101.models.smolvla_wrap",
             load=load_smolvla,
+            train=None,
+        ),
+        Algorithm(
+            name="openvla",
+            family="ml",
+            summary=(
+                "OpenVLA-OFT (LeRobot plugin) language-conditioned VLA. "
+                "Fine-tune is CUDA-only; wrist depth is not a model input."
+            ),
+            run=(
+                "train: bash scripts/13_convert_lerobot.sh && bash scripts/14_train_openvla.sh  # CUDA required\n"
+                'eval:  python -m so101 eval --policy openvla --task "Place bag clip in bowl"'
+            ),
+            module="so101.models.openvla_wrap",
+            load=load_openvla,
             train=None,
         ),
         Algorithm(
