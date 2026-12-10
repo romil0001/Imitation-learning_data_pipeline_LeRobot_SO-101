@@ -16,7 +16,10 @@ LIVE_KEYS_PATH = project_root() / "outputs" / "live_keys.json"
 # Keys the operator site may inject (record / dagger / eval).
 # Primary scoring / episode: Space=start, A=invalid, B=failure, C=success.
 # Legacy aliases kept: n/r/q (record), y/s/f (eval), p (dagger pause).
-DASHBOARD_KEYS = frozenset({"a", "b", "c", "n", "r", "q", "y", "p", "s", "f", "e", " "})
+DASHBOARD_KEYS = frozenset({
+    "a", "b", "c", "n", "r", "q", "y", "p", "s", "f", "e", " ",
+    "0", "1", "3", "5", "7", "9",
+})
 
 
 class KeySource(Protocol):
