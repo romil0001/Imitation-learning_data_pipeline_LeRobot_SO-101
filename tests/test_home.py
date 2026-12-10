@@ -188,7 +188,7 @@ def test_run_protocol_homes_before_each_trial(tmp_path: Path) -> None:
     np.testing.assert_allclose(proto.home_qpos, [0.0, 1.0, 2.0, 3.0, 4.0, 10.0])
     assert proto.home_steps == 3
     follower = FakeFollower(np.array([9.0, 9.0, 9.0, 9.0, 9.0, 40.0], dtype=np.float32))
-    keys = QueueKeys([None, "y"])
+    keys = QueueKeys([None, "y", " "])
     run_protocol(
         protocol=proto,
         follower=follower,
