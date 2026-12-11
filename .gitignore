@@ -2,8 +2,14 @@
 config/ports.env
 config/camera.env
 
-# Cloned LeRobot checkout
+# Secrets (Gemini / other API keys — never commit)
+.env
+.env.*
+!.env.example
+
+# Cloned LeRobot checkout / OpenVLA-OFT plugin
 third_party/lerobot/
+third_party/lerobot-policy-openvla-oft/
 
 # Session logs, dumps, datasets
 outputs/

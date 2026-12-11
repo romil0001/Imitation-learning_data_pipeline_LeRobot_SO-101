@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Fine-tune OpenVLA-OFT on the converted LeRobot dataset via lerobot-train + PEFT LoRA.
-# Requires NVIDIA CUDA. Mac MPS/CPU are unsupported for this 7B fine-tune.
+# Prefer NVIDIA CUDA. Mac MPS may start at batch_size=1 but 7B LoRA often OOMs or is extremely slow.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=scripts/_common.sh
@@ -19,13 +19,6 @@ BASE_POLICY="${BASE_POLICY:-$ROOT/outputs/checkpoints/openvla-7b}"
 DEVICE="${DEVICE:-$(detect_torch_device)}"
 PEFT_R="${PEFT_R:-32}"
 
-if [[ "$DEVICE" != "cuda" ]]; then
-  echo "OpenVLA fine-tuning requires NVIDIA CUDA (got device=$DEVICE)." >&2
-  echo "Convert on Mac if needed: bash scripts/13_convert_lerobot.sh" >&2
-  echo "Then run this script on a CUDA machine." >&2
-  exit 1
-fi
-
 if [[ ! -d "$LEROBOT_ROOT/meta" ]]; then
   echo "Missing converted dataset at $LEROBOT_ROOT" >&2
   echo "Run first: bash scripts/13_convert_lerobot.sh" >&2
@@ -40,7 +33,13 @@ if [[ ! -d "$BASE_POLICY" ]]; then
   exit 1
 fi
 
-BATCH_SIZE="${BATCH_SIZE:-8}"
+if [[ -z "$BATCH_SIZE" ]]; then
+  if [[ "$DEVICE" == "cuda" ]]; then
+    BATCH_SIZE=8
+  else
+    BATCH_SIZE=1
+  fi
+fi
 
 echo "============================================================"
 echo " OpenVLA-OFT FINE-TUNE (LoRA)"
@@ -49,6 +48,9 @@ echo " Base:     $BASE_POLICY"
 echo " Device:   $DEVICE  batch=$BATCH_SIZE  steps=$STEPS  peft.r=$PEFT_R"
 echo " Output:   $OUTPUT_DIR"
 echo "============================================================"
+if [[ "$DEVICE" != "cuda" ]]; then
+  echo "Warning: OpenVLA-7B LoRA is intended for CUDA. On $DEVICE expect OOM or very slow runs."
+fi
 confirm_continue
 
 if ! command -v lerobot-train >/dev/null 2>&1; then

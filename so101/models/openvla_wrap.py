@@ -63,12 +63,12 @@ class OpenVLAPolicyWrap:
         from so101.train import detect_device
 
         try:
-            from lerobot_policy_openvla_oft.policy import OpenVLAOFTPolicy
+            from lerobot_policy_openvla_oft import OpenVLAOFTPolicy
         except ImportError as exc:
             raise ImportError(
                 "OpenVLA-OFT LeRobot plugin is not installed in this environment. "
-                "Install lerobot-policy-openvla-oft (or the lab-pinned plugin) into the "
-                "lerobot conda env, then retry eval."
+                "From the repo: pip install -e third_party/lerobot-policy-openvla-oft "
+                "(or clone tc-huang/lerobot-policy-openvla-oft) in the lerobot conda env."
             ) from exc
 
         device = device or detect_device()
