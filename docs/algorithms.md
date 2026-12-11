@@ -80,12 +80,23 @@ prints that command and stops.
 
 OpenVLA uses the same LeRobot convert as SmolVLA, then fine-tunes
 **OpenVLA-OFT** via `lerobot-train` + LoRA (`scripts/14_train_openvla.sh`).
-Train requires **NVIDIA CUDA** (the script exits on Mac/MPS/CPU). Install the
-LeRobot OpenVLA-OFT plugin in the `lerobot` conda env and convert the base
-weights once (`openvla/openvla-7b` → `outputs/checkpoints/openvla-7b`) before
-the first train. Mac can still convert demos and run eval if the plugin and
-checkpoint are present. `python -m so101 train --algo openvla` prints the
-CUDA train command and does not train locally.
+**CUDA is strongly preferred** (7B LoRA); Mac MPS is allowed at `batch_size=1`
+but often OOMs or is extremely slow. Install the plugin in the `lerobot` env:
+
+```bash
+git clone --depth 1 https://github.com/tc-huang/lerobot-policy-openvla-oft.git third_party/lerobot-policy-openvla-oft
+conda run -n lerobot pip install -e third_party/lerobot-policy-openvla-oft
+```
+
+Convert the base once (~15 GB download + ~15 GB converted weights; need ~30 GB free):
+
+```bash
+conda run -n lerobot python -m lerobot_policy_openvla_oft.convert_checkpoint --base \
+  --repo-id openvla/openvla-7b --output-dir outputs/checkpoints/openvla-7b
+```
+
+Then `bash scripts/14_train_openvla.sh`. `python -m so101 train --algo openvla`
+prints that train command and does not launch training itself.
 
 `gemini` is a free-tier Google AI Studio high-level planner: it periodically sets
 SmolVLA’s language `task` from camera frames (`config/gemini_hl.yaml`). Joints
