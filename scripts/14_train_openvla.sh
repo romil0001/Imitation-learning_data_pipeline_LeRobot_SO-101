@@ -76,43 +76,37 @@ if [[ -d "$OUTPUT_DIR" ]]; then
   fi
 fi
 
-# Camera rename map (same defaults as SmolVLA; OpenVLA-OFT expects camera1/2/…).
+# OpenVLA-OFT takes feature names from the LeRobot dataset (wrist/overhead/…).
+# Do not apply SmolVLA's camera1/camera2 rename_map unless RENAME_MAP is set explicitly.
 CAMERAS_NORM="${CAMERAS:-}"
 CAMERAS_NORM="${CAMERAS_NORM// /}"
+TRAIN_ARGS=(
+  --policy.path="$BASE_POLICY"
+  --dataset.repo_id="$REPO_ID"
+  --dataset.root="$LEROBOT_ROOT"
+  --batch_size="$BATCH_SIZE"
+  --steps="$STEPS"
+  --output_dir="$OUTPUT_DIR"
+  --job_name="$JOB_NAME"
+  --policy.device="$DEVICE"
+  --policy.push_to_hub=false
+  --peft.method_type=LORA
+  --peft.r="$PEFT_R"
+  --wandb.enable=false
+  --num_workers=0
+  --save_freq="${SAVE_FREQ:-5000}"
+)
 if [[ -n "${RENAME_MAP:-}" ]]; then
-  EMPTY_CAMERAS="${EMPTY_CAMERAS:-1}"
-  echo "Cameras: custom RENAME_MAP (empty_cameras=$EMPTY_CAMERAS)"
+  echo "Cameras: custom RENAME_MAP"
+  TRAIN_ARGS+=(--rename_map="$RENAME_MAP")
 elif [[ "${WRIST_ONLY:-0}" == "1" ]]; then
-  RENAME_MAP="{\"observation.images.wrist\":\"observation.images.camera1\"}"
-  EMPTY_CAMERAS="${EMPTY_CAMERAS:-2}"
-  echo "Cameras: wrist-only (empty_cameras=$EMPTY_CAMERAS)"
+  echo "Cameras: wrist-only (dataset feature names; no rename)"
 elif [[ "${WRIST_BASE:-0}" == "1" || "$CAMERAS_NORM" == "wrist,base" ]]; then
-  RENAME_MAP="{\"observation.images.wrist\":\"observation.images.camera1\",\"observation.images.base\":\"observation.images.camera2\"}"
-  EMPTY_CAMERAS="${EMPTY_CAMERAS:-1}"
-  echo "Cameras: wrist+base (empty_cameras=$EMPTY_CAMERAS)"
+  echo "Cameras: wrist+base (dataset feature names; no rename)"
 else
-  RENAME_MAP="{\"observation.images.wrist\":\"observation.images.camera1\",\"observation.images.overhead\":\"observation.images.camera2\"}"
-  EMPTY_CAMERAS="${EMPTY_CAMERAS:-1}"
-  echo "Cameras: wrist+overhead (empty_cameras=$EMPTY_CAMERAS)"
+  echo "Cameras: dataset image keys as-is (typically wrist+overhead)"
 fi
-SAVE_FREQ="${SAVE_FREQ:-5000}"
-run_logged train_openvla "$LERO_TRAIN" \
-  --policy.path="$BASE_POLICY" \
-  --dataset.repo_id="$REPO_ID" \
-  --dataset.root="$LEROBOT_ROOT" \
-  --batch_size="$BATCH_SIZE" \
-  --steps="$STEPS" \
-  --output_dir="$OUTPUT_DIR" \
-  --job_name="$JOB_NAME" \
-  --policy.device="$DEVICE" \
-  --policy.push_to_hub=false \
-  --peft.method_type=LORA \
-  --peft.r="$PEFT_R" \
-  --policy.empty_cameras="$EMPTY_CAMERAS" \
-  --rename_map="$RENAME_MAP" \
-  --wandb.enable=false \
-  --num_workers=0 \
-  --save_freq="$SAVE_FREQ"
+run_logged train_openvla "$LERO_TRAIN" "${TRAIN_ARGS[@]}"
 
 echo
 echo "Checkpoints under $OUTPUT_DIR/checkpoints/*/pretrained_model"
