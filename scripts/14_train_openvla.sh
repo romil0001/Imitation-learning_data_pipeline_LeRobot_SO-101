@@ -50,6 +50,9 @@ echo " Output:   $OUTPUT_DIR"
 echo "============================================================"
 if [[ "$DEVICE" != "cuda" ]]; then
   echo "Warning: OpenVLA-7B LoRA is intended for CUDA. On $DEVICE expect OOM or very slow runs."
+  # Default MPS watermark (~20 GiB) OOMs mid-step; allow using more unified memory.
+  export PYTORCH_MPS_HIGH_WATERMARK_RATIO="${PYTORCH_MPS_HIGH_WATERMARK_RATIO:-0.0}"
+  echo "Using PYTORCH_MPS_HIGH_WATERMARK_RATIO=$PYTORCH_MPS_HIGH_WATERMARK_RATIO"
 fi
 confirm_continue
 
