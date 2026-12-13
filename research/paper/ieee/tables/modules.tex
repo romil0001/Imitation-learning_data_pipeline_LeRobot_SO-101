@@ -1,0 +1,201 @@
+\begin{longtable}{@{}p{0.38\textwidth}p{0.56\textwidth}@{}}
+\caption{Module-to-evidence map. Each research file is tied to a logged artifact or marked as infrastructure.}
+\label{tab:modules}\\
+\toprule
+File & Recorded outcome or role \\
+\midrule
+\endfirsthead
+\toprule
+File & Recorded outcome or role \\
+\midrule
+\endhead
+\texttt{so101/\_\_init\_\_.py} & Package metadata. \\
+\texttt{so101/\_\_main\_\_.py} & Module entry point. \\
+\texttt{so101/algorithms/\_\_init\_\_.py} & Package export; infrastructure. \\
+\texttt{so101/algorithms/catalog.py} & Catalog of setup and learned algorithms. \\
+\texttt{so101/algorithms/loaders.py} & Checkpoint loaders for registered policies. \\
+\texttt{so101/algorithms/plugins/\_\_init\_\_.py} & Plugin package export. \\
+\texttt{so101/algorithms/plugins/\_template.py} & Plugin template; infrastructure. \\
+\texttt{so101/algorithms/plugins/gemfuse.py} & Registry plugin for the Gemfuse recipe. One evaluation directory has no result.json. \\
+\texttt{so101/algorithms/plugins/gemini.py} & Registry plugin for the Gemini planner. \\
+\texttt{so101/algorithms/plugins/gemini\_skills.py} & Registry plugin for Gemini skills. \\
+\texttt{so101/algorithms/plugins\_loader.py} & Loads optional policy plugins. \\
+\texttt{so101/algorithms/registry.py} & Algorithm registry. \\
+\texttt{so101/capture\_home.py} & Captures the home joint vector used by protocols. \\
+\texttt{so101/cli.py} & Command-line entry for record, train, eval, and related commands. \\
+\texttt{so101/compare\_eval.py} & Difference of two protocol summaries; no archived comparison table is stored. \\
+\texttt{so101/config.py} & Loads port and camera environment files. \\
+\texttt{so101/convert\_lerobot.py} & LeRobot export used before SmolVLA and OpenVLA training. \\
+\texttt{so101/dagger.py} & Human-gated DAgger collector. Keys dagger directory: 0/6. \\
+\texttt{so101/dataset/\_\_init\_\_.py} & Package export; infrastructure. \\
+\texttt{so101/dataset/combine.py} & Merges demonstration and correction episodes. \\
+\texttt{so101/dataset/demo\_score.py} & Demo-SCORE ranking; no scored protocol result is stored for a filtered set. \\
+\texttt{so101/dataset/quality.py} & Hard quality checks used before trimmed training. \\
+\texttt{so101/dataset/reader.py} & Reads recorded episodes; no separate score. \\
+\texttt{so101/dataset/schema.py} & Defines state, action, and camera fields. \\
+\texttt{so101/dataset/stats.py} & Dataset statistics used at training time. \\
+\texttt{so101/dataset/tags.py} & Condition tags on recorded episodes. \\
+\texttt{so101/dataset/video.py} & RGB video encode and decode. \\
+\texttt{so101/dataset/writer.py} & Episode writer for the corpora in Table~\ref{tab:datasets}. \\
+\texttt{so101/depth\_grasp.py} & Depth contact law used by hybrid, phase-mix, and skill execution. \\
+\texttt{so101/eval.py} & Closed-loop rollout used by protocol evaluation. \\
+\texttt{so101/eval\_protocol.py} & Writes the 231 result.json files summarized in Section~\ref{sec:results}. \\
+\texttt{so101/gemini\_client.py} & Gemini API client. No API key is stored in the paper artifacts. \\
+\texttt{so101/gemini\_hl\_policy.py} & High-level language planner over a local SmolVLA policy. \\
+\texttt{so101/gemini\_skills\_policy.py} & Discrete skill executor. Seven protocol directories, one scored trial, unsuccessful. \\
+\texttt{so101/grasp\_config.py} & Loads grasp YAML parameters listed in Appendix~\ref{app:params}. \\
+\texttt{so101/hardware.py} & Follower, leader, and camera hardware boundary. \\
+\texttt{so101/home.py} & Joint-space return to the recorded home pose. \\
+\texttt{so101/hybrid\_policy.py} & Hybrid wrapper. Logged trials are stored under the base checkpoint name, so hybrid rows are not separable by directory alone. \\
+\texttt{so101/ik.py} & Damped least-squares position IK on four arm joints. \\
+\texttt{so101/ik\_learner.py} & MLP seed, 9 inputs to 5 joints, hidden width 64. Live cube pick does not use this seed. \\
+\texttt{so101/ik\_pick.py} & Analytic cube pick. Live outcomes are recorded in the cube-pick log, not as a powered rate. \\
+\texttt{so101/jax\_train.py} & Optional Flax ACT trainer; no separate protocol log under this name. \\
+\texttt{so101/keys.py} & Keyboard controls for recording and evaluation. \\
+\texttt{so101/kinematics.py} & URDF forward kinematics to gripper\_frame\_link, millimetres. \\
+\texttt{so101/leader\_sync.py} & Moves the leader onto the follower pose before a correction. \\
+\texttt{so101/live\_viz.py} & Joint telemetry for the dashboard. \\
+\texttt{so101/milestones.py} & Milestone scale. Present on 14 cube trials; mean 0.507. \\
+\texttt{so101/models/\_\_init\_\_.py} & Package export; infrastructure. \\
+\texttt{so101/models/act.py} & ACT implementation used by the logged ACT evaluations. \\
+\texttt{so101/models/act\_jax.py} & Flax ACT backend; infrastructure relative to scored trials. \\
+\texttt{so101/models/lerobot\_act\_wrap.py} & Checkpoint loading wrapper. \\
+\texttt{so101/models/openvla\_wrap.py} & OpenVLA evaluation wrapper. No scored OpenVLA trial is logged. \\
+\texttt{so101/models/smolvla\_wrap.py} & SmolVLA evaluation wrapper. Cube checkpoint 8000: 5/14. \\
+\texttt{so101/policy\_wrappers.py} & Shared policy interface adapters. \\
+\texttt{so101/pseudo\_dagger.py} & Depth pseudo-DAgger collector. Pseudo checkpoint directory: 0/9. \\
+\texttt{so101/recipe.py} & Evaluation control recipes act25, act200, and reactive. \\
+\texttt{so101/record.py} & Writes episode folders counted in Table~\ref{tab:datasets}. \\
+\texttt{so101/replay.py} & Open-loop replay of recorded actions. \\
+\texttt{so101/replay\_capture.py} & Captures replay observations. \\
+\texttt{so101/rl/\_\_init\_\_.py} & Package export; infrastructure. \\
+\texttt{so101/rl/dense\_reward.py} & Depth-feature reward used by residual training. \\
+\texttt{so101/rl/distill\_collect.py} & Teacher-rollout collector. No distilled ACT protocol score is stored. \\
+\texttt{so101/rl/gripper\_gate.py} & Discrete gripper event logic for the mixture. \\
+\texttt{so101/rl/phase\_mix\_policy.py} & Phase-mix controller. Logs: 175 rows, mid band entered on 12. \\
+\texttt{so101/rl/residual\_policy.py} & Residual policy wrapper around a frozen base. \\
+\texttt{so101/rl/residual\_sac.py} & Residual SAC. Simulation log: 58 rows, mean return -488.1. \\
+\texttt{so101/rl/rgb\_encoder.py} & Optional 32-D wrist RGB embedding for the residual. \\
+\texttt{so101/rl/skill\_gate.py} & Skill router. Fit accuracy 0.995 on 1590 frames; far and mid counts are zero. \\
+\texttt{so101/rl/train\_loop.py} & Online residual training loop that writes metrics.jsonl. \\
+\texttt{so101/sim/\_\_init\_\_.py} & Package export; infrastructure. \\
+\texttt{so101/sim/bag\_clip\_env.py} & MuJoCo bag-clip environment. \\
+\texttt{so101/sim/calibration.py} & Simulation calibration helpers. \\
+\texttt{so101/sim/camera\_layout.py} & Camera placement helpers for the simulated scenes. \\
+\texttt{so101/sim/copy\_dataset.py} & Copies simulation episodes into the local dataset layout. \\
+\texttt{so101/sim/cube\_bowl.py} & MuJoCo cube and bowl scene. \\
+\texttt{so101/sim/cube\_pick\_check.py} & Grasp replay before the follower moves. Individual checks report rise and bowl distance. \\
+\texttt{so101/sim/depth.py} & Simulated depth rendering. \\
+\texttt{so101/sim/follower.py} & Simulated follower joint interface. \\
+\texttt{so101/sim/ik.py} & MuJoCo Jacobian IK. Not used to move the follower during the live cube pick. \\
+\texttt{so101/sim/milestone\_reward.py} & Milestone-shaped reward for simulation. \\
+\texttt{so101/sim/pinc\_mujoco.py} & Bag-clip mesh loading in MuJoCo. \\
+\texttt{so101/sim/pinc\_visual.py} & Bag-clip visual geometry. \\
+\texttt{so101/sim/replay.py} & Simulation replay of recorded actions. \\
+\texttt{so101/sim/replay\_export.py} & Export of simulated replay. \\
+\texttt{so101/sim/scripted\_base.py} & Scripted base motions in simulation. \\
+\texttt{so101/sim/view\_match.py} & Camera fit. Saved overhead error 65.2 px; combined fit error 113.6 px. \\
+\texttt{so101/skill\_label.py} & Phase labels from depth and gripper angle. \\
+\texttt{so101/train.py} & ACT training. Trimmed run: 40000 steps, best validation L1 0.2106 at step 15000. \\
+\texttt{so101/web\_ui\_server.py} & Local web UI server. \\
+\texttt{so101/zmq\_dashboard\_relay.py} & Relays camera frames to the dashboard. \\
+\texttt{so101/zmq\_rgbd.py} & ZMQ RGB and depth client. \\
+\texttt{omen/camera\_serials.bat} & Sensing-node setup or launch file; infrastructure. \\
+\texttt{omen/publish\_d405.py} & Publishes wrist and base RGB, depth, and overhead JPEG over ZMQ. \\
+\texttt{omen/remote\_agent.py} & Remote helper on the sensing node. \\
+\texttt{omen/requirements.txt} & Sensing-node setup or launch file; infrastructure. \\
+\texttt{omen/run\_publish.bat} & Sensing-node setup or launch file; infrastructure. \\
+\texttt{omen/setup\_ethernet\_link.bat} & Sensing-node setup or launch file; infrastructure. \\
+\texttt{omen/setup\_github\_ssh.bat} & Sensing-node setup or launch file; infrastructure. \\
+\texttt{omen/setup\_github\_ssh.ps1} & Sensing-node setup or launch file; infrastructure. \\
+\texttt{omen/setup\_github\_ssh\_user.bat} & Sensing-node setup or launch file; infrastructure. \\
+\texttt{omen/setup\_omen.bat} & Sensing-node setup or launch file; infrastructure. \\
+\texttt{omen/setup\_openssh.bat} & Sensing-node setup or launch file; infrastructure. \\
+\texttt{omen/setup\_openssh.ps1} & Sensing-node setup or launch file; infrastructure. \\
+\texttt{omen/start\_remote\_agent.bat} & Sensing-node setup or launch file; infrastructure. \\
+\texttt{dashboard/\_\_init\_\_.py} & Dashboard package export. \\
+\texttt{dashboard/app.py} & Operator dashboard for cameras, status, and evaluation launch. \\
+\texttt{dashboard/browse.py} & Browses recorded datasets from the dashboard. \\
+\texttt{dashboard/eval\_launch.py} & Dashboard evaluation launcher. \\
+\texttt{dashboard/process\_stop.py} & Stops launched evaluation processes. \\
+\texttt{dashboard/script\_launch.py} & Dashboard script launcher. \\
+\texttt{dashboard/static/app.css} & Dashboard asset or launcher; infrastructure. \\
+\texttt{dashboard/static/app.js} & Dashboard asset or launcher; infrastructure. \\
+\texttt{dashboard/static/index.html} & Dashboard asset or launcher; infrastructure. \\
+\texttt{config/camera.env} & Configuration consumed by recording, training, control, or evaluation. \\
+\texttt{config/camera.env.example} & Configuration consumed by recording, training, control, or evaluation. \\
+\texttt{config/center\_depth\_grasp.yaml} & Configuration consumed by recording, training, control, or evaluation. \\
+\texttt{config/eval/bag\_clip\_in\_bowl.yaml} & Configuration consumed by recording, training, control, or evaluation. \\
+\texttt{config/eval/pen\_to\_keys.yaml} & Configuration consumed by recording, training, control, or evaluation. \\
+\texttt{config/eval/rubiks\_cube\_in\_bowl.yaml} & Configuration consumed by recording, training, control, or evaluation. \\
+\texttt{config/gemini\_hl.yaml} & Configuration consumed by recording, training, control, or evaluation. \\
+\texttt{config/gemini\_skills.yaml} & Configuration consumed by recording, training, control, or evaluation. \\
+\texttt{config/home\_qpos.yaml} & Configuration consumed by recording, training, control, or evaluation. \\
+\texttt{config/hybrid\_grasp.yaml} & Configuration consumed by recording, training, control, or evaluation. \\
+\texttt{config/phase\_mix.yaml} & Configuration consumed by recording, training, control, or evaluation. \\
+\texttt{config/place\_qpos.yaml} & Configuration consumed by recording, training, control, or evaluation. \\
+\texttt{config/ports.env} & Configuration consumed by recording, training, control, or evaluation. \\
+\texttt{config/ports.env.example} & Configuration consumed by recording, training, control, or evaluation. \\
+\texttt{config/pseudo\_dagger.yaml} & Configuration consumed by recording, training, control, or evaluation. \\
+\texttt{config/recipes/act200.yaml} & Configuration consumed by recording, training, control, or evaluation. \\
+\texttt{config/recipes/act25.yaml} & Configuration consumed by recording, training, control, or evaluation. \\
+\texttt{config/recipes/gemfuse\_1p3b\_r18.json} & Configuration consumed by recording, training, control, or evaluation. \\
+\texttt{config/recipes/gemfuse\_1p3b\_r18.yaml} & Configuration consumed by recording, training, control, or evaluation. \\
+\texttt{config/recipes/reactive\_act1.yaml} & Configuration consumed by recording, training, control, or evaluation. \\
+\texttt{config/recipes/smolvla\_smooth.yaml} & Configuration consumed by recording, training, control, or evaluation. \\
+\texttt{config/residual\_rl.yaml} & Configuration consumed by recording, training, control, or evaluation. \\
+\texttt{config/residual\_rl\_sim.yaml} & Configuration consumed by recording, training, control, or evaluation. \\
+\texttt{config/rest\_qpos.yaml} & Configuration consumed by recording, training, control, or evaluation. \\
+\texttt{config/sim\_bag\_clip\_grasp.yaml} & Configuration consumed by recording, training, control, or evaluation. \\
+\texttt{config/sim\_tabletop\_grasp.yaml} & Configuration consumed by recording, training, control, or evaluation. \\
+\texttt{tests/test\_act\_train.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_algorithms.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_capture\_home.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_cli.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_config\_hardware.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_convert\_lerobot.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_cube\_pick\_check.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_dagger.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_dagger\_data.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_dashboard\_browse.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_dashboard\_eval\_launch.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_dashboard\_script\_launch.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_dashboard\_streams.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_dataset.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_depth\_grasp.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_distill.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_eval.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_eval\_protocol.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_gemini\_hl.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_gemini\_skills.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_grasp\_config.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_home.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_hybrid\_policy.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_ik.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_ik\_learner.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_ik\_pick.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_keys.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_kinematics.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_live\_viz.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_merge\_datasets.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_milestones.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_openvla\_checkpoint\_resolve.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_openvla\_wrap.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_phase\_mix.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_process\_stop.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_pseudo\_dagger.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_publish\_d405\_resilience.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_quality.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_recipe\_wrappers.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_record\_replay.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_replay\_capture.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_residual\_rl.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_sim\_milestone\_reward.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_sim\_residual.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_skill\_gate.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_skill\_label.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_smolvla\_checkpoint\_resolve.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_smolvla\_wrap.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\texttt{tests/test\_zmq\_rgbd.py} & Unit or integration test. A passing test is not a robot success rate. \\
+\bottomrule
+\end{longtable}

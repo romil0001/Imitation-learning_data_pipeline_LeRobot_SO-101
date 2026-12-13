@@ -37,6 +37,37 @@ def test_joint_names_are_six_so101_joints() -> None:
     )
 
 
+def test_episode_writer_saves_ik_sidecar(tmp_path: Path) -> None:
+    meta = DatasetMeta(
+        name="unit_demo",
+        fps=15,
+        joint_names=list(JOINT_NAMES),
+        camera_name="front",
+        camera_width=64,
+        camera_height=48,
+        task="Pick pen",
+        episode_count=0,
+    )
+    ds = SO101Dataset.create(tmp_path, meta)
+    writer = EpisodeWriter(ds, index=0)
+    for t in range(3):
+        state = np.linspace(t, t + 5, 6, dtype=np.float32)
+        writer.add_frame(
+            state=state,
+            action=state + 1.0,
+            timestamp=t / 15.0,
+            image_rgb=_rgb_frame(48, 64, t * 10),
+        )
+        writer.add_ik(np.array([1.0, 2.0, 3.0], dtype=np.float32), state, 0.5)
+    path = writer.save()
+    ee = np.load(path / "ee_xyz.npy")
+    ik = np.load(path / "ik_qpos.npy")
+    err = np.load(path / "ik_err_mm.npy")
+    assert ee.shape == (3, 3)
+    assert ik.shape == (3, 6)
+    assert err.shape == (3,)
+
+
 def test_episode_writer_roundtrip(tmp_path: Path) -> None:
     meta = DatasetMeta(
         name="unit_demo",

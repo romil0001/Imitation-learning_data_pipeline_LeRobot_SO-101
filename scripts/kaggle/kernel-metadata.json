@@ -1,0 +1,15 @@
+{
+  "id": "romilmodi01/so101-openvla-train",
+  "title": "SO101 OpenVLA train",
+  "code_file": "openvla_train.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": ["romilmodi01/so101-bag-clip-bowl-lerobot"],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}

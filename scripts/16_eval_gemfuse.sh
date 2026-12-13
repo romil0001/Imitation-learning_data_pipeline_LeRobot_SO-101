@@ -11,6 +11,7 @@ source "$ROOT/scripts/_eval_prompt.sh"
 require_conda_lerobot
 load_ports
 require_follower_port_exists
+ensure_dashboard
 load_camera
 
 DATASET_NAME="${DATASET_NAME:-so101_bag_clip_bowl}"

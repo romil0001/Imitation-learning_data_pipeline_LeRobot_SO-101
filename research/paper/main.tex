@@ -526,6 +526,69 @@ The programme is organised as five phases, each gated by a deliverable rather th
 (i) The D405 returns invalid depth on the reflective cup and on thin key rings; mitigation is the abstention branch of \cref{alg:override} and the valid-fraction feature of the learned gate, and a fallback to a matte target set. (ii) Servo backlash makes $\state_t$ an inaccurate proxy for fingertip pose; this affects all arms equally and is part of what ``force-blind, low-cost'' means. (iii) Human trial throughput bounds the budget at roughly 60--80 scored trials per session; the sequential test and interleaving are designed around this.
 
 % ---------------------------------------------------------------------------
+\section{Cube pick with URDF inverse kinematics and a MuJoCo grasp check}
+\label{sec:cubepick}
+
+A separate controller, \path{so101.ik_pick}, finds a Rubik's cube on the table and places it in the bowl. It does not replay a demonstrated joint trajectory. The overhead image is used to detect the cube and the bowl. Those pixels are mapped to robot XY by an affine calibration fitted from the cube demonstrations in \path{outputs/ik_pick_calib.npz}. The arm then moves to the mapped point with the URDF inverse-kinematics solver.
+
+\subsection{Solver, depth, and fixed heights}
+
+The live pick uses \texttt{so101.ik.solve\_ik\_position}, a damped least-squares solver on the URDF tip frame \texttt{gripper\_frame\_link}. It solves shoulder pan, shoulder lift, elbow flex, and wrist flex. Wrist roll and the gripper are set by the pick, not by that solver. The learned inverse-kinematics model and the MuJoCo Jacobian solver are not used to move the follower.
+
+The live pick does not use depth. Wrist and base depth exist on the cell and are used by the hybrid depth-grasp controller, but the cube pick uses fixed tip heights: hover at 135\,mm, grasp at 52\,mm, lift at 145\,mm, carry at 150\,mm, and release at 96\,mm. Demonstration grasp heights span about 40\,mm to 99\,mm. Gripper open is command 8 and gripper close is command 78.
+
+\begin{figure}[t]
+\centering
+\begin{subfigure}[b]{0.52\textwidth}
+\includegraphics[width=\textwidth]{cube_grasp_xy}
+\caption{Demonstration and live grasp positions.}
+\end{subfigure}\hfill
+\begin{subfigure}[b]{0.44\textwidth}
+\includegraphics[width=\textwidth]{cube_pick_z}
+\caption{Fixed live heights and demonstration grasp height.}
+\end{subfigure}
+\caption{Cube-pick workspace in XY and the tip heights used during the live pick. Demonstration grasps are the 40 calibrated starts. Live grasps include later table positions, including starts outside the demonstrated Y range.}
+\label{fig:cube-xyz}
+\end{figure}
+
+\subsection{Grasp from an undemonstrated location}
+
+Because the target comes from the current detection, a cube can be approached from a location that was not itself a demonstration start. The affine map interpolates inside the calibrated region and extrapolates outside it. The 40 demonstration cube pixels span about $u\in[184,445]$ and $v\in[49,244]$. A successful placement started with the cube at pixel $(334.6, 365.6)$, below that demonstrated vertical range, at grasp XY $(276.8, -120.3)$. The later MuJoCo-checked pick started at pixel $(331.1, 135.6)$, inside the demonstrated range, at grasp XY $(268.1, 126.2)$.
+
+The grasp still requires the overhead detector to see the cube, the mapped point to be reachable, and the wrist camera to see the cube well enough for centering when that correction is used. A location far outside the calibrated region, close to the base, or outside the reachable workspace can still miss. \Cref{fig:cube-xyz} shows the demonstration cloud together with live grasps, including those at negative Y.
+
+\subsection{MuJoCo check before the follower moves}
+\label{sec:mujoco-check}
+
+Before the arm moves, the planned grasp is replayed in MuJoCo. The scene uses the cached SO-101 arm, a free cube about 57\,mm on a side, and a bowl with about 60\,mm inner radius. Live gripper commands are mapped so that 8 is open and 78 is closed. LeRobot degrees use the same wrist-roll offset as the bag-clip MuJoCo scene.
+
+URDF tip positions in millimetres are mapped onto the MuJoCo fingertip frame. The cube is placed under the jaws at the mapped grasp, and the bowl is placed under the jaws at the mapped place target. A detected cube yaw is applied when one is available.
+
+The check replays hover, descend, close, and lift. A grasp holds only if the cube rises with the jaws and stays between them. Carry, lower, and open then succeed only if the cube ends inside the bowl. If the planned grasp misses, the check tries small lateral offsets and the opposite wrist yaw, and keeps the first candidate that holds and places. If MuJoCo or the arm assets cannot load, the pick continues with the detected grasp. If every candidate misses, the detected grasp is kept. The flag \texttt{--no-sim-check} skips the pass. The hold check before carry still decides whether the real cube was lifted. The MuJoCo check does not search for an undemonstrated location; it replays the grasp planned from the current detection.
+
+A dry run found the cube at pixel $(330.0, 136.0)$, grasp XY $(266.8, 125.8)$, and place XY $(269.5, -51.5)$. The check held and placed the cube on the first candidate, with a rise of 0.103\,m and a bowl distance of 0.016\,m, without moving the arm.
+
+The following live pick found the cube at pixel $(331.1, 135.6)$, grasp XY $(268.1, 126.2)$, and place XY $(271.9, -52.9)$. The check again held and placed the first candidate, with a rise of 0.104\,m, cube height 0.036\,m, and bowl distance 0.015\,m. The follower closed to 74.9. The hold check moved the overhead detection by 21.4\,px and the wrist saw the held cube. The arm placed at $(274.6, -44.1, 96.0)$. After release, the cube was inside the bowl, near the centre (\cref{fig:cube-run}). These are individual runs, not a powered success rate.
+
+\begin{figure}[t]
+\centering
+\begin{subfigure}[b]{0.32\textwidth}
+\includegraphics[width=\textwidth]{cube_live_detect}
+\caption{Overhead detection.}
+\end{subfigure}\hfill
+\begin{subfigure}[b]{0.32\textwidth}
+\includegraphics[width=\textwidth]{cube_sim_grasp}
+\caption{MuJoCo grasp check.}
+\end{subfigure}\hfill
+\begin{subfigure}[b]{0.32\textwidth}
+\includegraphics[width=\textwidth]{cube_live_after}
+\caption{Cube inside the bowl.}
+\end{subfigure}
+\caption{One live cube pick after the MuJoCo check. The detection marks the cube and the bowl. The simulated check holds the cube in the jaws. After the real release, the cube is inside the bowl.}
+\label{fig:cube-run}
+\end{figure}
+
+% ---------------------------------------------------------------------------
 \section{Discussion and expected impact}
 
 If \cref{hyp:h1} holds and \cref{hyp:h2} holds as stated, the conclusion is that for small-data imitation learning on force-blind hardware, geometric information is best applied \emph{outside} the network, in the controller, and concatenating a depth channel is not merely unhelpful but a source of variance. If \cref{hyp:h3} holds, the controller becomes a teacher that can later be removed. If \cref{hyp:h5} holds, a force-free residual is useful only in a depth-bounded mid band; always-on residuals and human ``grasp'' labels are poor substitutes. If \cref{hyp:h4} holds, only the hand-off need be learned. Interim bring-up already suggests a different lesson for \emph{scene} change: left/centre/right generalisation is dominated by demonstration diversity~\citep{lin2025scaling}, with hybrid/phase-mix as contact-phase adapters rather than as a replacement for teleop coverage. A negative result on \cref{hyp:h1} would redirect effort toward lateral servoing or closure timing.

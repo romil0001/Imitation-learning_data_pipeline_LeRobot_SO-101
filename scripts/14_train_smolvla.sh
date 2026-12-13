@@ -68,8 +68,29 @@ if [[ -d "$OUTPUT_DIR" ]]; then
     exit 1
   fi
 fi
-# SmolVLA base expects camera1/camera2/camera3; map our wrist+overhead and pad one empty cam.
-RENAME_MAP='{"observation.images.wrist":"observation.images.camera1","observation.images.overhead":"observation.images.camera2"}'
+# SmolVLA base expects camera1/camera2/camera3.
+# Default: wrist+overhead → camera1/2, pad camera3.
+# Wrist-only: WRIST_ONLY=1 maps wrist→camera1 and pads two empty cams.
+# Wrist+base: CAMERAS=wrist,base or WRIST_BASE=1 → camera1/2, pad camera3.
+CAMERAS_NORM="${CAMERAS:-}"
+CAMERAS_NORM="${CAMERAS_NORM// /}"
+if [[ -n "${RENAME_MAP:-}" ]]; then
+  EMPTY_CAMERAS="${EMPTY_CAMERAS:-1}"
+  echo "Cameras: custom RENAME_MAP (empty_cameras=$EMPTY_CAMERAS)"
+elif [[ "${WRIST_ONLY:-0}" == "1" ]]; then
+  RENAME_MAP="{\"observation.images.wrist\":\"observation.images.camera1\"}"
+  EMPTY_CAMERAS="${EMPTY_CAMERAS:-2}"
+  echo "Cameras: wrist-only (empty_cameras=$EMPTY_CAMERAS)"
+elif [[ "${WRIST_BASE:-0}" == "1" || "$CAMERAS_NORM" == "wrist,base" ]]; then
+  RENAME_MAP="{\"observation.images.wrist\":\"observation.images.camera1\",\"observation.images.base\":\"observation.images.camera2\"}"
+  EMPTY_CAMERAS="${EMPTY_CAMERAS:-1}"
+  echo "Cameras: wrist+base (empty_cameras=$EMPTY_CAMERAS)"
+else
+  RENAME_MAP="{\"observation.images.wrist\":\"observation.images.camera1\",\"observation.images.overhead\":\"observation.images.camera2\"}"
+  EMPTY_CAMERAS="${EMPTY_CAMERAS:-1}"
+  echo "Cameras: wrist+overhead (empty_cameras=$EMPTY_CAMERAS)"
+fi
+SAVE_FREQ="${SAVE_FREQ:-5000}"
 run_logged train_smolvla "$LERO_TRAIN" \
   --policy.path="$BASE_POLICY" \
   --dataset.repo_id="$REPO_ID" \
@@ -80,11 +101,11 @@ run_logged train_smolvla "$LERO_TRAIN" \
   --job_name="$JOB_NAME" \
   --policy.device="$DEVICE" \
   --policy.push_to_hub=false \
-  --policy.empty_cameras=1 \
+  --policy.empty_cameras="$EMPTY_CAMERAS" \
   --rename_map="$RENAME_MAP" \
   --wandb.enable=false \
   --num_workers=0 \
-  --save_freq=5000
+  --save_freq="$SAVE_FREQ"
 
 echo
 echo "Checkpoints under $OUTPUT_DIR/checkpoints/*/pretrained_model"

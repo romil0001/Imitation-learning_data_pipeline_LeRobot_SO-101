@@ -34,8 +34,26 @@ class EpisodeWriter:
         self._timestamps: list[float] = []
         self._frames: dict[str, list[np.ndarray]] = {name: [] for name in self._names}
         self._depth_frames: dict[str, list[np.ndarray]] = {name: [] for name in self._depth_names}
+        self._ee_xyz: list[np.ndarray] = []
+        self._ik_qpos: list[np.ndarray] = []
+        self._ik_err: list[float] = []
         self._aborted = False
         self._saved = False
+
+    def add_ik(
+        self,
+        ee_xyz: np.ndarray,
+        ik_qpos: np.ndarray,
+        ik_err_mm: float,
+    ) -> None:
+        """Store learned IK for the frame just added."""
+        if self._aborted or self._saved:
+            raise RuntimeError("Cannot add frames after save/abort")
+        if len(self._ee_xyz) >= len(self._states):
+            raise RuntimeError("add_ik called without a matching frame")
+        self._ee_xyz.append(np.asarray(ee_xyz, dtype=np.float32).reshape(3).copy())
+        self._ik_qpos.append(np.asarray(ik_qpos, dtype=np.float32).reshape(6).copy())
+        self._ik_err.append(float(ik_err_mm))
 
     def add_frame(
         self,
@@ -130,6 +148,12 @@ class EpisodeWriter:
                 np.save(path, np.stack(self._depth_frames[name], axis=0))
             primary = self.dataset.meta.depth_camera_name
             depth_path = folder / f"{primary}_depth.npy"
+        if self._ee_xyz:
+            if len(self._ee_xyz) != len(first):
+                raise RuntimeError("IK frame count mismatch")
+            np.save(folder / "ee_xyz.npy", np.stack(self._ee_xyz, axis=0))
+            np.save(folder / "ik_qpos.npy", np.stack(self._ik_qpos, axis=0))
+            np.save(folder / "ik_err_mm.npy", np.asarray(self._ik_err, dtype=np.float32))
         emeta = EpisodeMeta(
             index=self.index,
             num_frames=len(first),
@@ -147,6 +171,9 @@ class EpisodeWriter:
             frames.clear()
         for frames in self._depth_frames.values():
             frames.clear()
+        self._ee_xyz.clear()
+        self._ik_qpos.clear()
+        self._ik_err.clear()
         return folder
 
     @property
@@ -163,6 +190,9 @@ class EpisodeWriter:
             frames.clear()
         for frames in self._depth_frames.values():
             frames.clear()
+        self._ee_xyz.clear()
+        self._ik_qpos.clear()
+        self._ik_err.clear()
         folder = episode_dir(self.dataset.root, self.index)
         if folder.exists():
             shutil.rmtree(folder)

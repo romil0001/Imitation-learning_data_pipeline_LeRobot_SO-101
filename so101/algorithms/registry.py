@@ -35,6 +35,7 @@ class LoadContext:
     low_pass_alpha: float | None = None
     freespace_scale: float | None = None
     residual_checkpoint: str = ""
+    gemini_config: str = ""
 
 
 @dataclass(frozen=True)

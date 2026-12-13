@@ -9,6 +9,7 @@ export _SO101_IS_DASHBOARD=1
 
 echo "Operator site: cameras + joints + session log + bash script launcher"
 echo "Open http://127.0.0.1:8080  — keep this running while you teleop/record/eval."
+echo "ZMQ: dashboard republishes Omen frames on 127.0.0.1 so eval survives flaky Wi-Fi."
 if load_camera; then
   echo "Camera backend: $CAMERA_BACKEND"
   if [[ "$CAMERA_BACKEND" == "zmq" ]]; then

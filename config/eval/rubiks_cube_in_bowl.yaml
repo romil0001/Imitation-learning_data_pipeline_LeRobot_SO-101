@@ -1,0 +1,27 @@
+task: Place Rubik's cube in a bowl
+timeout_s: 60
+n_trials_per_condition: 5
+# Synced from config/home_qpos.yaml via: python -m so101 capture-home
+# (config/home_qpos.yaml wins for eval/record/dagger/etc.)
+home_qpos: [-2.725, -104.220, 13.978, 106.681, -4.703, 6.863]
+home_steps: 80
+home_dt: 0.04
+success_criterion: >
+  Rubik's cube is inside the bowl, gripper is clear of the cube, and nothing was
+  knocked over.
+conditions:
+  - id: cube=left
+    pen: left
+    lighting: overhead
+    distractors: none
+    split: id
+  - id: cube=center
+    pen: center
+    lighting: overhead
+    distractors: none
+    split: id
+  - id: cube=right
+    pen: right
+    lighting: overhead
+    distractors: none
+    split: id

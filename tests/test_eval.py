@@ -44,6 +44,57 @@ class StubPolicy:
         return out
 
 
+def test_eval_loop_waits_for_late_depth() -> None:
+    class LateDepth:
+        def __init__(self) -> None:
+            self.ready = False
+
+        def latest_depth(self, name: str):
+            del name
+            if not self.ready:
+                return None
+            return np.ones((24, 32), dtype=np.uint16)
+
+        def wait_for_depth(self, name: str, timeout_s: float = 2.0):
+            del name, timeout_s
+            self.ready = True
+            return self.latest_depth("wrist")
+
+    class Writer:
+        class dataset:
+            class meta:
+                @staticmethod
+                def names() -> tuple[str, ...]:
+                    return ("front",)
+
+                @staticmethod
+                def depth_names() -> tuple[str, ...]:
+                    return ("wrist",)
+
+        def __init__(self) -> None:
+            self.frames = 0
+
+        def add_frame(self, **_kwargs) -> None:
+            self.frames += 1
+
+    writer = Writer()
+    follower = FakeFollower()
+    policy = StubPolicy()
+    n = run_eval_loop(
+        follower=follower,
+        policy=policy,
+        camera_name="front",
+        fps=15,
+        duration_s=999,
+        max_steps=2,
+        sleep=lambda _s: None,
+        depth_source=LateDepth(),
+        writer=writer,
+    )
+    assert n == 2
+    assert writer.frames == 2
+
+
 def test_eval_loop_sends_policy_actions() -> None:
     follower = FakeFollower()
     policy = StubPolicy()

@@ -77,6 +77,12 @@ def parse_args() -> argparse.Namespace:
         default=RETRY_S,
         help="Seconds between reconnect attempts for offline cameras",
     )
+    p.add_argument(
+        "--stale-grace-s",
+        type=float,
+        default=2.5,
+        help="When a camera drops, keep publishing its last frame for this many seconds",
+    )
     return p.parse_args()
 
 
@@ -188,6 +194,7 @@ class CamSlot:
     next_retry_t: float = 0.0
     last_error: str = ""
     configured: bool = True
+    last_ok_t: float = 0.0
 
 
 def start_d405(
@@ -328,6 +335,7 @@ def grab_slot(slot: CamSlot, *, retry_s: float) -> tuple[np.ndarray | None, np.n
             bgr, depth = grab_d405(slot.stream)
             slot.last_bgr = bgr
             slot.last_depth = depth
+            slot.last_ok_t = time.time()
             return bgr, depth
         assert slot.cap is not None
         ok, web_bgr = slot.cap.read()
@@ -337,6 +345,7 @@ def grab_slot(slot: CamSlot, *, retry_s: float) -> tuple[np.ndarray | None, np.n
             web_bgr = cv2.resize(web_bgr, (slot.width, slot.height))
         slot.last_bgr = web_bgr
         slot.last_depth = None
+        slot.last_ok_t = time.time()
         return web_bgr, None
     except Exception as e:
         mark_offline(slot, str(e), retry_s=retry_s)
@@ -482,16 +491,25 @@ def main() -> int:
     frame_i = 0
     t0 = time.time()
     n = 0
+    stale_grace_s = max(0.0, float(args.stale_grace_s))
     try:
         while True:
             images: dict[str, str] = {}
             depths: dict[str, str] = {}
             offline_now: list[str] = []
+            stale_now: list[str] = []
             for slot in slots:
                 bgr, depth_u16 = grab_slot(slot, retry_s=retry_s)
                 if bgr is None:
                     offline_now.append(slot.name)
-                    continue
+                    # Keep the link warm during short reconnect windows by replaying the
+                    # most recent frame for a bounded grace period.
+                    age = time.time() - float(slot.last_ok_t or 0.0)
+                    if slot.last_bgr is None or age > stale_grace_s:
+                        continue
+                    bgr = slot.last_bgr
+                    depth_u16 = slot.last_depth
+                    stale_now.append(slot.name)
                 images[slot.name] = jpeg_b64(bgr, args.jpeg_quality)
                 if depth_u16 is not None:
                     depths[slot.name] = depth_png_b64(depth_u16)
@@ -499,7 +517,9 @@ def main() -> int:
             payload: dict[str, object] = {
                 "images": images,
                 "ts": time.time(),
+                "seq": frame_i,
                 "offline": offline_now,
+                "stale": stale_now,
             }
             if depths:
                 payload["depths"] = depths

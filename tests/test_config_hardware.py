@@ -100,6 +100,35 @@ def test_resolve_zmq_host_picks_first_reachable(monkeypatch: pytest.MonkeyPatch)
     assert resolve_zmq_host(env) == "192.168.0.59"
 
 
+def test_resolve_depth_zmq_host_skips_rgb_only_relay(monkeypatch: pytest.MonkeyPatch) -> None:
+    from so101.config import resolve_depth_zmq_host
+
+    env = {"ZMQ_HOSTS": "127.0.0.1,192.168.0.59,192.168.2.2", "ZMQ_PORT": "5555"}
+    monkeypatch.setattr("so101.config.load_env_file", lambda _path: env)
+    monkeypatch.setattr(
+        "so101.config.tcp_reachable",
+        lambda host, port, timeout=0.35: host in {"127.0.0.1", "192.168.0.59"},
+    )
+    monkeypatch.setattr(
+        "so101.config._zmq_packet_has_depth",
+        lambda host, port, timeout_ms=1200: host == "192.168.0.59",
+    )
+    assert resolve_depth_zmq_host("127.0.0.1", 5555) == "192.168.0.59"
+    assert resolve_depth_zmq_host("192.168.0.59", 5555) == "192.168.0.59"
+
+
+def test_resolve_zmq_host_prefers_local_relay(monkeypatch: pytest.MonkeyPatch) -> None:
+    env = {"ZMQ_HOSTS": "192.168.2.2,192.168.0.59", "ZMQ_PORT": "5555"}
+
+    def _reach(host: str, port: int, timeout: float = 0.35) -> bool:
+        del port, timeout
+        return host in {"127.0.0.1", "192.168.0.59"}
+
+    monkeypatch.setattr("so101.config.tcp_reachable", _reach)
+    assert resolve_zmq_host(env) == "127.0.0.1"
+    assert resolve_zmq_host(env, allow_local_relay=False) == "192.168.0.59"
+
+
 def test_resolve_zmq_host_falls_back_to_first_when_none_up(monkeypatch: pytest.MonkeyPatch) -> None:
     env = {"ZMQ_HOSTS": "192.168.2.2,192.168.0.59", "ZMQ_PORT": "5555"}
     monkeypatch.setattr("so101.config.tcp_reachable", lambda *_a, **_k: False)
@@ -110,6 +139,7 @@ def test_zmq_link_mode_ethernet_vs_wifi() -> None:
     env = {"ZMQ_HOSTS": "192.168.2.2,192.168.0.59"}
     assert zmq_link_mode("192.168.2.2", env) == "ethernet"
     assert zmq_link_mode("192.168.0.59", env) == "wifi"
+    assert zmq_link_mode("127.0.0.1", env) == "relay"
     assert zmq_link_mode("10.0.0.5", {}) == "lan"
 
 
@@ -137,7 +167,7 @@ def test_load_camera_zmq_ok(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
     assert cam.fps == 15
 
 
-def test_load_cameras_wrist_and_overhead(tmp_path: Path) -> None:
+def test_load_cameras_wrist_and_overhead(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     path = tmp_path / "camera.env"
     path.write_text(
         "CAMERA_BACKEND=zmq\n"
@@ -148,6 +178,8 @@ def test_load_cameras_wrist_and_overhead(tmp_path: Path) -> None:
         "CAMERA_HEIGHT=480\n"
         "CAMERA_FPS=15\n"
     )
+    monkeypatch.setattr("so101.config.ensure_local_zmq_relay", lambda **_k: False)
+    monkeypatch.setattr("so101.config.tcp_reachable", lambda *_a, **_k: False)
     cams = load_cameras(path)
     assert [c.name for c in cams] == ["wrist", "overhead"]
     assert all(c.zmq_host == "192.168.1.50" for c in cams)

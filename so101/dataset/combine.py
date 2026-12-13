@@ -95,3 +95,73 @@ def combine_datasets(base: Path, corrections: Path, dest: Path) -> CombineResult
         n_corrections=n_corr,
         correction_indices=correction_indices,
     )
+
+
+@dataclass(frozen=True)
+class MergeResult:
+    root: Path
+    n_a: int
+    n_b: int
+    sources: tuple[str, str]
+
+    @property
+    def episode_count(self) -> int:
+        return self.n_a + self.n_b
+
+
+def merge_demo_datasets(a: Path, b: Path, dest: Path) -> MergeResult:
+    """Stack two demo datasets end-to-end. Preserves episode source/tags.
+
+    Unlike ``combine_datasets``, does not rewrite the second corpus as dagger.
+    ``dest`` is replaced.
+    """
+    a_ds = SO101Dataset(a)
+    b_ds = SO101Dataset(b)
+    _same_layout(a_ds.meta, b_ds.meta)
+    dest = Path(dest)
+    if dest.exists():
+        shutil.rmtree(dest)
+    out = SO101Dataset.create(
+        dest,
+        replace(a_ds.meta, name=dest.name, episode_count=0),
+    )
+    mapping: list[dict[str, int | str]] = []
+    index = 0
+
+    def _copy(src_ds: SO101Dataset, label: str, n: int) -> None:
+        nonlocal index
+        for src_i in range(n):
+            src = episode_dir(src_ds.root, src_i)
+            dst = episode_dir(out.root, index)
+            shutil.copytree(src, dst)
+            raw = json.loads((dst / "episode.json").read_text())
+            raw["index"] = index
+            (dst / "episode.json").write_text(json.dumps(raw, indent=2) + "\n")
+            mapping.append({"index": index, "from": label, "source_index": src_i})
+            index += 1
+
+    _copy(a_ds, "a", a_ds.meta.episode_count)
+    n_a = index
+    _copy(b_ds, "b", b_ds.meta.episode_count)
+    n_b = index - n_a
+    out.meta = replace(out.meta, episode_count=index)
+    out.save_meta()
+    (dest / "merge.json").write_text(
+        json.dumps(
+            {
+                "a": str(Path(a).resolve()),
+                "b": str(Path(b).resolve()),
+                "n_a": n_a,
+                "n_b": n_b,
+                "episodes": mapping,
+            },
+            indent=2,
+        )
+        + "\n"
+    )
+    return MergeResult(
+        root=dest,
+        n_a=n_a,
+        n_b=n_b,
+        sources=(str(Path(a).resolve()), str(Path(b).resolve())),
+    )

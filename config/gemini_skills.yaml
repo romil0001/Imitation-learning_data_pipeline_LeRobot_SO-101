@@ -1,0 +1,44 @@
+# Gemini outputs one discrete skill; joint executor moves the SO101 (no SmolVLA).
+model: gemini-3.5-flash-lite
+period_s: 2.0
+max_side: 384
+jpeg_quality: 70
+fallback_task: HOLD
+fallback_skill: HOLD
+max_task_chars: 40
+max_reason_chars: 280
+backoff_s: 2.0
+# Joint executor knobs (degrees / gripper %).
+pan_delta_deg: 2.0
+forward_lift_deg: 1.5
+forward_elbow_deg: 1.2
+lift_shoulder_deg: 2.0
+lift_elbow_deg: -1.5
+place_step_deg: 3.0
+gripper_open: 55.0
+gripper_closed: 15.0
+max_dx: 1.0
+max_dy: 1.0
+max_dz: 1.0
+use_depth: false
+use_ik: true
+ik_step_mm: 16.0
+ik_iters: 8
+ik_damping: 1.5
+ik_max_joint_step_deg: 2.0
+prompt: >
+  You are a high-level skill planner for a tabletop robot arm (wrist + overhead cameras).
+  Look at the image(s). Choose ONE current skill for the next control phase.
+  Reply with JSON only, no markdown:
+  {"skill":"<SKILL>","dx":0,"dy":0,"dz":0,
+   "reason":"<1-2 sentences: where clip/bowl/gripper are and why this skill>"}
+  Allowed skill values (exact spelling):
+  MOVE_LEFT, MOVE_RIGHT, MOVE_FORWARD, MOVE_BACK, GRASP, LIFT, PLACE, HOLD.
+  Meaning:
+  - MOVE_*: translate gripper toward the bag clip (use before GRASP)
+  - GRASP: close on the clip when it is near the gripper / centered in wrist view
+  - LIFT: raise after a successful grasp
+  - PLACE: carry toward the bowl and release
+  - HOLD: wait / do nothing
+  Optional dx/dy/dz in roughly [-1,1] scale how assertive the move is (0 = default).
+  Prefer left/right/forward/back from the camera view. One skill only.

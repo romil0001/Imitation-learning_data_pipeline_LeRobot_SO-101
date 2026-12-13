@@ -41,20 +41,26 @@ def convert_so101_to_lerobot(
     max_episodes: int | None = None,
     image_writer_threads: int = 1,
     resume: bool = True,
+    cameras: str | list[str] | tuple[str, ...] | None = None,
 ) -> dict[str, Any]:
     """Write a LeRobot dataset under ``dest`` from a local SO101Dataset.
 
     If ``dest`` already has episodes and ``resume`` is True, append remaining
     source episodes (useful after an encoder crash mid-convert).
+
+    ``cameras`` selects a subset of RGB streams (e.g. ``\"wrist,base\"``).
+    Empty/None keeps all cameras from the source meta.
     """
     import gc
 
     from lerobot.datasets.lerobot_dataset import LeRobotDataset
 
+    from so101.train import resolve_camera_subset
+
     source = Path(source)
     dest = Path(dest)
     src = SO101Dataset(source)
-    names = src.meta.names()
+    names = tuple(resolve_camera_subset(src.meta.names(), cameras))
     n_eps = src.meta.episode_count
     if max_episodes is not None:
         n_eps = min(n_eps, int(max_episodes))

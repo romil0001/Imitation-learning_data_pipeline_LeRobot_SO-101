@@ -1,0 +1,108 @@
+<!--
+  SO-101 bag-clip → bowl scene matched to real demos (so101_bag_clip_bowl_trimmed).
+
+  Layout: clip left (+Y), bowl right (−Y), arm at origin; cameras named like camera.env.
+  Arm mesh from Hub Menagerie via build_model. Reset uses config/home_qpos.yaml.
+-->
+<mujoco model="so101_bag_clip_bowl">
+  <statistic center="0.22 0 0.08" extent="0.55"/>
+
+  <visual>
+    <headlight diffuse="0.45 0.45 0.45" ambient="0.25 0.25 0.25" specular="0 0 0"/>
+    <global azimuth="160" elevation="-20"/>
+  </visual>
+
+  <custom>
+    <text name="instruction" data="Place bag clip in bowl."/>
+  </custom>
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.82 0.82 0.82" rgb2="0.55 0.55 0.55" width="512" height="3072"/>
+    <texture name="wood" type="2d" file="textures/wood.png"/>
+    <material name="table" texture="wood" rgba="0.55 0.42 0.32 1" texuniform="true" specular="0.08" shininess="0.15"/>
+    <material name="table_leg" rgba="0.22 0.18 0.14 1"/>
+    <material name="floor" rgba="0.42 0.41 0.40 1"/>
+    <material name="wall" rgba="0.92 0.92 0.90 1" emission="0.15"/>
+    <!-- Demo clip is bright orange/red; bowl is light gray ceramic. -->
+    <material name="clip" rgba="0.95 0.22 0.12 1" specular="0.3" shininess="0.35"/>
+    <material name="bowl" rgba="0.82 0.80 0.76 1" specular="0.5" shininess="0.6" reflectance="0.1"/>
+    <material name="bowl_inner" rgba="0.90 0.88 0.85 1" specular="0.4" shininess="0.5"/>
+  </asset>
+
+  <default>
+    <default class="clip_geom">
+      <!-- ~5×2×1 cm bag-clip proxy -->
+      <geom type="box" size="0.025 0.010 0.005" mass="0.012" condim="4"
+            friction="1.3 0.05 0.005" solref="0.01 1" material="clip"/>
+    </default>
+    <default class="bowl_wall">
+      <geom type="box" material="bowl" condim="4" friction="1.0 0.05 0.005"/>
+    </default>
+    <default class="decor">
+      <geom type="box" contype="0" conaffinity="0"/>
+    </default>
+  </default>
+
+  <worldbody>
+    <light pos="0.2 0 1.2" dir="0 0 -1" diffuse="0.55 0.55 0.55" castshadow="true"/>
+    <light pos="0.35 -0.25 0.7" dir="-0.2 0.3 -1" diffuse="0.3 0.3 0.3" castshadow="true"/>
+
+    <!-- Desk: dark wood, surface at z=0 -->
+    <geom name="table" type="box" size="0.38 0.32 0.015" pos="0.22 0 -0.015" material="table"/>
+    <geom class="decor" size="0.02 0.02 0.36" pos="0.56 0.28 -0.39" material="table_leg"/>
+    <geom class="decor" size="0.02 0.02 0.36" pos="0.56 -0.28 -0.39" material="table_leg"/>
+    <geom class="decor" size="0.02 0.02 0.36" pos="-0.12 0.28 -0.39" material="table_leg"/>
+    <geom class="decor" size="0.02 0.02 0.36" pos="-0.12 -0.28 -0.39" material="table_leg"/>
+
+    <geom name="floor" type="plane" size="1.2 1.5 0.05" pos="0 0 -0.75" material="floor"/>
+    <geom class="decor" size="0.02 1.5 1.0" pos="-1.0 0 0.25" material="wall"/>
+    <!-- Far wall opposite robot (backdrop for base / wrist cams, like real desk wall). -->
+    <geom class="decor" size="0.02 1.5 1.0" pos="0.95 0 0.25" material="wall"/>
+    <geom class="decor" size="1.2 0.02 1.0" pos="0.2 1.4 0.25" material="wall"/>
+    <geom class="decor" size="1.2 0.02 1.0" pos="0.2 -1.4 0.25" material="wall"/>
+
+    <site name="so101_mount" pos="0 0 0"/>
+
+    <!-- Clip left in overhead (+Y). -->
+    <body name="bag_clip" pos="0.23 0.09 0.006">
+      <freejoint/>
+      <geom class="clip_geom"/>
+    </body>
+
+    <!-- Round bowl on the right (−Y): floor + 16 wall segments. -->
+    <body name="bowl" pos="0.27 -0.12 0">
+      <geom type="cylinder" size="0.055 0.002" pos="0 0 0.002" material="bowl_inner"
+            condim="4" friction="1.0 0.05 0.005"/>
+      <!-- wall segments (approx circle, r≈5.5cm, h≈4cm) -->
+      <geom class="bowl_wall" size="0.008 0.012 0.020" pos="0.055 0.000 0.022"/>
+      <geom class="bowl_wall" size="0.008 0.012 0.020" pos="0.051 0.021 0.022" euler="0 0 0.393"/>
+      <geom class="bowl_wall" size="0.008 0.012 0.020" pos="0.039 0.039 0.022" euler="0 0 0.785"/>
+      <geom class="bowl_wall" size="0.008 0.012 0.020" pos="0.021 0.051 0.022" euler="0 0 1.178"/>
+      <geom class="bowl_wall" size="0.008 0.012 0.020" pos="0.000 0.055 0.022" euler="0 0 1.571"/>
+      <geom class="bowl_wall" size="0.008 0.012 0.020" pos="-0.021 0.051 0.022" euler="0 0 1.963"/>
+      <geom class="bowl_wall" size="0.008 0.012 0.020" pos="-0.039 0.039 0.022" euler="0 0 2.356"/>
+      <geom class="bowl_wall" size="0.008 0.012 0.020" pos="-0.051 0.021 0.022" euler="0 0 2.749"/>
+      <geom class="bowl_wall" size="0.008 0.012 0.020" pos="-0.055 0.000 0.022" euler="0 0 3.142"/>
+      <geom class="bowl_wall" size="0.008 0.012 0.020" pos="-0.051 -0.021 0.022" euler="0 0 3.534"/>
+      <geom class="bowl_wall" size="0.008 0.012 0.020" pos="-0.039 -0.039 0.022" euler="0 0 3.927"/>
+      <geom class="bowl_wall" size="0.008 0.012 0.020" pos="-0.021 -0.051 0.022" euler="0 0 4.320"/>
+      <geom class="bowl_wall" size="0.008 0.012 0.020" pos="0.000 -0.055 0.022" euler="0 0 4.712"/>
+      <geom class="bowl_wall" size="0.008 0.012 0.020" pos="0.021 -0.051 0.022" euler="0 0 5.105"/>
+      <geom class="bowl_wall" size="0.008 0.012 0.020" pos="0.039 -0.039 0.022" euler="0 0 5.498"/>
+      <geom class="bowl_wall" size="0.008 0.012 0.020" pos="0.051 -0.021 0.022" euler="0 0 5.890"/>
+    </body>
+
+    <!--
+      Demo-matched fixed cams (so101_bag_clip_bowl_trimmed framing).
+      Overhead: above workspace, look down; image-x=−Y, image-y=+X (robot at bottom).
+      Base/front: on pedestal looking +X into workspace (clip left, bowl right, wall ahead).
+      Runtime overrides: so101.sim.camera_layout.apply_demo_cameras.
+    -->
+    <camera name="overhead" pos="0.24 0.0 0.52" xyaxes="0 -1 0 1 0 0" fovy="52"/>
+    <camera name="top" pos="0.24 0.0 0.52" xyaxes="0 -1 0 1 0 0" fovy="52"/>
+    <camera name="base" pos="0.08 0.18 0.14"
+            xyaxes="-0.76194 -0.64765 0 0.23057 -0.27126 0.93448" fovy="58"/>
+    <camera name="front" pos="0.08 0.18 0.14"
+            xyaxes="-0.76194 -0.64765 0 0.23057 -0.27126 0.93448" fovy="58"/>
+  </worldbody>
+</mujoco>

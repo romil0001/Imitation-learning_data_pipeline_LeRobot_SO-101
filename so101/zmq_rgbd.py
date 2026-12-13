@@ -14,6 +14,11 @@ import numpy as np
 import zmq
 
 _depth_scale_cache: float | None = None
+_depth_scale_notice: str | None = None
+
+# Wrist camera is mounted ~14–15 cm from the gripper tips, so those pixels
+# (and nearby tabletop contact) land near 140–150 mm when depth is true millimeters.
+GRIPPER_TIP_DEPTH_MM = (140.0, 150.0)
 
 
 def depth_unit_scale() -> float:
@@ -37,10 +42,48 @@ def depth_unit_scale() -> float:
     return _depth_scale_cache
 
 
+def resolve_depth_scale(depth_u16: np.ndarray, configured: float | None = None) -> float:
+    """Pick the multiplier that puts wrist depth into millimeters.
+
+    A stale ``CAMERA_DEPTH_SCALE=0.1`` shrinks an already-metric stream, so a
+    14–15 cm gripper-tip reading (~140–150 mm) is stored as ~14–15 mm. Detect
+    that from the tip band and from a 10× stream whose tip band sits near
+    1400–1500.
+    """
+    cfg = float(depth_unit_scale() if configured is None else configured)
+    z = np.asarray(depth_u16)
+    valid = z[(z > 0) & (z < 20000)]
+    if valid.size < 64:
+        return cfg
+    tip_lo, tip_hi = GRIPPER_TIP_DEPTH_MM
+    # Include the finger surfaces just in front of the tips (~70–220 mm).
+    tip_mm = int(np.count_nonzero((valid >= 70) & (valid <= 220)))
+    tip_x10 = int(np.count_nonzero((valid >= tip_lo * 10) & (valid <= tip_hi * 10 + 700)))
+    if tip_mm >= 200 and tip_mm >= tip_x10:
+        return 1.0
+    if tip_x10 >= 200 and tip_x10 > tip_mm * 2:
+        return 0.1
+    med = float(np.median(valid))
+    # Configured 0.1 would turn a metric near-field median into a few centimetres.
+    if cfg < 0.99 and med >= 50.0 and (med * cfg) < 40.0:
+        return 1.0
+    return cfg
+
+
 def apply_depth_unit_scale(depth_u16: np.ndarray) -> np.ndarray:
-    """Apply CAMERA_DEPTH_SCALE so grasp code sees millimeters."""
+    """Apply CAMERA_DEPTH_SCALE so grasp code and recordings see millimeters."""
+    global _depth_scale_notice
     z = np.asarray(depth_u16, dtype=np.uint16)
-    scale = depth_unit_scale()
+    configured = depth_unit_scale()
+    scale = resolve_depth_scale(z, configured)
+    if abs(scale - configured) > 1e-9:
+        msg = (
+            f"Depth scale {configured:g} → {scale:g} so gripper-tip range "
+            f"stays near {GRIPPER_TIP_DEPTH_MM[0]:.0f}–{GRIPPER_TIP_DEPTH_MM[1]:.0f} mm"
+        )
+        if _depth_scale_notice != msg:
+            print(msg, flush=True)
+            _depth_scale_notice = msg
     if abs(scale - 1.0) < 1e-12:
         return z
     return np.clip(z.astype(np.float32) * scale, 0, 65535).astype(np.uint16)

@@ -118,6 +118,8 @@ bash scripts/20_rescore_compare.sh    # re-eval + compare-eval hints
 POLICY_PATH=outputs/train/act_so101_bag_clip_bowl_dagger bash scripts/11_eval_act.sh
 # optional depth assist at contact:
 bash scripts/15_eval_hybrid.sh        # config/hybrid_grasp.yaml
+# optional residual SAC in MuJoCo (no arm; needs mujoco; Linux: MUJOCO_GL=egl):
+# bash scripts/30_residual_rl_sim.sh
 ```
 
 Hardware setup, safety, and full command list: [`docs/reproduction.md`](docs/reproduction.md).
