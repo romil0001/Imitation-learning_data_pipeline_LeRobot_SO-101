@@ -1,0 +1,4 @@
+# Absolute place / bowl-approach pose (degrees) for gemini-skills PLACE.
+# Seeded from home; retune after a successful place demo:
+#   python -m so101 capture-home   # then copy home into this file, or edit by hand
+qpos: [-2.725, -90.000, 25.000, 100.000, -4.703, 15.000]

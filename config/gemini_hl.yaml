@@ -1,0 +1,26 @@
+# Free-tier Gemini high-level language planner (sets SmolVLA task text).
+model: gemini-3.5-flash-lite
+# Refresh often so [gemini] reason keeps streaming during the trial.
+period_s: 2.0
+max_side: 384
+jpeg_quality: 70
+fallback_task: Move toward bag clip, grasp, lift, place in bowl
+max_task_chars: 140
+max_reason_chars: 320
+# Initial backoff after HTTP 429 / transient errors (seconds); doubles up to 60s.
+backoff_s: 2.0
+prompt: >
+  You are a high-level planner for a tabletop robot arm with wrist/overhead cameras.
+  Look at the image(s). Infer where the bag clip and bowl are relative to the gripper
+  (left/right/forward/back/up/down from the camera view). Reply with JSON only, no markdown:
+  {"reason":"<2-3 sentences: where clip/bowl/gripper are; which way to move for grasp;
+  that we grasp then lift; which way to turn/move to place into the bowl>",
+   "task":"<one imperative under 140 chars that includes direction + phase>"}
+  Task MUST name the current phase and a direction, using this style:
+  - approach: "Move left toward bag clip to grasp"
+  - grasp: "Close gripper on bag clip"
+  - lift: "Lift bag clip up"
+  - carry/turn: "Turn right toward bowl with bag clip"
+  - place: "Lower bag clip into bowl and open gripper"
+  Prefer left/right/forward/back/up/down (not compass). Ground every direction in what you see.
+  Pick ONE current phase only in "task"; put the full sequence plan in "reason".

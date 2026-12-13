@@ -1,0 +1,759 @@
+{
+  "datasets": [
+    {
+      "name": "so101_bag_clip_bowl",
+      "meta_count": 48,
+      "episodes_on_disk": 48,
+      "frames": 25124,
+      "fps": 15,
+      "task": "Place bag clip into bowl",
+      "cameras": [
+        "wrist",
+        "overhead",
+        "base"
+      ],
+      "use_depth": true,
+      "median_duration_s": 32.93333333333333,
+      "mean_duration_s": 34.894444444444446
+    },
+    {
+      "name": "so101_bag_clip_bowl_eval",
+      "meta_count": 10,
+      "episodes_on_disk": 10,
+      "frames": 5719,
+      "fps": 15,
+      "task": "Place bag clip into bowl",
+      "cameras": [
+        "wrist",
+        "overhead",
+        "base"
+      ],
+      "use_depth": true,
+      "median_duration_s": 38.43333333333334,
+      "mean_duration_s": 38.12666666666667
+    },
+    {
+      "name": "so101_bag_clip_bowl_trimmed",
+      "meta_count": 48,
+      "episodes_on_disk": 48,
+      "frames": 16001,
+      "fps": 15,
+      "task": "Place bag clip into bowl",
+      "cameras": [
+        "wrist",
+        "overhead",
+        "base"
+      ],
+      "use_depth": true,
+      "median_duration_s": 21.799999999999997,
+      "mean_duration_s": 22.22361111111111
+    },
+    {
+      "name": "so101_bag_clip_bowl_trimmed_eval",
+      "meta_count": 2,
+      "episodes_on_disk": 2,
+      "frames": 771,
+      "fps": 15,
+      "task": "Place bag clip into bowl",
+      "cameras": [
+        "wrist",
+        "overhead",
+        "base"
+      ],
+      "use_depth": true,
+      "median_duration_s": 25.700000000000003,
+      "mean_duration_s": 25.700000000000003
+    },
+    {
+      "name": "so101_rubiks_cube_bowl",
+      "meta_count": 100,
+      "episodes_on_disk": 100,
+      "frames": 26404,
+      "fps": 15,
+      "task": "Place Rubik's cube in a bowl",
+      "cameras": [
+        "wrist",
+        "overhead",
+        "base"
+      ],
+      "use_depth": true,
+      "median_duration_s": 17.333333333333332,
+      "mean_duration_s": 17.602666666666668
+    },
+    {
+      "name": "so101_rubiks_cube_bowl_before_reset_20261212_141203",
+      "meta_count": 3,
+      "episodes_on_disk": 3,
+      "frames": 1494,
+      "fps": 15,
+      "task": "Place Rubik's cube in a bowl",
+      "cameras": [
+        "wrist",
+        "overhead",
+        "base"
+      ],
+      "use_depth": true,
+      "median_duration_s": 34.53333333333333,
+      "mean_duration_s": 33.199999999999996
+    },
+    {
+      "name": "so101_rubiks_cube_bowl_eval",
+      "meta_count": 5,
+      "episodes_on_disk": 5,
+      "frames": 1585,
+      "fps": 15,
+      "task": "Place Rubik's cube in a bowl",
+      "cameras": [
+        "wrist",
+        "overhead",
+        "base"
+      ],
+      "use_depth": true,
+      "median_duration_s": 17.933333333333334,
+      "mean_duration_s": 21.133333333333333
+    }
+  ],
+  "trials": {
+    "n": 231,
+    "success": 21,
+    "rate": 0.09090909090909091,
+    "lo": 0.060229039659684715,
+    "hi": 0.13497268941701526,
+    "by_task": {
+      "bag-clip": {
+        "n": 170,
+        "success": 16,
+        "rate": 0.09411764705882353,
+        "lo": 0.05876435887273759,
+        "hi": 0.14740889268552387,
+        "conditions": {
+          "clip=center": {
+            "n": 17,
+            "success": 0,
+            "rate": 0.0,
+            "lo": 0.0,
+            "hi": 0.1843181350088518
+          },
+          "clip=left": {
+            "n": 153,
+            "success": 16,
+            "rate": 0.10457516339869281,
+            "lo": 0.06540047117768524,
+            "hi": 0.1631198390144634
+          }
+        }
+      },
+      "keys": {
+        "n": 47,
+        "success": 0,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.07555760416399632,
+        "conditions": {
+          "keys=center": {
+            "n": 3,
+            "success": 0,
+            "rate": 0.0,
+            "lo": 5.551115123125783e-17,
+            "hi": 0.5614970317550454
+          },
+          "keys=left": {
+            "n": 44,
+            "success": 0,
+            "rate": 0.0,
+            "lo": 0.0,
+            "hi": 0.08029560375848066
+          }
+        }
+      },
+      "cube": {
+        "n": 14,
+        "success": 5,
+        "rate": 0.35714285714285715,
+        "lo": 0.1634473175355414,
+        "hi": 0.612355768960926,
+        "conditions": {
+          "cube=center": {
+            "n": 3,
+            "success": 1,
+            "rate": 0.3333333333333333,
+            "lo": 0.06149194472039621,
+            "hi": 0.7923403991979522
+          },
+          "cube=left": {
+            "n": 11,
+            "success": 4,
+            "rate": 0.36363636363636365,
+            "lo": 0.15166471095367573,
+            "hi": 0.6461988254921511
+          }
+        }
+      }
+    },
+    "by_ckpt": [
+      {
+        "label": "act_so101_bag_clip_bowl",
+        "task": "bag-clip",
+        "n": 60,
+        "success": 7,
+        "rate": 0.11666666666666667,
+        "lo": 0.0576772064005603,
+        "hi": 0.2217878802417086,
+        "mean_milestone": null,
+        "n_milestone": 0,
+        "conditions": {
+          "clip=left": 55,
+          "clip=center": 5
+        }
+      },
+      {
+        "label": "act_so101_bag_clip_bowl_v2",
+        "task": "bag-clip",
+        "n": 41,
+        "success": 4,
+        "rate": 0.0975609756097561,
+        "lo": 0.03859708489808934,
+        "hi": 0.22547681305523387,
+        "mean_milestone": null,
+        "n_milestone": 0,
+        "conditions": {
+          "clip=left": 34,
+          "clip=center": 7
+        }
+      },
+      {
+        "label": "act_so101_d405_demo",
+        "task": "keys",
+        "n": 30,
+        "success": 0,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.11351339317396876,
+        "mean_milestone": null,
+        "n_milestone": 0,
+        "conditions": {
+          "keys=left": 27,
+          "keys=center": 3
+        }
+      },
+      {
+        "label": "smolvla_so101_rubiks_cube_bowl_3cam@008000",
+        "task": "cube",
+        "n": 14,
+        "success": 5,
+        "rate": 0.35714285714285715,
+        "lo": 0.1634473175355414,
+        "hi": 0.612355768960926,
+        "mean_milestone": 0.5071428571428572,
+        "n_milestone": 14,
+        "conditions": {
+          "cube=left": 11,
+          "cube=center": 3
+        }
+      },
+      {
+        "label": "act_so101_bag_clip_bowl_last",
+        "task": "bag-clip",
+        "n": 12,
+        "success": 0,
+        "rate": 0.0,
+        "lo": 2.7755575615628914e-17,
+        "hi": 0.24249400665524085,
+        "mean_milestone": null,
+        "n_milestone": 0,
+        "conditions": {
+          "clip=left": 7,
+          "clip=center": 5
+        }
+      },
+      {
+        "label": "act_so101_bag_clip_bowl_trimmed",
+        "task": "bag-clip",
+        "n": 12,
+        "success": 2,
+        "rate": 0.16666666666666666,
+        "lo": 0.04696514218385378,
+        "hi": 0.4480308622529734,
+        "mean_milestone": null,
+        "n_milestone": 0,
+        "conditions": {
+          "clip=left": 12
+        }
+      },
+      {
+        "label": "act_so101_bag_clip_bowl_pseudo",
+        "task": "bag-clip",
+        "n": 9,
+        "success": 0,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.2991450484195441,
+        "mean_milestone": null,
+        "n_milestone": 0,
+        "conditions": {
+          "clip=left": 9
+        }
+      },
+      {
+        "label": "act_so101_bag_clip_bowl_overhead_base",
+        "task": "bag-clip",
+        "n": 8,
+        "success": 2,
+        "rate": 0.25,
+        "lo": 0.071479212752109,
+        "hi": 0.5907245696898311,
+        "mean_milestone": null,
+        "n_milestone": 0,
+        "conditions": {
+          "clip=left": 8
+        }
+      },
+      {
+        "label": "act_so101_d405_demo_dagger",
+        "task": "keys",
+        "n": 6,
+        "success": 0,
+        "rate": 0.0,
+        "lo": 2.7755575615628914e-17,
+        "hi": 0.3903342879021653,
+        "mean_milestone": null,
+        "n_milestone": 0,
+        "conditions": {
+          "keys=left": 6
+        }
+      },
+      {
+        "label": "smolvla_so101_bag_clip_bowl_v2@020000",
+        "task": "bag-clip",
+        "n": 6,
+        "success": 0,
+        "rate": 0.0,
+        "lo": 2.7755575615628914e-17,
+        "hi": 0.3903342879021653,
+        "mean_milestone": null,
+        "n_milestone": 0,
+        "conditions": {
+          "clip=left": 6
+        }
+      },
+      {
+        "label": "smolvla_so101_d405_demo",
+        "task": "keys",
+        "n": 6,
+        "success": 0,
+        "rate": 0.0,
+        "lo": 2.7755575615628914e-17,
+        "hi": 0.3903342879021653,
+        "mean_milestone": null,
+        "n_milestone": 0,
+        "conditions": {
+          "keys=left": 6
+        }
+      },
+      {
+        "label": "act_so101_bag_clip_bowl_wrist_overhead",
+        "task": "bag-clip",
+        "n": 5,
+        "success": 1,
+        "rate": 0.2,
+        "lo": 0.03622410863243014,
+        "hi": 0.6244653702374747,
+        "mean_milestone": null,
+        "n_milestone": 0,
+        "conditions": {
+          "clip=left": 5
+        }
+      },
+      {
+        "label": "act_so101_d405_demo_last",
+        "task": "keys",
+        "n": 5,
+        "success": 0,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.43448246478317476,
+        "mean_milestone": null,
+        "n_milestone": 0,
+        "conditions": {
+          "keys=left": 5
+        }
+      },
+      {
+        "label": "act_so101_bag_clip_bowl@005000",
+        "task": "bag-clip",
+        "n": 4,
+        "success": 0,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.4898908364545973,
+        "mean_milestone": null,
+        "n_milestone": 0,
+        "conditions": {
+          "clip=left": 4
+        }
+      },
+      {
+        "label": "act_so101_bag_clip_bowl_wrist_overhead_last",
+        "task": "bag-clip",
+        "n": 3,
+        "success": 0,
+        "rate": 0.0,
+        "lo": 5.551115123125783e-17,
+        "hi": 0.5614970317550454,
+        "mean_milestone": null,
+        "n_milestone": 0,
+        "conditions": {
+          "clip=left": 3
+        }
+      },
+      {
+        "label": "smolvla_so101_bag_clip_bowl_trimmed_fast@last",
+        "task": "bag-clip",
+        "n": 3,
+        "success": 0,
+        "rate": 0.0,
+        "lo": 5.551115123125783e-17,
+        "hi": 0.5614970317550454,
+        "mean_milestone": null,
+        "n_milestone": 0,
+        "conditions": {
+          "clip=left": 3
+        }
+      },
+      {
+        "label": "act_so101_bag_clip_bowl@030000",
+        "task": "bag-clip",
+        "n": 2,
+        "success": 0,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.6576197724933469,
+        "mean_milestone": null,
+        "n_milestone": 0,
+        "conditions": {
+          "clip=left": 2
+        }
+      },
+      {
+        "label": "smolvla_so101_bag_clip_bowl@015000",
+        "task": "bag-clip",
+        "n": 2,
+        "success": 0,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.6576197724933469,
+        "mean_milestone": null,
+        "n_milestone": 0,
+        "conditions": {
+          "clip=left": 2
+        }
+      },
+      {
+        "label": "act_so101_bag_clip_bowl_v2_last",
+        "task": "bag-clip",
+        "n": 1,
+        "success": 0,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.7934506856227626,
+        "mean_milestone": null,
+        "n_milestone": 0,
+        "conditions": {
+          "clip=left": 1
+        }
+      },
+      {
+        "label": "gemini-skills_gemini-skills",
+        "task": "bag-clip",
+        "n": 1,
+        "success": 0,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.7934506856227626,
+        "mean_milestone": null,
+        "n_milestone": 0,
+        "conditions": {
+          "clip=left": 1
+        }
+      },
+      {
+        "label": "smolvla_so101_bag_clip_bowl_v2@015000",
+        "task": "bag-clip",
+        "n": 1,
+        "success": 0,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.7934506856227626,
+        "mean_milestone": null,
+        "n_milestone": 0,
+        "conditions": {
+          "clip=left": 1
+        }
+      }
+    ],
+    "mean_steps_success": 458.95238095238096,
+    "mean_steps_fail": 543.6952380952381,
+    "milestone_trials": 14,
+    "mean_milestone": 0.5071428571428572,
+    "condition_counts": {
+      "keys=left": 44,
+      "keys=center": 3,
+      "clip=left": 153,
+      "clip=center": 17,
+      "cube=left": 11,
+      "cube=center": 3
+    }
+  },
+  "training": {
+    "act_trimmed": {
+      "rows": 40000,
+      "final_train_l1": 0.04448842257261276,
+      "final_loss": 0.04449646919965744,
+      "final_val_l1": 0.21681012146425552,
+      "best_val_l1": 0.2105503208264183,
+      "best_val_step": 15000
+    },
+    "phase_mix_act": {
+      "rows": 175,
+      "mid_positive": 12,
+      "return_min": -4472.257313988705,
+      "return_max": 4968.3066591944025,
+      "return_mean": -393.5465817782983
+    },
+    "phase_mix_act_rgb": {
+      "rows": 25,
+      "mid_positive": 6,
+      "return_min": 651.2138575909065,
+      "return_max": 4025.1558321751663,
+      "return_mean": 1857.5298226170107
+    },
+    "residual_rl_sim": {
+      "rows": 58,
+      "mid_positive": 58,
+      "return_min": -5721.353011651323,
+      "return_max": -8.032859855078081,
+      "return_mean": -488.0616257809013
+    },
+    "skill_gate": {
+      "accuracy": 0.9949685335159302,
+      "loss": 0.026326658204197884,
+      "n": 1590.0,
+      "n_far": 0.0,
+      "n_mid": 0.0,
+      "n_near": 1239.0,
+      "n_place": 351.0
+    }
+  },
+  "calibration": {
+    "ik_pick_calib": {
+      "n_cube": 40,
+      "n_bowl": 77,
+      "cube_coef": [
+        [
+          1.0836806297293957,
+          0.0040574604519965475
+        ],
+        [
+          0.02196148316088132,
+          -1.0717657113802554
+        ],
+        [
+          -93.75871860687121,
+          270.19550375851526
+        ]
+      ],
+      "bowl_coef": [
+        [
+          0.9910332555047398,
+          -0.0995655952780945
+        ],
+        [
+          0.011431496258803235,
+          -0.9757352401549557
+        ],
+        [
+          -71.06041710540262,
+          276.8754348768094
+        ]
+      ]
+    },
+    "view_match": {
+      "wrist_pos": [
+        0.016573525745042225,
+        0.10344217324904102,
+        -0.06355856783306846
+      ],
+      "wrist_quat": [
+        0.8423826026862649,
+        -0.5388584734076192,
+        -0.0027490452633623873,
+        0.003941963782713876
+      ],
+      "wrist_fovy": [
+        88.0
+      ],
+      "wrist_params": [
+        88.0,
+        -32.0,
+        -0.04,
+        0.03,
+        0.02,
+        0.0
+      ],
+      "wrist_score": [
+        1.353697124434201
+      ],
+      "overhead_pos": [
+        0.29800000000000004,
+        -0.6150000000000002,
+        1.0020000000000002
+      ],
+      "overhead_quat": [
+        0.9597586490046458,
+        0.2801859431286732,
+        0.01819247735580254,
+        -0.005310998167163056
+      ],
+      "overhead_fovy": [
+        28.0
+      ],
+      "overhead_error": [
+        65.18705527983104
+      ],
+      "used_depth": [
+        1
+      ],
+      "used_ik": [
+        1
+      ],
+      "used_frames": [
+        1
+      ],
+      "cube_episodes": [
+        100
+      ],
+      "wrist_samples": [
+        439
+      ],
+      "overhead_marks": [
+        106
+      ],
+      "wrist_choice": [
+        2
+      ],
+      "used_robot": [
+        1
+      ]
+    },
+    "combined_fit": {
+      "wrist_params": [
+        70.0,
+        0.0,
+        -0.12000000000000001,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "wrist_score": 1.353697124434201,
+      "overhead_error_px": 113.56999653375655,
+      "overhead_fovy": 59.0,
+      "fit_samples": 61,
+      "cube_episodes": 100,
+      "cube_frames": 27989,
+      "eval_episodes": 5,
+      "bag_episodes": 48,
+      "live_frames": 5,
+      "ik_rows": 26404,
+      "depth_frames": 439,
+      "overhead_marks": 106,
+      "wrist_samples": 439,
+      "overhead_points": 154,
+      "sources": [
+        "bag_clip",
+        "cube_demo",
+        "cube_eval",
+        "live"
+      ]
+    },
+    "combined_corpus": {
+      "cube_episodes": 100,
+      "cube_frames": 27989,
+      "eval_episodes": 5,
+      "bag_episodes": 48,
+      "live_frames": 5,
+      "ik_rows": 26404,
+      "depth_frames": 439,
+      "overhead_marks": 106,
+      "wrist_samples": 439,
+      "overhead_points": 154,
+      "sources": [
+        "bag_clip",
+        "cube_demo",
+        "cube_eval",
+        "live"
+      ]
+    },
+    "ik_learner": {
+      "kind": "so101_ik_learner",
+      "input": "target_xyz_mm + seed_qpos",
+      "output": "shoulder_pan, shoulder_lift, elbow_flex, wrist_flex, wrist_roll"
+    },
+    "ik_learner_shapes": {
+      "x_mean": [
+        9
+      ],
+      "x_std": [
+        9
+      ],
+      "y_mean": [
+        5
+      ],
+      "y_std": [
+        5
+      ],
+      "n_layers": [
+        1
+      ],
+      "w0": [
+        9,
+        64
+      ],
+      "b0": [
+        64
+      ],
+      "w1": [
+        64,
+        64
+      ],
+      "b1": [
+        64
+      ],
+      "w2": [
+        64,
+        5
+      ],
+      "b2": [
+        5
+      ]
+    }
+  },
+  "cube_grasp_cloud": {
+    "n": 100,
+    "z_min": 23.09666030355595,
+    "z_max": 57.18637422845407,
+    "z_median": 40.32225126094178
+  },
+  "gemini_skills": {
+    "runs": 7,
+    "protocols": 7,
+    "results": 1,
+    "successes": 0
+  },
+  "openvla": {
+    "log_exists": true,
+    "lines": 290,
+    "last_progress": "Training:   2%|\u258f         | 118/6500 [11:37:45<649:03:20, 366.12s/step]",
+    "smoke_disk_full": true,
+    "convert_log": true
+  }
+}

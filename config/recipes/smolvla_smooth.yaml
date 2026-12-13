@@ -1,0 +1,7 @@
+# Smoother closed-loop for SmolVLA / Gemini-HL (EMA on joint commands).
+name: smolvla_smooth
+base: smolvla
+n_action_steps: null
+async_replan: false
+low_pass_alpha: 0.18
+freespace_scale: 1.0

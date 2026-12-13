@@ -35,7 +35,7 @@ echo " Residual:   $RESIDUAL_CKPT"
 echo " Dest:       data/datasets/$DISTILL_DATASET"
 echo " Episodes:   $NUM_EPISODES × ${DURATION}s"
 echo "============================================================"
-echo "Keys: Space/e = save   n = discard   q = quit"
+echo "Keys: C=save teacher episode  B=discard  A=quit"
 echo "Omen must stream RGB-D. Leader OFF."
 confirm_continue
 

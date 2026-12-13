@@ -106,7 +106,11 @@ def distill_collect_from_env(
     if residual:
         print(f"Residual: {residual}")
     print(f"Dest: {ds.root}  episodes×{num_episodes}  duration={episode_duration_s:.0f}s")
-    print("Keys: Space/e = save episode   n = discard   q = quit", flush=True)
+    print(
+        "Keys: C=save teacher episode  B=discard  A=quit\n"
+        "Episodes start on their own; score with C/B/A (during or after the rollout).",
+        flush=True,
+    )
     if confirm:
         input("Confirm hardware, then press Enter (Ctrl-C to abort) ")
 
@@ -126,9 +130,9 @@ def distill_collect_from_env(
         if rest_pose is None:
             rest_pose = np.asarray(home, dtype=np.float32)
 
-        with OperatorKeys(allowed={" ", "e", "n", "q", "a"}) as keys:
+        with OperatorKeys(allowed={"a", "b", "c"}) as keys:
             for ep_i in range(int(num_episodes)):
-                if keys.poll() in {"q", "a"}:
+                if keys.poll() == "a":
                     print("Quit", flush=True)
                     break
                 interpolate_to_qpos(follower, home, n_steps=40, dt=0.04, sleep=time.sleep)
@@ -140,21 +144,29 @@ def distill_collect_from_env(
                     intervention=False,
                     tags=tags,
                 )
-                print(f"Episode {ep_i + 1}/{num_episodes} → {idx:06d}  (Space/e save, n discard)", flush=True)
+                print(
+                    f"Episode {ep_i + 1}/{num_episodes} → {idx:06d}  "
+                    f"(C=save  B=discard  A=quit)",
+                    flush=True,
+                )
 
-                outcome = {"save": True, "quit": False}
+                # None = not scored yet (must press C/B after timeout).
+                outcome: dict[str, bool | None] = {"save": None, "quit": False}
 
                 def should_stop() -> bool:
                     k = keys.poll()
-                    if k in {" ", "e"}:
+                    if k == "c":
                         outcome["save"] = True
+                        print("[distill] C — save", flush=True)
                         return True
-                    if k == "n":
+                    if k == "b":
                         outcome["save"] = False
+                        print("[distill] B — discard", flush=True)
                         return True
-                    if k in {"q", "a"}:
+                    if k == "a":
                         outcome["save"] = False
                         outcome["quit"] = True
+                        print("[distill] A — quit", flush=True)
                         return True
                     return False
 
@@ -169,6 +181,18 @@ def distill_collect_from_env(
                     depth_camera_name=depth_name,
                     writer=writer,
                 )
+                if outcome["quit"]:
+                    writer.abort()
+                    print("Quit", flush=True)
+                    break
+                if outcome["save"] is None:
+                    print(
+                        f"Episode ended ({steps} steps) — score: C=save  B=discard  A=quit",
+                        flush=True,
+                    )
+                    while outcome["save"] is None and not outcome["quit"]:
+                        should_stop()
+                        time.sleep(0.05)
                 if outcome["quit"]:
                     writer.abort()
                     print("Quit", flush=True)

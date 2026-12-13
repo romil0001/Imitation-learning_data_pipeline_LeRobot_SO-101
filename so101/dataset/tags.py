@@ -14,8 +14,16 @@ def _policy_framework_tags(policy: str, policy_base: str = "") -> list[str]:
     return tags
 
 
-def collection_tags(condition: str = "") -> list[str]:
-    tags = ["success_collection", "method_teleop", "framework_so101"]
+def collection_tags(condition: str = "", *, sim: bool = False) -> list[str]:
+    if sim:
+        tags = [
+            "success_collection",
+            "method_sim_teleop",
+            "framework_so101",
+            "gripper_pinc_mujoco",
+        ]
+    else:
+        tags = ["success_collection", "method_teleop", "framework_so101"]
     cond = (condition or "").strip()
     if cond:
         # Match eval episode tag style: condition=clip=left
@@ -66,6 +74,16 @@ def replay_capture_tags() -> list[str]:
     return ["method_replay_capture", "framework_so101"]
 
 
+def sim_replay_tags(base: str = "scripted") -> list[str]:
+    kind = (base or "scripted").strip().lower() or "scripted"
+    return [
+        "method_sim_replay",
+        "framework_so101",
+        f"sim_base_{kind}",
+        "open_loop_real",
+    ]
+
+
 def derived_tags(source: str, intervention: bool) -> list[str]:
     """Fallback badges for episodes recorded before tags existed."""
     tags: list[str] = ["framework_so101"]
@@ -78,6 +96,8 @@ def derived_tags(source: str, intervention: bool) -> list[str]:
         tags.extend(["method_pseudo_dagger", "intervention", "expert_depth_servo"])
     elif src == "replay_capture":
         tags.append("method_replay_capture")
+    elif src == "sim_replay":
+        tags.extend(["method_sim_replay", "open_loop_real"])
     elif src == "distill":
         tags.extend(["method_distill", "teacher_phase-mix"])
     else:

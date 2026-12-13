@@ -11,6 +11,7 @@ source "$ROOT/scripts/_eval_prompt.sh"
 require_conda_lerobot
 load_ports
 require_follower_port_exists
+ensure_dashboard
 load_camera
 
 # Legacy env defaults before menu (menu overwrites when interactive)

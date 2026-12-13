@@ -26,13 +26,20 @@ def _call_select(
 
 
 class LowPassPolicy:
-    """EMA on commanded joints: a_t = α·raw + (1-α)·a_{t-1}."""
+    """EMA on commanded joints: a_t = α·raw + (1-α)·a_{t-1}.
 
-    def __init__(self, base: Any, alpha: float = 0.3) -> None:
+    Optional ``max_delta`` (deg/step) clips per-joint jumps after the EMA so
+    VLA chunk edges cannot whip the arm.
+    """
+
+    def __init__(self, base: Any, alpha: float = 0.3, *, max_delta: float | None = None) -> None:
         if not 0.0 < float(alpha) <= 1.0:
             raise ValueError(f"low_pass_alpha must be in (0, 1], got {alpha}")
         self.base = base
         self.alpha = float(alpha)
+        self.max_delta = None if max_delta is None else float(max_delta)
+        if self.max_delta is not None and self.max_delta <= 0:
+            raise ValueError(f"max_delta must be > 0, got {max_delta}")
         self.cfg = getattr(base, "cfg", type("Cfg", (), {"use_depth": False, "depth_camera_name": "wrist"})())
         self._prev: np.ndarray | None = None
 
@@ -52,6 +59,9 @@ class LowPassPolicy:
             self._prev = raw.copy()
             return raw
         out = self.alpha * raw + (1.0 - self.alpha) * self._prev
+        if self.max_delta is not None:
+            delta = np.clip(out - self._prev, -self.max_delta, self.max_delta)
+            out = self._prev + delta
         self._prev = out.astype(np.float32, copy=True)
         return self._prev.copy()
 
@@ -305,5 +315,7 @@ def apply_inference_recipe(policy: Any, recipe: RecipeConfig) -> Any:
             enter_mm=recipe.freespace_enter_mm,
         )
     if float(recipe.low_pass_alpha) > 0.0:
-        out = LowPassPolicy(out, alpha=recipe.low_pass_alpha)
+        # Cap large VLA jumps (~deg/control-step) after EMA for less whip.
+        max_delta = 2.5 if str(getattr(recipe, "name", "")).startswith(("smolvla", "gemini")) else None
+        out = LowPassPolicy(out, alpha=recipe.low_pass_alpha, max_delta=max_delta)
     return out

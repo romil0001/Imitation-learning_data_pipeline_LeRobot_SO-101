@@ -222,7 +222,43 @@ confirm_continue() {
   read -r -p "Confirm hardware matches the banner above, then press Enter (Ctrl-C to abort) "
 }
 
-# Prefer first reachable host in ZMQ_HOSTS (Ethernet then Wi-Fi); else ZMQ_HOST.
+# Start scripts/09_dashboard.sh in the background if http://HOST:PORT is down.
+# Eval scripts should call this before load_camera so the localhost ZMQ relay can attach.
+ensure_dashboard() {
+  local root host port log pid_file
+  if [[ "${SKIP_DASHBOARD:-0}" == "1" ]]; then
+    return 0
+  fi
+  root="$(project_root)"
+  host="${DASHBOARD_HOST:-127.0.0.1}"
+  port="${DASHBOARD_PORT:-8080}"
+  if curl -sf -m 1 "http://${host}:${port}/" >/dev/null 2>&1; then
+    echo "Dashboard already up: http://${host}:${port}/"
+    return 0
+  fi
+  mkdir -p "$root/outputs"
+  log="$root/outputs/dashboard_launch.log"
+  pid_file="$root/outputs/dashboard.pid"
+  echo "Starting dashboard → http://${host}:${port}/ (log: $log)"
+  (
+    cd "$root"
+    # Avoid nested interactive prompts when spawned from eval.
+    INTERACTIVE=0 DASHBOARD_LAUNCH=1 bash scripts/09_dashboard.sh
+  ) >>"$log" 2>&1 &
+  echo $! >"$pid_file"
+  local i
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+    if curl -sf -m 1 "http://${host}:${port}/" >/dev/null 2>&1; then
+      echo "Dashboard ready: http://${host}:${port}/"
+      return 0
+    fi
+    sleep 0.25
+  done
+  echo "WARN: dashboard did not answer on http://${host}:${port}/ — check $log" >&2
+  return 0
+}
+
+# Prefer dashboard localhost relay, then ZMQ_HOSTS (Ethernet then Wi-Fi); else ZMQ_HOST.
 resolve_zmq_host() {
   local port="${ZMQ_PORT:-5555}"
   local -a candidates=()
@@ -245,10 +281,26 @@ resolve_zmq_host() {
   if [[ ${#candidates[@]} -eq 0 ]]; then
     return 1
   fi
+  # Dashboard republishes Omen frames on 127.0.0.1 — survives flaky Wi-Fi new connects.
+  if nc -z -G 1 127.0.0.1 "$port" >/dev/null 2>&1; then
+    ZMQ_HOST="127.0.0.1"
+    echo "ZMQ: using $ZMQ_HOST:$port (dashboard relay)" >&2
+    return 0
+  fi
   for h in "${candidates[@]}"; do
+    if [[ "$h" == "127.0.0.1" || "$h" == "localhost" ]]; then
+      continue
+    fi
     if nc -z -G 1 "$h" "$port" >/dev/null 2>&1; then
       ZMQ_HOST="$h"
       echo "ZMQ: using $ZMQ_HOST:$port (reachable)" >&2
+      return 0
+    fi
+  done
+  for h in "${candidates[@]}"; do
+    if [[ "$h" != "127.0.0.1" && "$h" != "localhost" ]]; then
+      ZMQ_HOST="$h"
+      echo "ZMQ: no candidate reachable; using $ZMQ_HOST:$port" >&2
       return 0
     fi
   done

@@ -210,6 +210,28 @@ def test_none_depth_passthrough() -> None:
     np.testing.assert_array_equal(out, action)
 
 
+def test_nearest_blob_ignores_wrist_fingers() -> None:
+    z = np.full((120, 160), 420, dtype=np.uint16)
+    # Finger pads at the lower left and lower right, nearer than the scene.
+    z[80:115, 10:55] = 126
+    z[80:115, 105:150] = 126
+    # Object surface in front of the fingers.
+    z[45:70, 65:95] = 210
+    raw = nearest_depth_blob(z, roi_frac=0.9, min_mm=105.0, max_mm=2000.0, band_mm=25.0)
+    assert raw is not None
+    assert abs(raw[2] - 126.0) < 8.0
+    front = nearest_depth_blob(
+        z,
+        roi_frac=0.9,
+        min_mm=105.0,
+        max_mm=2000.0,
+        band_mm=25.0,
+        ignore_gripper=True,
+    )
+    assert front is not None
+    assert abs(front[2] - 210.0) < 12.0
+
+
 def test_nearest_blob_prefers_closer_off_center() -> None:
     z = np.full((100, 100), 800, dtype=np.uint16)
     # Near object on the right half of the image.
@@ -309,16 +331,54 @@ def test_fuse_near_depth_still_lets_act_approach() -> None:
         target_mm=120.0,
         preclose_push_mm=0.0,
         fuse_vert_min_err_mm=20.0,
+        enter_mm=200.0,
         exit_mm=400.0,
         binary_gripper=False,
         close_gripper=False,
         detect_grasp=False,
+        fuse_force_open=False,
     )
     ctrl = DepthGraspController(cfg)
     state = np.array([0, -100, 50, 90, 0, 10], dtype=np.float32)
     action = np.array([0, -20, 10, 60, 0, 90], dtype=np.float32)
+    # Inside enter_mm → fuse still allows ACT vertical approach.
     out = ctrl.override(action, state, _depth(48, 64, 120))
     assert float(out[1]) > float(state[1]) + 2.0
+
+
+def test_fuse_far_is_pure_act_approach() -> None:
+    cfg = DepthGraspConfig(
+        fuse_mode=True,
+        warmup_hold_frames=0,
+        fuse_act_weight=0.5,
+        smooth_alpha=1.0,
+        max_step_deg=20.0,
+        max_gripper_step=100.0,
+        track_enabled=True,
+        gain_deg_per_norm=20.0,
+        lateral_joints=("shoulder_pan",),
+        lateral_signs={"shoulder_pan": 1.0},
+        vertical_joints=("shoulder_lift",),
+        joint_signs={"shoulder_lift": 1.0},
+        gain_deg_per_mm=0.5,
+        max_delta_deg=5.0,
+        enter_mm=200.0,
+        exit_mm=400.0,
+        target_mm=110.0,
+        binary_gripper=False,
+        close_gripper=False,
+        detect_grasp=False,
+        fuse_force_open=False,
+    )
+    ctrl = DepthGraspController(cfg)
+    state = np.array([0, -100, 50, 90, 0, 10], dtype=np.float32)
+    action = np.array([5, -80, 40, 80, 0, 50], dtype=np.float32)
+    # Far depth + off-center blob would yank pan if fused; approach must stay ACT.
+    z = _depth(48, 64, 350)
+    out = ctrl.override(action, state, z)
+    assert ctrl.phase == "act_approach"
+    assert abs(float(out[0]) - 5.0) < 1e-2
+    assert abs(float(out[1]) - (-80.0)) < 1e-2
 
 
 def test_fuse_opens_gripper_when_empty_pinch() -> None:
@@ -337,10 +397,12 @@ def test_fuse_opens_gripper_when_empty_pinch() -> None:
         open_seen_min=40.0,
         close_settle_frames=3,
         reopen_frames=5,
+        retry_on_miss=0,
         gripper_closed=0.0,
         gripper_open=100.0,
         binary_gripper=False,
         close_gripper=False,
+        enter_mm=250.0,
         exit_mm=400.0,
     )
     ctrl = DepthGraspController(cfg)
@@ -349,10 +411,11 @@ def test_fuse_opens_gripper_when_empty_pinch() -> None:
     ctrl.override(open_state, open_state, z)
     state = np.array([0, 0, 0, 0, 0, 1.2], dtype=np.float32)
     action = np.array([0, 0, 0, 0, 0, 0.0], dtype=np.float32)
-    for _ in range(3):
+    # First frame enters closed band (stability reset); then settle.
+    for _ in range(8):
         out = ctrl.override(action, state, z)
     assert abs(float(out[5]) - 100.0) < 1e-3
-    assert ctrl.grasp_held is False
+    assert ctrl.grasp_held is not True
 
 
 def test_fuse_retry_retreats_then_resumes() -> None:
@@ -371,13 +434,14 @@ def test_fuse_retry_retreats_then_resumes() -> None:
         empty_grip_max=25.0,
         open_seen_min=40.0,
         close_settle_frames=3,
-        reopen_frames=4,
+        reopen_frames=6,
         reopen_retreat_deg=3.0,
         retry_on_miss=1,
         gripper_closed=0.0,
         gripper_open=100.0,
         binary_gripper=False,
         close_gripper=False,
+        enter_mm=250.0,
         exit_mm=400.0,
         max_delta_deg=5.0,
     )
@@ -390,11 +454,15 @@ def test_fuse_retry_retreats_then_resumes() -> None:
     )
     state = np.array([0, -20, 0, 0, 0, 1.0], dtype=np.float32)
     action = np.array([0, -20, 0, 0, 0, 0.0], dtype=np.float32)
-    for _ in range(3):
+    saw_open = False
+    for _ in range(12):
         out = ctrl.override(action, state, z)
+        if float(out[5]) >= 50.0:
+            saw_open = True
+            break
+    assert saw_open
     assert ctrl._retry_left > 0 or ctrl.phase in {"retry", "fuse"}
-    assert float(out[5]) >= 50.0
-    for _ in range(10):
+    for _ in range(20):
         out = ctrl.override(action, state, z)
     assert ctrl._retry_left == 0
 
@@ -421,6 +489,7 @@ def test_fuse_place_mode_after_held() -> None:
         gripper_open=100.0,
         binary_gripper=False,
         close_gripper=False,
+        enter_mm=250.0,
         exit_mm=400.0,
         target_mm=120.0,
         fuse_vert_min_err_mm=100.0,
@@ -434,7 +503,7 @@ def test_fuse_place_mode_after_held() -> None:
     )
     state = np.array([0, -10, 0, 0, 0, 10.0], dtype=np.float32)
     action = np.array([20, 20, 0, 0, 0, 5.0], dtype=np.float32)
-    for _ in range(3):
+    for _ in range(8):
         out = ctrl.override(action, state, z)
     assert ctrl.grasp_held is True
     assert ctrl._place_mode is True
@@ -514,7 +583,7 @@ def test_fuse_force_closes_near_contact_after_open() -> None:
         track_enabled=False,
         vertical_joints=(),
         fuse_force_open=True,
-        fuse_close_err_mm=22.0,
+        fuse_close_err_mm=12.0,
         open_seen_min=40.0,
         empty_grip_max=25.0,
         gripper_open=100.0,
@@ -533,11 +602,89 @@ def test_fuse_force_closes_near_contact_after_open() -> None:
     open_state = np.array([0, -100, 0, 0, 0, 80.0], dtype=np.float32)
     ctrl.override(open_state, open_state, z_far)
     assert ctrl._saw_gripper_open is True
-    # Near contact (eff_target=98 → err≈+20); ACT still mid-open.
+    # Near contact: eff_target=98 → depth 105 ⇒ err≈+7 ≤ fuse_close_err.
     state = np.array([0, -100, 0, 0, 0, 80.0], dtype=np.float32)
     action = np.array([0, -100, 0, 0, 0, 80.0], dtype=np.float32)
-    out = ctrl.override(action, state, _depth(48, 64, 118))
+    out = ctrl.override(action, state, _depth(48, 64, 105))
     assert float(out[5]) < 30.0
+
+
+def test_fuse_does_not_force_close_at_home_depth() -> None:
+    """Wrist ~126mm at home is near target_mm but still above contact — keep jaws open."""
+    cfg = DepthGraspConfig(
+        fuse_mode=True,
+        warmup_hold_frames=0,
+        fuse_act_weight=1.0,
+        smooth_alpha=1.0,
+        max_step_deg=10.0,
+        max_gripper_step=100.0,
+        track_enabled=False,
+        vertical_joints=(),
+        fuse_force_open=True,
+        fuse_close_err_mm=12.0,
+        open_seen_min=40.0,
+        gripper_open=100.0,
+        gripper_closed=0.0,
+        binary_gripper=False,
+        close_gripper=False,
+        detect_grasp=True,
+        exit_mm=400.0,
+        target_mm=110.0,
+        preclose_push_mm=12.0,
+    )
+    ctrl = DepthGraspController(cfg)
+    open_state = np.array([0, -100, 0, 0, 0, 80.0], dtype=np.float32)
+    ctrl.override(open_state, open_state, _depth(48, 64, 200))
+    assert ctrl._saw_gripper_open is True
+    # Home-like wrist depth (err vs eff_target 98 ≈ +28) must not pinch yet.
+    state = np.array([0, -104, 14, 97, -5, 80.0], dtype=np.float32)
+    action = np.array([0, -104, 14, 97, -5, 80.0], dtype=np.float32)
+    out = ctrl.override(action, state, _depth(48, 64, 126))
+    assert float(out[5]) > 50.0
+    assert ctrl.grasp_held is not True
+
+
+def test_fuse_mid_close_does_not_false_held() -> None:
+    """Jaws still slamming shut must not trip HELD→PLACE (demo-poisoning)."""
+    cfg = DepthGraspConfig(
+        fuse_mode=True,
+        warmup_hold_frames=0,
+        fuse_act_weight=1.0,
+        smooth_alpha=1.0,
+        max_step_deg=10.0,
+        max_gripper_step=100.0,
+        track_enabled=False,
+        vertical_joints=(),
+        fuse_force_open=False,
+        detect_grasp=True,
+        stall_gap=4.0,
+        empty_grip_max=25.0,
+        open_seen_min=40.0,
+        close_settle_frames=3,
+        gripper_stable_tol=1.5,
+        gripper_closed=0.0,
+        gripper_open=100.0,
+        binary_gripper=False,
+        close_gripper=False,
+        exit_mm=400.0,
+        target_mm=110.0,
+        preclose_push_mm=12.0,
+        fuse_close_err_mm=12.0,
+    )
+    ctrl = DepthGraspController(cfg)
+    z = _depth(48, 64, 105)
+    ctrl.override(
+        np.array([0, 0, 0, 0, 0, 80], dtype=np.float32),
+        np.array([0, 0, 0, 0, 0, 80], dtype=np.float32),
+        z,
+    )
+    action = np.array([0, 0, 0, 0, 0, 0.0], dtype=np.float32)
+    # Simulate closing trajectory: measured still dropping through empty_grip_max.
+    for g in (22.0, 18.0, 14.0, 10.0):
+        state = np.array([0, 0, 0, 0, 0, g], dtype=np.float32)
+        ctrl.override(action, state, z)
+        assert ctrl.grasp_held is not True
+        assert ctrl._place_mode is False
 
 
 def test_align_only_dives_and_holds_open_while_high() -> None:

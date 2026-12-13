@@ -1,4 +1,4 @@
-"""python -m so101 {record,dagger,pseudo-dagger,residual-rl,distill,train,eval,replay,replay-capture,inspect,qa,demo-score,convert,algorithms,capture-home}"""
+"""python -m so101 {record,dagger,pseudo-dagger,residual-rl,distill,train,eval,replay,replay-capture,sim-copy,inspect,qa,demo-score,convert,algorithms,capture-home}"""
 
 from __future__ import annotations
 
@@ -12,6 +12,29 @@ def _dataset_dir(name: str) -> Path:
     from so101.config import project_root
 
     return project_root() / "data" / "datasets" / name
+
+
+def cmd_train_ik(args: argparse.Namespace) -> int:
+    from so101.config import project_root
+    from so101.ik_learner import default_checkpoint, train_ik_learner
+
+    root = None
+    if args.dataset_dir:
+        root = Path(args.dataset_dir)
+    elif str(args.dataset or "").strip():
+        root = _dataset_dir(str(args.dataset).strip())
+    model, metrics = train_ik_learner(
+        samples=int(args.samples),
+        epochs=int(args.epochs),
+        seed=int(args.seed),
+        dataset_root=root,
+    )
+    out = Path(args.output) if str(args.output or "").strip() else default_checkpoint()
+    if not out.is_absolute():
+        out = project_root() / out
+    model.save(out)
+    print(json.dumps({"checkpoint": str(out), **metrics}, indent=2))
+    return 0
 
 
 def cmd_inspect(args: argparse.Namespace) -> int:
@@ -123,6 +146,28 @@ def cmd_demo_score(args: argparse.Namespace) -> int:
 
 
 def cmd_record(args: argparse.Namespace) -> int:
+    if bool(getattr(args, "sim", False)):
+        from so101.record import record_from_sim
+
+        ds = str(args.dataset or "").strip()
+        if not ds or ds == "so101_bag_clip_bowl":
+            ds = "so101_bag_clip_sim_teleop"
+        record_from_sim(
+            dataset_name=ds,
+            num_episodes=args.num_episodes,
+            task=args.task,
+            condition=getattr(args, "condition", "") or "",
+            confirm=not args.yes,
+            sim_viewer=bool(getattr(args, "sim_viewer", False)),
+            use_depth=not bool(getattr(args, "no_depth", False)),
+            cameras=str(getattr(args, "cameras", "") or "wrist,overhead,base"),
+            mock_leader=bool(getattr(args, "mock_leader", False)),
+            hub_path=str(getattr(args, "hub_path", "") or ""),
+            auto_frames=getattr(args, "auto_frames", None),
+            use_ik=not bool(getattr(args, "no_ik", False)),
+        )
+        return 0
+
     from so101.record import record_from_env
 
     record_from_env(
@@ -131,15 +176,45 @@ def cmd_record(args: argparse.Namespace) -> int:
         task=args.task,
         condition=getattr(args, "condition", "") or "",
         confirm=not args.yes,
+        use_ik=not bool(getattr(args, "no_ik", False)),
     )
     return 0
 
 
 def cmd_replay(args: argparse.Namespace) -> int:
-    from so101.replay import replay_from_env
+    from so101.sim.replay import replay_from_env
 
-    replay_from_env(dataset_name=args.dataset, episode=args.episode, confirm=not args.yes)
+    replay_from_env(
+        dataset_name=args.dataset,
+        episode=args.episode,
+        confirm=not args.yes,
+        sim=bool(getattr(args, "sim", False)),
+        all_episodes=bool(getattr(args, "all", False)),
+        max_episodes=getattr(args, "max_episodes", None),
+        viewer=bool(getattr(args, "sim_viewer", False)),
+        realtime=not bool(getattr(args, "fast", False)),
+        save_videos=not bool(getattr(args, "no_videos", False)),
+        sim_task=str(getattr(args, "sim_task", "bag_clip") or "bag_clip"),
+        hub_path=str(getattr(args, "hub_path", "") or ""),
+    )
     return 0
+
+
+def cmd_sim_copy(args: argparse.Namespace) -> int:
+    from so101.sim.copy_dataset import copy_dataset_to_sim
+
+    n = copy_dataset_to_sim(
+        source=args.source,
+        dest=args.dest,
+        max_episodes=args.max_episodes,
+        hub_path=args.hub_path,
+        sim_task=args.sim_task,
+        include_depth=bool(args.depth),
+        cameras=str(getattr(args, "cameras", "") or ""),
+        use_ik=not bool(getattr(args, "no_ik", False)),
+    )
+    print(f"Wrote {n} sim episode(s)", flush=True)
+    return 0 if n > 0 else 1
 
 
 def cmd_replay_capture(args: argparse.Namespace) -> int:
@@ -236,6 +311,14 @@ def cmd_residual_rl(args: argparse.Namespace) -> int:
         explore=not args.deterministic,
         n_action_steps=args.n_action_steps,
         recipe=args.recipe,
+        sim=bool(getattr(args, "sim", False)),
+        base=str(getattr(args, "base", "act") or "act"),
+        hub_path=str(getattr(args, "hub_path", "") or ""),
+        trust_remote_code=not bool(getattr(args, "no_trust_remote_code", False)),
+        sim_viewer=bool(getattr(args, "sim_viewer", False)),
+        sim_task=str(getattr(args, "sim_task", "bag_clip") or "bag_clip"),
+        save_replay=bool(getattr(args, "save_replay", False)),
+        replay_dataset=str(getattr(args, "replay_dataset", "") or ""),
     )
     return 0
 
@@ -289,6 +372,8 @@ def cmd_eval(args: argparse.Namespace) -> int:
         "phase_mix",
     } and str(policy_base).strip().lower() == "smolvla":
         policy_base = "act"
+    if str(policy).strip().lower() == "gemini":
+        policy_base = "smolvla"
 
     eval_from_env(
         checkpoint=args.checkpoint,
@@ -308,6 +393,7 @@ def cmd_eval(args: argparse.Namespace) -> int:
         low_pass_alpha=args.low_pass,
         freespace_scale=args.freespace_scale,
         residual_checkpoint=args.residual_checkpoint,
+        gemini_config=getattr(args, "gemini_config", "") or "",
         save_successes=bool(args.save_successes),
         success_dataset=args.success_dataset,
     )
@@ -326,6 +412,35 @@ def cmd_capture_home(args: argparse.Namespace) -> int:
     return 0
 
 
+
+def cmd_label_skills(args: argparse.Namespace) -> int:
+    from so101.skill_label import label_dataset_skills
+
+    label_dataset_skills(
+        str(args.dataset),
+        out_name=str(args.out or ""),
+        max_episodes=args.max_episodes,
+    )
+    return 0
+
+
+def cmd_export_skill_datasets(args: argparse.Namespace) -> int:
+    from so101.skill_label import export_skill_datasets
+
+    skills = None
+    raw = (getattr(args, "skills", "") or "").strip()
+    if raw:
+        skills = {s.strip().upper() for s in raw.split(",") if s.strip()}
+    export_skill_datasets(
+        str(args.dataset),
+        labels_path=Path(args.labels) if args.labels else None,
+        out_prefix=str(args.out_prefix or ""),
+        min_frames=int(args.min_frames),
+        skills=skills,
+        include_hold=bool(args.include_hold),
+    )
+    return 0
+
 def cmd_convert(args: argparse.Namespace) -> int:
     from so101.config import project_root
     from so101.convert_lerobot import convert_so101_to_lerobot
@@ -338,8 +453,32 @@ def cmd_convert(args: argparse.Namespace) -> int:
         dest,
         repo_id=args.repo_id or f"local/{args.dataset}",
         max_episodes=args.max_episodes,
+        cameras=str(getattr(args, "cameras", "") or "") or None,
     )
     print(json.dumps(meta, indent=2))
+    return 0
+
+
+def cmd_merge_datasets(args: argparse.Namespace) -> int:
+    from so101.dataset.combine import merge_demo_datasets
+
+    dest_name = (args.out or "").strip() or f"{args.a}_plus_{args.b}"
+    result = merge_demo_datasets(
+        _dataset_dir(args.a),
+        _dataset_dir(args.b),
+        _dataset_dir(dest_name),
+    )
+    print(
+        json.dumps(
+            {
+                "out": str(result.root),
+                "n_a": result.n_a,
+                "n_b": result.n_b,
+                "episode_count": result.episode_count,
+            },
+            indent=2,
+        )
+    )
     return 0
 
 
@@ -353,7 +492,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = p.add_subparsers(dest="cmd", required=True)
 
-    rec = sub.add_parser("record", help="Collect teleop episodes")
+    rec = sub.add_parser("record", help="Collect teleop episodes (real or --sim)")
     rec.add_argument("--dataset", default="so101_bag_clip_bowl")
     rec.add_argument("--num-episodes", type=int, default=50)
     rec.add_argument("--task", default="Place bag clip in bowl")
@@ -362,6 +501,43 @@ def build_parser() -> argparse.ArgumentParser:
         default="",
         help="Pose/layout tag stamped on episodes (e.g. clip=left). Stored as condition=<value>.",
     )
+    rec.add_argument(
+        "--no-ik",
+        action="store_true",
+        help="Do not log learned IK joints during collection",
+    )
+    rec.add_argument(
+        "--sim",
+        action="store_true",
+        help="Record into MuJoCo with PincOpen EE (leader USB or --mock-leader)",
+    )
+    rec.add_argument(
+        "--sim-viewer",
+        action="store_true",
+        help="With --sim: open MuJoCo viewer (mjpython on macOS)",
+    )
+    rec.add_argument(
+        "--cameras",
+        default="wrist,overhead,base",
+        help="With --sim: comma-separated MuJoCo cams (default wrist,overhead,base)",
+    )
+    rec.add_argument(
+        "--no-depth",
+        action="store_true",
+        help="With --sim: skip synthetic wrist depth",
+    )
+    rec.add_argument(
+        "--mock-leader",
+        action="store_true",
+        help="With --sim: scripted leader (no USB) for smoke tests",
+    )
+    rec.add_argument(
+        "--auto-frames",
+        type=int,
+        default=None,
+        help="With --sim: auto-save after N frames then quit (smoke/CI)",
+    )
+    rec.add_argument("--hub-path", default="", help="With --sim: Hub arm pin override")
     rec.add_argument("-y", "--yes", action="store_true", help="Skip hardware confirm prompt")
     rec.set_defaults(func=cmd_record)
 
@@ -511,6 +687,48 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="No exploration noise (eval-style); default explores while learning",
     )
+    rrl.add_argument(
+        "--sim",
+        action="store_true",
+        help="Train in MuJoCo (no USB/Omen); default bag-clip→bowl; see config/residual_rl_sim.yaml",
+    )
+    rrl.add_argument(
+        "--sim-task",
+        default="bag_clip",
+        choices=("bag_clip", "tabletop"),
+        help="Sim scene: bag_clip (default, uses home_qpos + follower cal) or Hub cubes tabletop",
+    )
+    rrl.add_argument(
+        "--base",
+        default="act",
+        choices=("act", "scripted"),
+        help="Base policy for residual (scripted = clip/cube reach heuristic; default act)",
+    )
+    rrl.add_argument(
+        "--hub-path",
+        default="",
+        help="EnvHub path pin for SO-101 arm assets (default lerobot/so101-tabletop-mujoco@4684f500…)",
+    )
+    rrl.add_argument(
+        "--no-trust-remote-code",
+        action="store_true",
+        help="Refuse HubEnv remote env.py (sim will fail until reviewed/trusted)",
+    )
+    rrl.add_argument(
+        "--sim-viewer",
+        action="store_true",
+        help="With --sim: open a MuJoCo GLFW window synced to the arm",
+    )
+    rrl.add_argument(
+        "--save-replay",
+        action="store_true",
+        help="With --sim: write each episode to a wrist-only dataset for open-loop real replay",
+    )
+    rrl.add_argument(
+        "--replay-dataset",
+        default="sim_bag_clip_replay",
+        help="Dataset name under data/datasets/ when --save-replay (default sim_bag_clip_replay)",
+    )
     rrl.add_argument("-y", "--yes", action="store_true")
     rrl.set_defaults(func=cmd_residual_rl)
 
@@ -566,12 +784,18 @@ def build_parser() -> argparse.ArgumentParser:
     ev.add_argument(
         "--policy-base",
         default="smolvla",
-        help="For --policy hybrid: which ML algorithm to wrap",
+        help="For --policy hybrid / gemini: ML base to wrap (gemini requires smolvla; unused by gemini-skills)",
     )
     ev.add_argument(
         "--grasp-config",
         default="",
-        help="YAML/JSON for depth grasp (hybrid / phase-mix; recommend config/hybrid_grasp.yaml)",
+        help="YAML/JSON for depth grasp (hybrid / phase-mix / gemini-skills; recommend config/hybrid_grasp.yaml)",
+    )
+    ev.add_argument(
+        "--gemini-config",
+        default="",
+        help="YAML/JSON for Gemini planner (gemini → config/gemini_hl.yaml; "
+        "gemini-skills → config/gemini_skills.yaml)",
     )
     ev.add_argument("--task", default="", help="Language task for SmolVLA (defaults to protocol.task)")
     ev.add_argument(
@@ -613,13 +837,93 @@ def build_parser() -> argparse.ArgumentParser:
     conv.add_argument("--output-dir", default="", help="Default: data/lerobot/<dataset>")
     conv.add_argument("--repo-id", default="", help="LeRobot repo_id (default local/<dataset>)")
     conv.add_argument("--max-episodes", type=int, default=None)
+    conv.add_argument(
+        "--cameras",
+        default="",
+        help="Comma-separated RGB subset to export (e.g. wrist,base). Default: all.",
+    )
     conv.set_defaults(func=cmd_convert)
 
-    rp = sub.add_parser("replay", help="Replay one episode on the follower")
+    md = sub.add_parser(
+        "merge-datasets",
+        help="Stack two local demo datasets end-to-end (preserves source/tags)",
+    )
+    md.add_argument("--a", required=True, help="First dataset name under data/datasets/")
+    md.add_argument("--b", required=True, help="Second dataset name under data/datasets/")
+    md.add_argument(
+        "--out",
+        default="",
+        help="Dest dataset name (default: <a>_plus_<b>)",
+    )
+    md.set_defaults(func=cmd_merge_datasets)
+
+    rp = sub.add_parser(
+        "replay",
+        help="Open-loop replay of episode actions (real follower, or --sim MuJoCo first)",
+    )
     rp.add_argument("--dataset", default="so101_bag_clip_bowl")
-    rp.add_argument("--episode", type=int, default=0)
+    rp.add_argument("--episode", type=int, default=0, help="Episode index (ignored with --all)")
+    rp.add_argument("--all", action="store_true", help="Replay every episode in the dataset")
+    rp.add_argument("--max-episodes", type=int, default=None, help="Cap when using --all")
+    rp.add_argument(
+        "--sim",
+        action="store_true",
+        help="Replay in MuJoCo first (no USB); writes wrist videos under outputs/sim_replay/",
+    )
+    rp.add_argument(
+        "--sim-task",
+        default="bag_clip",
+        choices=("bag_clip", "tabletop"),
+        help="Sim scene when --sim",
+    )
+    rp.add_argument("--sim-viewer", action="store_true", help="With --sim: MuJoCo GLFW window")
+    rp.add_argument(
+        "--fast",
+        action="store_true",
+        help="With --sim: skip realtime sleep (render as fast as possible)",
+    )
+    rp.add_argument("--no-videos", action="store_true", help="With --sim: do not write wrist mp4s")
+    rp.add_argument("--hub-path", default="", help="Hub arm pin for --sim")
     rp.add_argument("-y", "--yes", action="store_true")
     rp.set_defaults(func=cmd_replay)
+
+    sc = sub.add_parser(
+        "sim-copy",
+        help="Open-loop replay a real dataset in MuJoCo into a multi-cam sim twin dataset",
+    )
+    sc.add_argument(
+        "--source",
+        default="so101_bag_clip_bowl_trimmed",
+        help="Source dataset under data/datasets/",
+    )
+    sc.add_argument(
+        "--dest",
+        default="",
+        help="Dest name (default: {source}_sim)",
+    )
+    sc.add_argument("--max-episodes", type=int, default=None)
+    sc.add_argument(
+        "--sim-task",
+        default="bag_clip",
+        choices=("bag_clip", "tabletop"),
+    )
+    sc.add_argument("--hub-path", default="")
+    sc.add_argument(
+        "--cameras",
+        default="",
+        help="Comma-separated cams (default: source ∩ wrist,overhead,base)",
+    )
+    sc.add_argument(
+        "--no-ik",
+        action="store_true",
+        help="Disable IK retarget (open-loop joints only)",
+    )
+    sc.add_argument(
+        "--depth",
+        action="store_true",
+        help="Also write synthetic wrist depth (uint16 mm)",
+    )
+    sc.set_defaults(func=cmd_sim_copy)
 
     rc = sub.add_parser(
         "replay-capture",
@@ -716,6 +1020,57 @@ def build_parser() -> argparse.ArgumentParser:
     dsc.add_argument("--output-dir", default="")
     dsc.add_argument("--keep-frac", type=float, default=0.75)
     dsc.set_defaults(func=cmd_demo_score)
+
+
+    ls = sub.add_parser(
+        "label-skills",
+        help="Heuristic MOVE_*/GRASP/LIFT/PLACE labels for a local demo dataset",
+    )
+    ls.add_argument("--dataset", default="so101_bag_clip_bowl_trimmed")
+    ls.add_argument("--out", default="", help="Dest folder name under data/datasets/ (default: <dataset>_skills)")
+    ls.add_argument("--max-episodes", type=int, default=None)
+    ls.set_defaults(func=cmd_label_skills)
+
+    es = sub.add_parser(
+        "export-skill-datasets",
+        help="Slice skill segments into separate trainable datasets (one per skill)",
+    )
+    es.add_argument("--dataset", default="so101_bag_clip_bowl_trimmed")
+    es.add_argument(
+        "--labels",
+        default="",
+        help="Path to skill_labels.json (default: data/datasets/<dataset>_skills/skill_labels.json)",
+    )
+    es.add_argument(
+        "--out-prefix",
+        default="",
+        help="Dataset name prefix under data/datasets/ (default: <dataset>_skill)",
+    )
+    es.add_argument(
+        "--min-frames",
+        type=int,
+        default=8,
+        help="Skip segments shorter than this (default 8 ≈ 0.5s at 15fps)",
+    )
+    es.add_argument(
+        "--skills",
+        default="",
+        help="Comma-separated skills to export (default: all except HOLD)",
+    )
+    es.add_argument("--include-hold", action="store_true")
+    es.set_defaults(func=cmd_export_skill_datasets)
+
+    ikp = sub.add_parser(
+        "train-ik",
+        help="Train a learned IK model from URDF poses, optionally mixed with a demo dataset",
+    )
+    ikp.add_argument("--samples", type=int, default=2500)
+    ikp.add_argument("--epochs", type=int, default=30)
+    ikp.add_argument("--seed", type=int, default=0)
+    ikp.add_argument("--dataset", default="", help="Optional dataset name under data/datasets to mix in")
+    ikp.add_argument("--dataset-dir", default="", help="Optional dataset folder")
+    ikp.add_argument("--output", default="", help="Checkpoint path (default outputs/ik_learner.npz)")
+    ikp.set_defaults(func=cmd_train_ik)
 
     alg = sub.add_parser("algorithms", help="List setup algorithms and ML algorithms")
     alg.add_argument(

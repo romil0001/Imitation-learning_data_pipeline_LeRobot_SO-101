@@ -1,0 +1,5 @@
+PincOpen MuJoCo EE from community PR by vyeevani (telekineticbot/PincOpen).
+Upstream: https://github.com/pollen-robotics/PincOpen/pull/6
+Source tree: mujoco/eef.xml + mujoco/assets/*.stl
+License: CC BY-SA 4.0 (same as PincOpen).
+Used as attachable parallel-finger physics on SO-101 in this repo.

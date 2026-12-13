@@ -4,9 +4,12 @@ enabled: true
 fuse_mode: true
 align_only: false
 warmup_hold_frames: 15
-fuse_act_weight: 0.65
+# Prefer ACT approach from demos; depth only nudges (was 0.65 → fought BC).
+fuse_act_weight: 0.85
 fuse_vert_min_err_mm: 25.0
 fuse_lateral_boost: 0.30
+# Home wrist ~120–130mm must NOT count as contact (eff_target≈98).
+fuse_close_err_mm: 12.0
 smooth_alpha: 0.60
 max_step_deg: 6.0
 max_gripper_step: 10.0
@@ -38,10 +41,11 @@ approach_dampen: 1.0
 detect_grasp: true
 stall_gap: 4.0
 empty_grip_max: 25.0
+gripper_stable_tol: 1.5
 open_seen_min: 40.0
 place_release_min: 45.0
 place_max_step_deg: 8.0
-close_settle_frames: 5
+close_settle_frames: 12
 reopen_frames: 20
 reopen_retreat_deg: 3.0
 retry_on_miss: 2

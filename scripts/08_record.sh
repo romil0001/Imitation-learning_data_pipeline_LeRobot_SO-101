@@ -26,6 +26,8 @@ if [[ -n "$CONDITION" ]]; then
   echo "Condition: $CONDITION  (stamped on each saved episode)"
 fi
 echo "Script:   home → jaw OPEN → grasp → place → RELEASE → save immediately (20–35s)"
+echo "Depth:    wrist millimetres; gripper tips should read ~140–150 mm (14–15 cm from the camera)"
+echo "IK:       learned joints and tip pose are saved with each episode when outputs/ik_learner.npz exists"
 echo "Episode:  n = save, r = redo, q = quit  — keep this terminal focused"
 echo "Docs:     docs/data_quality.md"
 if [[ "$NUM_EPISODES" -lt 50 ]]; then

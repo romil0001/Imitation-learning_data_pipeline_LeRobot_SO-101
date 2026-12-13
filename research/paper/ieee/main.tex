@@ -1,0 +1,591 @@
+\documentclass[journal]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{cite}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage{longtable}
+\usepackage{balance}
+
+\graphicspath{{figures/}}
+
+\begin{document}
+
+\title{A Distributed Visuomotor Platform for Low-Cost SO-101 Manipulation: Imitation Policies, Depth-Assisted Contact Control, and Analytic Cube Placement}
+
+\author{Romil~Modi%
+\thanks{R.~Modi is with the SO-101 Visuomotor Manipulation project.
+Code and logs: https://github.com/romil0001/SO101\_Visuomotor\_Manipulation.}}
+
+\markboth{IEEE manuscript, December 2026}%
+{Modi: Distributed Visuomotor Platform for SO-101 Manipulation}
+
+\maketitle
+
+\begin{abstract}
+This paper reports a single-cell visuomotor platform for the SO-101 leader--follower arm. Demonstrations store synchronized joint state, joint commands, multi-view RGB, and metric wrist depth. Learned policies include an action-chunking transformer, a fine-tuned SmolVLA model, and partially trained OpenVLA adapters. Contact control can be delegated to a metric wrist-depth law, a phase-dependent residual, or a learned skill router. A separate analytic controller detects a Rubik's cube and a bowl, maps pixels to robot coordinates, solves URDF inverse kinematics, and replays the planned grasp in MuJoCo before the follower moves. Across 231 logged protocol trials, 21 were scored successful. The 95\% Wilson interval for the pooled rate is 6.0\% to 13.5\%. Bag-clip trials contribute 16 successes in 170 trials, keys-in-cup trials contribute 0 successes in 47 trials, and cube SmolVLA trials contribute 5 successes in 14 trials. These logs are incomplete condition grids, concentrated on the left placement, and they are not a powered comparison of the pre-registered hypotheses. Training loss, skill-gate accuracy, and individual cube placements are reported as diagnostics or case outcomes, not as task success rates.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Imitation learning, visuomotor control, SO-101, action chunking, metric depth, inverse kinematics, robot evaluation.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\label{sec:intro}
+
+Low-cost servo arms make it possible to collect demonstrations and train visuomotor policies without a research manipulator. The SO-101 cell studied here is position controlled, has no force or torque sensor, and is commanded as absolute joint targets. Contact therefore has to be inferred from cameras, proprioception, and, on this cell, metric depth from an Intel RealSense D405.
+
+Independent evaluations of similar hardware find that failures of action-chunking and small vision-language-action policies concentrate near the grasp~\cite{yu2026so101,armnetbench2026}. Methods that correct contact with wrist force are not available on this embodiment~\cite{xu2025crdagger,luo2024hilserl}. The platform therefore keeps geometric information outside the force channel: depth can be an observation, an analytic contact law, a residual feature, a training correction, or a gate.
+
+A second controller addresses the cube-in-bowl task without replaying a demonstrated joint trajectory. It detects the cube and bowl in the overhead image, maps those pixels with an affine calibration, and moves the URDF tip with damped least-squares inverse kinematics. Before the follower moves, the planned grasp is replayed in MuJoCo~\cite{todorov2012mujoco}.
+
+The contributions of this manuscript are:
+\begin{enumerate}
+\item A distributed sensing and learning stack that records, trains, and scores manipulation on one SO-101 cell, with LeRobot used at the hardware boundary~\cite{cadene2024lerobot}.
+\item Formal descriptions of the imitation policies, depth-assisted hybrids, residual phase mixture, and skill router implemented on that stack.
+\item An analytic cube placement method with pixel-to-robot calibration, wrist centering, inverse kinematics, a simulation pre-check, and a hold check.
+\item A recomputation of logged protocol outcomes, training diagnostics, calibration residuals, and module-level evidence, with incomplete trials labeled as exploratory.
+\end{enumerate}
+
+The pre-registered powered matrix for keys-in-cup has not been completed. Hypothesis decisions that require that matrix are not claimed.
+
+\section{Related Work}
+\label{sec:related}
+
+Action Chunking Transformer policies predict a horizon of joint targets from a conditional variational autoencoder and execute the chunk with temporal ensembling~\cite{zhao2023act}. Diffusion policies replace the chunk head with a denoising process and are a standard single-task baseline~\cite{chi2023diffusion}. SmolVLA is a compact vision-language-action model trained on community robot data and fine-tuned per cell~\cite{shukor2025smolvla}. Larger models, including $\pi_0$ and OpenVLA, target broader robot corpora and heavier compute~\cite{black2024pi0,kim2024openvla}. Wrist views are consistently useful for behaviour cloning~\cite{hsu2022hands}.
+
+Depth is not an automatic improvement. Three-dimensional diffusion policies reported lower real-task success for raw depth images than for RGB on several tasks, while a compact point-cloud representation performed better~\cite{ze2024dp3}. Corrective geometric augmentation can distill spatial structure into an RGB policy and remove the depth sensor at test time~\cite{zhou2023spartn}. Spatial grasping policies have used monocular depth as an explicit cue~\cite{huang2025spatialrobograsp}. SpatialVLA, PointVLA, DepthVLA, and related models inject three-dimensional structure into larger backbones~\cite{qu2025spatialvla,li2025pointvla,yuan2025depthvla,rao2026augvla}. Those systems are not evaluations of a single metric wrist map on a servo arm.
+
+Hybrid control can switch between a coarse controller and a precise one~\cite{paradis2021ivs,sundaresan2024sphinx,pan2024switching}. Residual and human-in-the-loop methods improve contact-rich behaviour when force or a compliant controller is available~\cite{xu2025crdagger,forcerft2026,kim2026objectcentric,luo2024hilserl}. Dataset aggregation corrects compounding error by labeling states visited by the learner~\cite{ross2011dagger,kelly2019hgdagger}. Soft actor-critic is the residual learner used here~\cite{haarnoja2018sac}. The depth law itself is a proportional visual servo on a scalar range feature~\cite{chaumette2006visualservo}.
+
+Evaluation practice for robot learning asks for trial counts, interval estimates, disclosed initial conditions, and comparisons that are not confounded by session drift~\cite{kressgazit2024empirical,tri2025lbm,snyder2025comparison,atreya2025roboarena}. Generalization in imitation learning scales more strongly with environment and object diversity than with repeated demonstrations of one scene~\cite{lin2025scaling}. Wilson intervals are used for binomial rates~\cite{wilson1927}.
+
+\section{System and Apparatus}
+\label{sec:system}
+
+The cell has an SO-101 leader used for teleoperation and an SO-101 follower used as the plant. Each arm has six STS3215 servos. The joint order is shoulder pan, shoulder lift, elbow flex, wrist flex, wrist roll, and gripper. Follower motor identifiers are 1--6. Leader identifiers are 7--12.
+
+An Intel RealSense D405 on the follower wrist provides RGB and metric depth. A second D405 near the base provides RGB and optional depth. A USB camera provides the overhead RGB view. Camera capture runs on a separate Windows node because the depth devices are not claimed reliably by the control computer. The publisher sends JPEG frames and 16-bit depth over ZeroMQ. The client prefers a direct Ethernet host and falls back to Wi-Fi.
+
+Control, recording, training, and evaluation run on the control computer. A local dashboard displays camera streams, link mode, joint telemetry, and evaluation launch controls. The dashboard does not own the robot process.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{architecture}
+\caption{Distributed sensing, learning, protocol evaluation, and the analytic cube-pick path.}
+\label{fig:arch}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.32\columnwidth]{bagclip_hw_side}
+\includegraphics[width=0.32\columnwidth]{bagclip_hw_front}
+\includegraphics[width=0.32\columnwidth]{bagclip_hw_close}
+\caption{Bag-clip workcell: side view, front view, and close view of the wrist camera, clip, and bowl.}
+\label{fig:hardware}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.32\columnwidth]{bagclip_overhead}
+\includegraphics[width=0.32\columnwidth]{bagclip_wrist}
+\includegraphics[width=0.32\columnwidth]{bagclip_wrist_depth}
+\caption{Overhead RGB, wrist RGB, and wrist depth during bag-clip evaluation.}
+\label{fig:views}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{bagclip_dashboard}
+\caption{Operator dashboard during evaluation, showing camera streams and launch controls.}
+\label{fig:dash}
+\end{figure}
+
+Fig.~\ref{fig:arch} shows the data path. Figs.~\ref{fig:hardware}--\ref{fig:dash} show the physical cell and the observation modalities.
+
+\section{Data, Tasks, and Protocol}
+\label{sec:data}
+
+A demonstration episode stores follower state as float32 arrays of shape $T\times 6$, leader commands as actions of the same shape, timestamps, and one video per camera. Metric wrist depth, when recorded, is a uint16 array in millimetres aligned to the wrist colour frame. RGB is stored at the native camera resolution and resized to $224\times 224$ for ACT. Recording and evaluation share the camera configuration. The default recording rate of the stored corpora is 15\,Hz.
+
+\begin{table}[!t]
+\caption{Recorded corpora recomputed from episode files.}
+\label{tab:datasets}
+\centering
+\scriptsize
+\resizebox{\columnwidth}{!}{\input{tables/datasets.tex}}
+\end{table}
+
+Table~\ref{tab:datasets} lists episode counts, frame counts, and median durations. The bag-clip corpus contains 48 episodes and 25\,124 frames, with median duration 32.9\,s. Idle trimming preserves the 48 episodes and reduces the corpus to 16\,001 frames, with median duration 21.8\,s. The cube corpus contains 100 episodes and 26\,404 frames, with median duration 17.3\,s. Success-export folders store autonomous trajectories that an operator marked successful: 10 bag-clip episodes, 2 trimmed bag-clip episodes, and 5 cube episodes. A three-episode cube snapshot predates a dataset reset. These export folders are not protocol denominators.
+
+Three tasks are defined by written success criteria.
+\begin{itemize}
+\item Keys in cup: the keys are inside the metal cup, the gripper is clear of the keys, and nothing is knocked over.
+\item Bag clip in bowl: the clip is inside the bowl, the gripper is clear of the clip, and nothing is knocked over. Conditions are left, centre, and right placement.
+\item Rubik's cube in bowl: the cube is inside the bowl, the gripper is clear of the cube, and nothing is knocked over. Conditions are left, centre, and right placement.
+\end{itemize}
+
+A protocol trial returns the arm to the home pose, waits for a scene reset, runs the controller until success, timeout, or operator stop, and records a binary score. The stored home vector is $[-2.725, -104.220, 13.978, 106.681, -4.703, 6.863]$ in the LeRobot degree convention. Timeout is 60\,s. The protocol files request five trials per condition; the pre-registered analysis asks for at least 30 in-distribution trials per comparison row. Milestone scores, when present, take values in $\{0, 0.1, 0.3, 0.5, 0.7, 1.0\}$ for none, approach, grasp and lift, moved, at location, and placed.
+
+For $k$ successes in $n$ trials, the reported interval is the 95\% Wilson score interval~\cite{wilson1927}. Rates are descriptive. They are not pooled across tasks for a policy ranking, and fixture charts shipped for illustration are excluded.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{outcome_flow}
+\caption{Outcome flow from demonstrations to protocol scores. Training loss is retained as a diagnostic.}
+\label{fig:flow}
+\end{figure}
+
+\section{Imitation Policies}
+\label{sec:policies}
+
+\subsection{Action-chunking transformer}
+
+Let $\mathbf{o}_t$ be the camera observation and proprioception at step $t$, and let $\mathbf{a}_{t:t+K}$ be a chunk of $K$ future joint targets. The implemented ACT model uses a ResNet-18 backbone, model width 512, eight attention heads, four encoder layers, one decoder layer, latent width 32, and chunk length $K=100$. The training objective is
+\begin{equation}
+\begin{split}
+\mathcal{L}_{\mathrm{ACT}}
+&=
+\mathbb{E}\big[\|\hat{\mathbf{a}}_{t:t+K}-\mathbf{a}_{t:t+K}\|_1\big] \\
+&\quad+
+\beta\,\mathrm{KL}\big(q(z\mid \mathbf{q}_t,\mathbf{a}_{t:t+K})\,\|\,\mathcal{N}(0,I)\big),
+\end{split}
+\label{eq:act}
+\end{equation}
+with $\beta=10$. Optimization uses AdamW with learning rate $10^{-5}$ and weight decay $10^{-4}$. Episodes are split with validation fraction 0.2. The checkpoint with the lowest validation L1 error is retained.
+
+When depth tokens are enabled, a wrist depth map is encoded and concatenated with the image tokens. At inference, temporal ensembling with temperature 0.01 is used by the default control modes. The reactive mode executes one action and clears the ensemble. Modes that execute 25 or 200 actions keep the ensemble; the 25-step recipe also applies a low-pass coefficient of 0.3.
+
+\subsection{SmolVLA and OpenVLA}
+
+SmolVLA is fine-tuned after conversion of the local episodes to the LeRobot layout. Depth is omitted from that export. Evaluation uses the same camera names and the task string used at recording. Cube evaluation logs refer to the three-camera cube checkpoint stored at step 8000.
+
+OpenVLA-OFT fine-tuning is configured as a LoRA adaptation of the 7\,B base, with rank 32 and batch size 1. The conversion log records a completed fetch of the base weights. On the available Apple GPU path, the 6500-step run reached step 118 after about 11.6\,h, at approximately 366\,s per step. A five-step smoke run finished its steps and then failed while writing optimizer state because the disk was full. No OpenVLA checkpoint is treated as a scored policy.
+
+\subsection{Language and skill planners}
+
+A high-level Gemini policy periodically proposes a language task from camera frames. Joint commands still come from a local SmolVLA checkpoint. A skill policy instead returns a discrete skill such as a lateral move, grasp, lift, or place, and a joint-space executor applies the corresponding motion, including depth grasp and a stored place pose. These planners are implemented and have evaluation directories. They do not yet have a complete scored grid.
+
+\subsection{Corrective data}
+
+Human-gated DAgger rolls out the current policy. The operator pauses the follower, the leader is moved onto that pose, and only correction frames are stored~\cite{kelly2019hgdagger}. Fine-tuning merges demonstrations with corrections and writes a new checkpoint. Depth pseudo-DAgger does not use the leader. While the base policy acts, a wrist-depth blob servo nudges pan and lift joints. Frames whose correction exceeds 0.35$^\circ$ are stored. The shipped collector uses approach depths from 80\,mm to 1100\,mm, target depth 150\,mm, and a blend factor of 0.6.
+
+\section{Depth-Assisted Contact Control}
+\label{sec:depth}
+
+The follower observes wrist depth $\mathbf{D}_t$ in millimetres. A centred region of interest, or a nearest-depth blob, yields a scalar range $d_t$. Under the contact-phase assumption that the target or the support surface occupies that region and that valid depth is present, $d_t$ estimates the camera-to-surface distance. The observable error is
+\begin{equation}
+e_t = d_t - d^\star,
+\label{eq:deptherr}
+\end{equation}
+where $d^\star$ is the range at which closure is intended.
+
+The hybrid controller leaves approach and placement with the frozen policy. Near contact, a proportional correction is applied to the vertical joints,
+\begin{equation}
+\begin{split}
+\Delta q_j
+&=
+\mathrm{clip}\big(\sigma_j \kappa e_t,\, -\Delta_{\max},\, \Delta_{\max}\big), \\
+&\qquad j\in\{\text{lift},\text{elbow}\}.
+\end{split}
+\label{eq:servo}
+\end{equation}
+Lateral tracking maps the blob offset onto shoulder pan. The shipped hybrid configuration uses fusion rather than a hard overwrite: the base action remains the dominant term, with fusion weight 0.85, entry depth 200\,mm, target depth 155\,mm, exit depth 350\,mm, tolerance 8\,mm, vertical gain 0.40\,deg/mm, and a per-step limit of 5$^\circ$. Gripper closure is not forced by the fusion flag; grasp detection uses the residual between the commanded and measured gripper after close. An empty pinch can reopen and retry, up to two retries. After a held grasp, placement returns to the base policy.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{hybrid_control}
+\caption{Depth-assisted contact control. The learned policy owns free-space motion. The depth law corrects the contact phase and then returns control.}
+\label{fig:hybrid}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.78\columnwidth]{chunk_override}
+\caption{An external contact correction can leave the base policy executing actions planned before the correction. The diagram is a schematic of that interaction.}
+\label{fig:chunk}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.72\columnwidth]{controller_response}
+\caption{Closed-loop response of the depth contact law against a one-dimensional plant. The curve is a controller check, not a robot success measurement.}
+\label{fig:ctrl}
+\end{figure}
+
+Fig.~\ref{fig:hybrid} shows the division of control. Fig.~\ref{fig:chunk} records the interaction between an override and open-loop action chunks. Fig.~\ref{fig:ctrl} shows the implemented law converging on a scalar plant.
+
+\subsection{Phase mixture and residual learning}
+
+Phase-mix splits control by depth. The far band uses the base policy. The mid band adds a bounded residual from soft actor-critic. The near band uses the analytic depth grasp. The shipped thresholds are 1000\,mm for the far boundary and 105\,mm for the near boundary. Mid-band residual scale is 0.85, base scale is 0.5, and approach damping reduces arm motion below 260\,mm. Automatic closure in the mid band is disabled so that the contact machine retains the jaw.
+
+The residual observation is a nine-dimensional feature: normalized depth error, blob offsets, and six joint angles. When the RGB option is enabled, a small convolutional embedding of the wrist image adds 32 dimensions, for observation width 41. The residual action is a joint correction bounded by 4$^\circ$ on the real-robot configuration. The dense reward combines centering, depth error relative to 105\,mm, a grasp term, a close term, and a small time penalty. Online updates are intended for mid-band transitions, so near-band overrides do not fill the residual buffer.
+
+\subsection{Skill router}
+
+The router is a linear softmax on the same depth feature,
+\begin{equation}
+(p_{\mathrm{far}}, p_{\mathrm{mid}}, p_{\mathrm{near}}, p_{\mathrm{place}})
+=
+\mathrm{softmax}(W\mathbf{x}+b).
+\label{eq:router}
+\end{equation}
+Arm joints are mixed,
+\begin{equation}
+\mathbf{a}_{\mathrm{arm}}
+=
+p_{\mathrm{far}}\mathbf{a}_{\mathrm{ACT}}
++
+p_{\mathrm{mid}}(\mathbf{a}_{\mathrm{ACT}}+\delta)
++
+p_{\mathrm{near}}\mathbf{a}_{\mathrm{depth}}.
+\label{eq:mix}
+\end{equation}
+The gripper is not averaged. Close, reopen, and hold remain discrete events. Outside the near band, the depth expert is not mixed in, because calling it would advance the close state. While the jaw is held, placement uses the base policy with the jaw kept closed.
+
+Labels are recovered from demonstrations using wrist depth and gripper angle. The trained head has observation width 9 and hidden width 32. Distillation of the mixture into a single ACT policy is specified as a later step and does not have a stored protocol score.
+
+\section{Analytic Cube Placement}
+\label{sec:cube}
+
+The cube controller does not command a demonstrated action sequence. It moves to the home pose, reads the overhead image, detects the cube and the bowl, and maps each pixel $(u,v)$ to robot planar coordinates by an affine model
+\begin{equation}
+\begin{bmatrix} x \\ y \end{bmatrix}
+=
+A
+\begin{bmatrix} u \\ v \\ 1 \end{bmatrix}.
+\label{eq:affine}
+\end{equation}
+The stored calibration uses 40 cube correspondences and 77 bowl correspondences. The live mapping remains affine. A homography comparison on strict detections gave cube affine root-mean-square error 13.6\,mm and homography inlier error 13.5\,mm. Bowl affine root-mean-square error was 23.2\,mm, and the bowl homography inlier error was 14.5\,mm.
+
+\subsection{Forward kinematics and inverse kinematics}
+
+Forward kinematics compose the URDF chain from the base to \texttt{gripper\_frame\_link}. Each joint contributes a fixed origin transform and, if revolute, a rotation about its axis. The tip position is returned in millimetres. Link spacings used as a planar fallback are 62.4\,mm at the shoulder height, 112.57\,mm on the upper arm, 134.9\,mm on the forearm, and 61.1\,mm at the wrist.
+
+Position inverse kinematics solves shoulder pan, shoulder lift, elbow flex, and wrist flex~\cite{buss2004dls}. Wrist roll and the gripper are set by the pick. From seed $\mathbf{q}$, the solver iterates
+\begin{equation}
+\Delta \mathbf{q}
+=
+J^{\top}\big(JJ^{\top}+\lambda^2 I\big)^{-1}
+\big(\mathbf{x}^\star-\mathbf{x}(\mathbf{q})\big),
+\label{eq:dls}
+\end{equation}
+with finite-difference Jacobian columns, damping $\lambda=1.5$, at most eight iterations, a per-step clip of $2^\circ$, and position tolerance 1.5\,mm. Seed selection prefers a solution under 8\,mm before comparing joint distance. A separate multilayer perceptron maps target position and seed joints to five arm joints, with two hidden layers of width 64. The live cube pick uses the URDF solver to move the follower. The MuJoCo Jacobian solver is not the live motion generator.
+
+\subsection{Detection, centering, and grasp heights}
+
+Cube detection uses a cascade. A strict colour detector is tried first, then a faint-sticker detector for washed-out views, then looser detectors. On the first frames of the 100 cube episodes, the strict detector found the cube on 44 frames. Where a grasp tip exists, the median mapping error of those strict detections is 12.4\,mm, and 36 of 41 are within 20\,mm. After the cascade order was corrected, the median mapping error is 22.5\,mm, and 40 of 85 mapped grasps are within 20\,mm. Candidates whose surrounding patch is mostly bright are preferred when the strict detector misses. Overhead detection of the live pick reads six frames and keeps the sticker cluster that appears most often.
+
+Wrist centering shifts the tip sideways in steps of at most 16\,mm. The finger-gap estimate uses the lower finger pads and falls back to image column 352 if those pads are missing. Candidates that touch the left or right border, or that lie far from the finger gap, are ignored. The live pick does not use depth for the cube motion. Tip heights are fixed: hover 135\,mm, grasp 52\,mm, lift 145\,mm, carry 150\,mm, and release 96\,mm. Gripper open is command 8 and gripper close is command 78. A closed cube grasp is observed near 72 to 78.
+
+After lift, the arm shifts 28\,mm sideways. The cube is treated as held only if the overhead detection moves with the gripper, or if the wrist view shows the held cube. A miss opens the gripper and retracts the tip 90\,mm toward the home tip, at 145\,mm over the table. A recovered detection is kept only if it stays within 150\,mm of the previous grasp and at least 40\,mm from the retracted tip. The table pick retries once. If the retry misses, the arm returns home without carrying to the bowl.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{cube_pipeline}
+\caption{Cube placement pipeline from overhead detection through the hold check and release.}
+\label{fig:pipe}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{cube_workspace}
+\caption{URDF tip position at the first commanded gripper value of at least 60 in each of the 100 cube demonstrations. The dashed line marks the live grasp height of 52\,mm.}
+\label{fig:workspace}
+\end{figure}
+
+\subsection{MuJoCo grasp check}
+
+Before the follower moves, the planned grasp is replayed in MuJoCo. The scene contains the SO-101 model, a free cube of about 57\,mm on a side, and a bowl with about 60\,mm inner radius. Live gripper commands are mapped so that 8 is open and 78 is closed. URDF tip positions in millimetres are mapped to the MuJoCo fingertip frame by a least-squares affine transform fitted over a grid of joint poses. The cube is placed under the jaws at the mapped grasp, and the bowl is placed at the mapped place target. Detected cube yaw is applied when available. The simulation grasp height is 40\,mm, slightly below the live grasp height, so that the simulated jaws meet the cube sides.
+
+The check replays hover, descent, close, and lift. A grasp holds only if the cube rises with the jaws and stays between them. Carry, lower, and open succeed only if the cube ends inside the bowl. If the first plan misses, the check tries small lateral offsets and the opposite wrist yaw, and keeps the first candidate that holds and places. If the simulator cannot load, the detected grasp is kept. If every candidate misses, the detected grasp is kept. The flag that disables the check skips this pass. The later hold check still decides whether the real cube was lifted.
+
+\subsection{Camera correspondence}
+
+Simulated wrist and overhead cameras were fitted to cube demonstrations, cube evaluation episodes, bag-clip start frames, and live captures. The combined corpus records 100 cube episodes, 27\,989 cube frames, 26\,404 inverse-kinematics rows, 439 depth frames, 106 overhead marks, 48 bag-clip episodes, and 5 live poses. The combined overhead correspondence error is 113.6\,px at field of view 59$^\circ$. The saved robot fit uses overhead field of view 28$^\circ$ and reports a stored overhead error of 65.2\,px. On the live rest views used for that fit, the cube correspondence error is 3.5\,px, the bowl error is 27.8\,px, and the rest gripper error is 1.4\,px. The saved wrist camera uses field of view 88$^\circ$ and pitch $-32^\circ$. Live wrist fingers remain lower in the frame than the simulated fingers. Overhead has no depth stream, so the overhead fit uses RGB and tip positions. Wrist depth is used for the wrist comparison.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{camera_fit}
+\caption{Overhead correspondence error stored by the combined camera fit and by the later robot fit. These are pixel residuals, not task success.}
+\label{fig:camfit}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.32\columnwidth]{rest_pair_overhead}
+\includegraphics[width=0.32\columnwidth]{rest_pair_wrist}
+\includegraphics[width=0.32\columnwidth]{hover_pair_overhead}
+\caption{Live and simulated camera pairs used while fitting the cube-scene cameras.}
+\label{fig:pairs}
+\end{figure}
+
+\section{Experimental Protocol and Scope}
+\label{sec:exp}
+
+The analysis plan specifies success counts, Wilson intervals, per-condition rates, and failure descriptions. Pairwise policy claims are reserved for a completed budget, with a two-sided Fisher comparison and sequential stopping. Those decision rules are not applied here, because the logged grids are incomplete, conditions are unbalanced, and sessions were not interleaved as a scored comparison.
+
+What was executed and logged includes ACT training and protocol evaluation on bag-clip and keys data, SmolVLA evaluation on bag-clip and cube data, residual and phase-mix training logs, skill-gate fitting, cube calibration checks, camera fitting, and individual cube placements. What remains implemented without a completed scored comparison includes the powered keys matrix, out-of-distribution height, scale, and distractor conditions, distillation of phase-mix rollouts, and a finished OpenVLA policy.
+
+Logged evaluation directories are grouped by checkpoint basename after path prefixes are removed. Directories that share a basename are therefore combined. This grouping is why the ACT v2 bag-clip count is 4 successes in 41 trials, combining more than one stored directory for that checkpoint family.
+
+\section{Results}
+\label{sec:results}
+
+\subsection{Protocol outcomes}
+
+The evaluation tree contains 231 trial records with a binary score, of which 21 are successful. The pooled rate is 9.1\%, with Wilson interval 6.0\% to 13.5\%. Successful trials have mean length 459 steps, and unsuccessful trials have mean length 544 steps. These pooled figures mix tasks and policies. They describe the log, and they are not a platform success rate.
+
+\begin{table}[!t]
+\caption{Exploratory protocol outcomes by task, recomputed from trial files.}
+\label{tab:task}
+\centering
+\scriptsize
+\input{tables/task_success.tex}
+\end{table}
+
+\begin{table}[!t]
+\caption{Exploratory outcomes by condition. No right-placement trials are present in the logs.}
+\label{tab:cond}
+\centering
+\scriptsize
+\resizebox{\columnwidth}{!}{\input{tables/condition_success.tex}}
+\end{table}
+
+\begin{table*}[!t]
+\caption{Exploratory outcomes by grouped checkpoint directory, for groups with at least three trials.}
+\label{tab:ckpt}
+\centering
+\scriptsize
+\resizebox{\textwidth}{!}{\input{tables/checkpoint_success.tex}}
+\end{table*}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{success_wilson}
+\caption{Success rate and 95\% Wilson interval for grouped policy directories with at least five trials.}
+\label{fig:success}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{condition_coverage}
+\caption{Condition coverage of the 231 scored trials. Left placements dominate, and right placements are absent.}
+\label{fig:coverage}
+\end{figure}
+
+Table~\ref{tab:task} and Fig.~\ref{fig:success} report the task and checkpoint summaries. Bag-clip logs contain 16 successes in 170 trials, or 9.4\%, with interval 5.9\% to 14.7\%. All 16 successes are left placements: 16 of 153 left trials succeeded, and 0 of 17 centre trials succeeded. Keys logs contain 0 successes in 47 trials. Cube SmolVLA logs contain 5 successes in 14 trials, or 35.7\%, with interval 16.3\% to 61.2\%. Of those, 4 of 11 left trials and 1 of 3 centre trials succeeded. Milestone scores exist only on the 14 cube trials, with mean 0.507.
+
+The largest grouped directories are ACT bag-clip at 7 of 60, ACT bag-clip v2 at 4 of 41, ACT keys demonstrations at 0 of 30, and cube SmolVLA at 5 of 14. Trimmed ACT bag-clip evaluation is 2 of 12, all on the left condition. Overhead-and-base ACT is 2 of 8. Pseudo-DAgger ACT is 0 of 9. SmolVLA bag-clip directories with at least three trials are unsuccessful in the stored logs. The keys DAgger directory is 0 of 6. Intervals on groups smaller than about 30 trials are wide, which matches the power calculation that motivated the pre-registered budget.
+
+Gemini skill evaluation created seven protocol directories. One scored trial is stored, and it is unsuccessful. The other six directories have protocol metadata without a trial score. A Gemfuse evaluation directory has no trial record. These absences are reported as missing scores.
+
+\subsection{Training diagnostics}
+
+The trimmed bag-clip ACT run stores 40\,000 metric rows. Training L1 error finishes at 0.0445. Validation L1 error is best at step 15\,000, with value 0.2106, and finishes at 0.2168. The gap between training and validation error is a diagnostic of fit, not a manipulation score. Fig.~\ref{fig:train} shows both curves.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{act_training}
+\caption{Training and validation L1 error for ACT on trimmed bag-clip demonstrations.}
+\label{fig:train}
+\end{figure}
+
+The skill router reaches accuracy 0.995 and loss 0.0263 on 1590 subsampled frames. The label counts are 1239 near, 351 place, 0 far, and 0 mid. The accuracy therefore measures separation of near and place frames in a corpus that already sits at contact depth. It does not measure approach gating.
+
+Phase-mix training stores 175 episode rows. Return ranges from $-4472.3$ to $4968.3$, with mean $-393.5$. The mid band has a positive step count on 12 rows. The RGB residual variant stores 25 rows, with mean return 1857.5, and enters the mid band on 6 rows. Simulation residual training stores 58 rows. Every row enters the mid band. Return ranges from $-5721.4$ to $-8.0$, with mean $-488.1$. Positive phase-mix returns are not protocol successes, and the negative simulation returns show that the residual objective had not reached a success-shaped regime in that log.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{residual_returns}
+\caption{Logged residual and phase-mix returns. These values are training traces.}
+\label{fig:ret}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{midband_occupancy}
+\caption{Mid-band occupancy in the residual logs. Real-robot phase-mix entered the mid band on a minority of rows.}
+\label{fig:mid}
+\end{figure}
+
+\subsection{Cube placement cases}
+
+The demonstration tip cloud in Fig.~\ref{fig:workspace} contains 100 grasps. Tip height at the first gripper command of at least 60 ranges from 23.1\,mm to 57.2\,mm, with median 40.3\,mm. The live controller uses a fixed grasp height of 52\,mm, inside that measured band and above the median.
+
+Individual live runs are case records. After wrist centering and the hold check were corrected, one placement started with the cube at pixel $(334.6, 365.6)$, mapped grasp $(276.8, -120.3)$. Hover centering reduced a sideways error from 35.0\,mm to 2.4\,mm. Grasp-height centering reduced 47.3\,mm to 1.1\,mm. The gripper closed to 75.1. The hold check moved the overhead detection by 116.1\,px. After release, the cube was inside the bowl, slightly off centre.
+
+A second placement started at pixel $(348.1, 360.4)$, mapped grasp $(291.4, -114.6)$, closed to 74.9, and ended with the cube inside the bowl. A later placement started at pixel $(343.5, 391.5)$, mapped grasp $(287.1, -148.0)$, closed to 74.9, and ended with the cube inside the bowl, left of centre.
+
+A dry run of the MuJoCo check held and placed the first candidate, with rise 0.103\,m and bowl distance 0.016\,m, without moving the arm. The following live pick started at pixel $(331.1, 135.6)$, mapped grasp $(268.1, 126.2)$, and the check reported rise 0.104\,m, cube height 0.036\,m, and bowl distance 0.015\,m. The follower closed to 74.9. The hold check moved the overhead detection by 21.4\,px. The cube was inside the bowl after release.
+
+Later runs after the robot camera fit were not uniformly successful. One release left the cube on the table just outside the bowl rim. A subsequent pick from the landed cube closed to 77.2 and did not lift the cube. A further pick closed to 77.2, left the cube on the table, and still received a held decision from the hold check. These cases show that a simulation hold, a closed gripper angle, or a hold-check decision can disagree with the physical lift. They are not converted into a success rate, because the cube-pick log is a development record rather than a protocol grid.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.32\columnwidth]{pick1_live_detect}
+\includegraphics[width=0.32\columnwidth]{pick1_sim_grasp}
+\includegraphics[width=0.32\columnwidth]{pick1_live_after}
+\caption{One cube placement after the camera fit. The detection frame, the simulated grasp, and the scene after release are shown. This is one run.}
+\label{fig:cubephoto}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.32\columnwidth]{cube_live_detect}
+\includegraphics[width=0.32\columnwidth]{cube_sim_grasp}
+\includegraphics[width=0.32\columnwidth]{cube_live_after}
+\caption{Latest saved cube-pick debug frames: overhead detection, simulated grasp, and the scene after the most recent attempt.}
+\label{fig:cubelatest}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.32\columnwidth]{cube_hover_wrist}
+\includegraphics[width=0.32\columnwidth]{cube_lift_wrist}
+\includegraphics[width=0.32\columnwidth]{cube_place}
+\caption{Wrist hover, wrist lift, and place frames from the saved cube-pick debug set.}
+\label{fig:cubewrist}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.48\columnwidth]{cube_sim_wrist_grasp}
+\includegraphics[width=0.48\columnwidth]{cube_sim_wrist_place}
+\caption{Simulated wrist views at grasp and place from the MuJoCo check.}
+\label{fig:simwrist}
+\end{figure}
+
+Figs.~\ref{fig:cubephoto}--\ref{fig:simwrist} show the saved visual record. Placement alignment of a held cube remains sensitive to detection, and the latest physical outcome is the one visible in the saved after-release frame rather than a claimed rate.
+
+\section{Discussion}
+\label{sec:disc}
+
+The logged imitation results are consistent with a contact-limited regime: most scored trials fail, successful trials are shorter on average, and the cube SmolVLA interval remains wide at 14 trials. The condition counts show that the stored grids do not yet support a left--centre--right comparison. Right placement is specified by the protocol and is absent from the trial files.
+
+Depth-assisted control is implemented with explicit entry, target, and fusion parameters, and the scalar plant check shows that the proportional law can converge. The real-robot phase-mix log rarely enters the mid band under the settings that produced those rows, so the residual learner often had no mid-band transitions. The skill router cannot be judged as an approach gate from its fit accuracy, because far and mid labels are absent.
+
+The cube controller can place the cube from detections inside and below the calibrated start range when detection, centering, and the hold check agree. The later misses show the remaining failure points: a release offset outside the rim, a grasp that closes without lifting, and a hold check that can report a hold when the cube stays on the table. The MuJoCo check is a pre-execution filter on the planned geometry. It does not replace the physical hold check, and a simulated rise is not a real-robot success.
+
+A powered comparison would still need the registered trial budget, balanced conditions, interleaved execution, and a frozen controller configuration chosen before scoring. Until that comparison exists, the useful result is the measured state of the platform: the data volumes, the exploratory rates and intervals, the diagnostics, and the failure cases.
+
+\section{Limitations}
+\label{sec:limit}
+
+The study uses one cell. Success is a human binary judgement. Many evaluation sessions stop before the condition grid is complete, and the logs do not record a blinded scorer. Checkpoint directories are grouped by name, so a directory can contain more than one control mode. Hybrid trials are stored under the base checkpoint and cannot be separated from plain policy trials by directory name alone. Simulation checks the planned cube grasp and does not model every contact of the physical fingers. Camera fits leave a residual, especially for the gripper at hover. OpenVLA training did not finish on the available device. Gemini skill runs are mostly unscored. No claim is made about other arms, other depth sensors, or out-of-distribution conditions that were not executed.
+
+\section{Conclusion}
+\label{sec:conc}
+
+The platform records multi-view RGB-D demonstrations, trains imitation policies, and scores manipulation under written protocols. Depth can enter as an observation, a contact law, a residual feature, or a router input. The cube task adds an analytic perception and inverse-kinematics path with a simulation pre-check. The recomputed log contains 21 successes in 231 protocol trials, incomplete condition coverage, and diagnostics that should not be read as task scores. The remaining experimental work is a balanced, budgeted comparison, together with cube placement checks that treat lift and release as measured outcomes.
+
+\section*{Acknowledgment}
+
+The implementation uses Hugging Face LeRobot for SO-101 hardware drivers. Dataset, training, evaluation, and control logic are local to this project.
+
+\appendices
+
+\section{Notation}
+\label{app:notation}
+
+\begin{table}[!h]
+\caption{Symbols used in the method sections.}
+\centering
+\scriptsize
+\begin{tabular}{@{}ll@{}}
+\toprule
+Symbol & Meaning \\
+\midrule
+$\mathbf{o}_t$ & Observation at step $t$ \\
+$\mathbf{a}_t$ & Joint-target action \\
+$\mathbf{q}_t$ & Joint state \\
+$\mathbf{D}_t$ & Wrist depth map in millimetres \\
+$d_t$, $d^\star$, $e_t$ & Measured range, target range, range error \\
+$K$ & Action-chunk length \\
+$\kappa$, $\Delta_{\max}$ & Depth-servo gain and step limit \\
+$A$ & Affine pixel-to-robot map \\
+$J$, $\lambda$ & Position Jacobian and damping \\
+$p_{\mathrm{far}},\ldots$ & Skill-router probabilities \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Controller Parameters as Stored}
+\label{app:params}
+
+\begin{table}[!h]
+\caption{Hybrid fusion parameters in the shipped grasp configuration.}
+\centering
+\scriptsize
+\begin{tabular}{@{}lr@{}}
+\toprule
+Parameter & Value \\
+\midrule
+Fusion enabled & true \\
+Base fusion weight & 0.85 \\
+Entry depth & 200\,mm \\
+Target depth & 155\,mm \\
+Exit depth & 350\,mm \\
+Tolerance & 8\,mm \\
+Vertical gain & 0.40\,deg/mm \\
+Maximum vertical step & 5.0$^\circ$ \\
+ROI fraction & 0.30 \\
+Retry count after a miss & 2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!h]
+\caption{Phase-mix parameters in the shipped configuration.}
+\centering
+\scriptsize
+\begin{tabular}{@{}lr@{}}
+\toprule
+Parameter & Value \\
+\midrule
+Far boundary & 1000\,mm \\
+Near boundary & 105\,mm \\
+Approach damping depth & 260\,mm \\
+Residual bound & 4.0$^\circ$ \\
+Residual scale & 0.85 \\
+Base scale & 0.5 \\
+RGB residual width & 32 \\
+Observation width with RGB & 41 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Protocol Files}
+\label{app:protocol}
+
+The keys protocol uses task text ``Place keys into metal cup'', timeout 60\,s, and conditions for left, centre, and right key positions. The bag-clip protocol uses task text ``Place bag clip in bowl'' and conditions \texttt{clip=left}, \texttt{clip=center}, and \texttt{clip=right}. The cube protocol uses task text ``Place Rubik's cube in a bowl'' and conditions \texttt{cube=left}, \texttt{cube=center}, and \texttt{cube=right}. Each file states the binary success criterion used at scoring time. The default request of five trials per condition is below the pre-registered minimum of ten trials per condition for the powered matrix.
+
+\section{Module-to-Evidence Map}
+\label{app:modules}
+
+Appendix Table~\ref{tab:modules} lists the research modules, configuration files, sensing-node files, dashboard files, and tests. A unit test checks software behaviour. It is not counted as a manipulation trial. Infrastructure files are listed so that the implementation can be traced to a recorded outcome or to an explicit absence of a standalone score.
+
+\onecolumn
+{\scriptsize
+\input{tables/modules.tex}
+}
+
+\section{Reproduction}
+\label{app:repro}
+
+Figures and tables in this manuscript are regenerated from repository logs by
+\begin{verbatim}
+python research/scripts/make_ieee_figures.py
+\end{verbatim}
+The manuscript is compiled from \texttt{research/paper/ieee} with the IEEEtran class. Hardware setup, recording, ACT training, and protocol evaluation follow the project commands for recording, training, and scored evaluation. No new robot trial was collected for this manuscript. Reported counts are those present in the stored logs at the time of regeneration.
+
+\balance
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

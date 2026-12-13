@@ -1,88 +1,71 @@
-# ==============================================================================
-# config/hybrid_grasp.yaml
-# Phased hybrid: ACT approach -> depth pan+dive -> ACT close once near eff_target.
-# Release gated by close_ox_max and fuse_close_err_mm (avoids hover pinch).
-# Set fuse_mode: true to switch back to continuous ACT + depth delta fusion.
-# ==============================================================================
-
-# --- Mode Selection ---
+# Continuous ACT + depth fusion (blended deltas).
+# Approach (depth > enter_mm): pure ACT. Near band: fuse for final align/pinch.
+# When wrist already reads ~target but fingers are short, vertical = pure ACT.
 enabled: true
-fuse_mode: false
-align_only: true
-
-# --- Phase Timing (align_only mode) ---
+fuse_mode: true
+align_only: false
 warmup_hold_frames: 15
-act_approach_frames: 25
-enter_mm: 200.0
-align_release_frames: 4
-hold_gripper_open_until_aligned: true
-
-# --- Depth ROI & Range ---
-roi_frac: 0.30
-target_mm: 110.0
-preclose_push_mm: 12.0
-exit_mm: 350.0
-tol_mm: 8.0
-min_mm: 75.0
-max_mm: 2000.0
-
-# --- Blob Tracking (X = shoulder_pan, optional Y = wrist_flex) ---
-track_enabled: true
-track_roi_frac: 0.55
-track_band_mm: 25.0
-near_pct: 0.5
-gain_deg_per_norm: 12.0
-max_lateral_delta_deg: 2.5
-center_pan_limit_deg: 12.0
-lateral_joints: [shoulder_pan]
-lateral_signs:
-  shoulder_pan: -1.0
-close_ox_bias: 0.0
-close_ox_max: 0.14
-
-track_oy: false
-oy_joints: [wrist_flex]
-oy_signs:
-  wrist_flex: 1.0
-gain_oy_deg_per_norm: 8.0
-close_oy_max: 0.0
-
-# --- Vertical Depth Servoing (used in fuse_mode / legacy state machine) ---
-gain_deg_per_mm: 0.35
-vertical_joints: [shoulder_lift, elbow_flex]
-joint_signs:
-  shoulder_lift: 1.0
-  elbow_flex: 1.0
-max_delta_deg: 5.0
-center_before_depth: false
-freeze_while_centering: false
-approach_dampen: 1.0
-
-# --- Continuous Fusion (used when fuse_mode: true) ---
-fuse_act_weight: 0.55
-fuse_vert_min_err_mm: 10.0
+# Near-band blend only (approach is ACT-only). Depth nudges pan/lift when close.
+fuse_act_weight: 0.85
+fuse_vert_min_err_mm: 25.0
 fuse_lateral_boost: 0.30
-fuse_force_open: true
+# Corrected front-surface depth at grasp is about 155mm. Close only near that.
 fuse_close_err_mm: 14.0
 smooth_alpha: 0.60
 max_step_deg: 6.0
 max_gripper_step: 10.0
 
-# --- Gripper, Grasp Detection & Retry ---
+roi_frac: 0.3
+# Depth fuse starts at/below this; farther = ACT approach only.
+# Corrected readings start near 360mm, so approach stays ACT until the scene is close.
+enter_mm: 200.0
+# Front-surface depth when the jaws open onto the object, not the finger-pad depth.
+target_mm: 155.0
+preclose_push_mm: 0.0
+exit_mm: 350.0
+tol_mm: 8.0
+min_mm: 105.0
+max_mm: 2000.0
+gain_deg_per_mm: 0.40
+vertical_joints: [shoulder_lift, elbow_flex]
+joint_signs:
+  shoulder_lift: 1.0
+  elbow_flex: 1.0
+max_delta_deg: 5.0
+max_lateral_delta_deg: 2.5
+center_pan_limit_deg: 0.0
+
 close_gripper: false
+# Recorded demos: low angle = closed, high angle = open.
 binary_gripper: false
 gripper_closed: 0.0
 gripper_open: 100.0
 hold_close_frames: 40
+approach_dampen: 1.0
+# Empty pinch → back off + retry; HELD → pure ACT place-in-bowl.
 detect_grasp: true
 stall_gap: 4.0
 empty_grip_max: 25.0
+gripper_stable_tol: 1.5
 open_seen_min: 40.0
 place_release_min: 45.0
 place_max_step_deg: 8.0
-close_settle_frames: 8
+close_settle_frames: 12
 reopen_frames: 20
-reopen_retreat_deg: 2.0
+reopen_retreat_deg: 3.0
 retry_on_miss: 2
 depth_confirm: false
 depth_confirm_tol_mm: 40.0
+
+track_enabled: true
+track_roi_frac: 0.55
+track_band_mm: 25.0
+gain_deg_per_norm: 14.0
+lateral_joints: [shoulder_pan]
+lateral_signs:
+  shoulder_pan: -1.0
+close_ox_bias: 0.0
+close_ox_max: 0.0
+
+center_before_depth: false
+freeze_while_centering: false

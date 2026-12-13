@@ -1,0 +1,51 @@
+# Residual SAC in MuJoCo SO-101 bag-clip → bowl (rigid proxies). No real arm / Omen.
+# Train:
+#   YES=1 INTERACTIVE=0 bash scripts/30_residual_rl_sim.sh
+#   VIEWER=1 bash scripts/30_residual_rl_sim.sh
+#
+# Wrist camera only (RGB + synthetic depth). Uses config/home_qpos.yaml + cal clamps.
+# Arm mesh from Hub pin: lerobot/so101-tabletop-mujoco@4684f500…
+# Requires: pip install mujoco
+# GL: Linux headless → MUJOCO_GL=egl; macOS → unset (viewer needs mjpython).
+
+# Same grasp law as real hybrid eval (depth target / jaws / HELD gates).
+grasp_config: config/hybrid_grasp.yaml
+
+control:
+  base_scale: 0.70
+  residual_scale: 1.0
+  low_pass_alpha: 0.2
+  auto_close: true
+
+reward:
+  w_center: 1.5
+  w_depth: 1.5
+  w_time: 0.01
+  w_grasp: 5.0
+  w_close: 3.0
+  depth_scale_mm: 200.0
+  success_bonus: 10.0
+  # Mirrored from hybrid_grasp.yaml (true metric mm in sim).
+  target_mm: 110.0
+  min_mm: 105.0
+  max_mm: 2000.0
+  tol_mm: 8.0
+
+sac:
+  prop_dim: 9
+  use_rgb: false
+  rgb_embed_dim: 32
+  rgb_size: 64
+  obs_dim: 9
+  act_dim: 6
+  hidden: 128
+  max_delta_deg: 2.5
+  gamma: 0.99
+  tau: 0.005
+  lr: 0.0003
+  alpha: 0.05
+  batch_size: 64
+  buffer_size: 50000
+  update_every: 2
+  updates_per_step: 1
+  start_learning_after: 128

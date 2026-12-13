@@ -1,0 +1,1 @@
+Visual STLs from https://github.com/CNURobotics/pinc_open_driver (PincOpen). Used render-only in MuJoCo; SO-101 jaw degrees unchanged.

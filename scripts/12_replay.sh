@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Replay a recorded episode on the FOLLOWER only (no leader, no camera).
-# Usage: EPISODE=0 bash scripts/12_replay.sh
+# Usage:
+#   EPISODE=0 bash scripts/12_replay.sh
+#   DATASET_NAME=sim_bag_clip_replay EPISODE=0 bash scripts/12_replay.sh   # after SAVE_REPLAY=1 sim
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=scripts/_common.sh

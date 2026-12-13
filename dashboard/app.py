@@ -108,7 +108,10 @@ def apply_camera_env() -> None:
         try:
             from so101.config import resolve_zmq_host, zmq_host_candidates, zmq_link_mode
 
-            CFG["zmq_host"] = resolve_zmq_host(env, port=int(CFG["zmq_port"] or "5555"))
+            # Dial the Omen directly — never the localhost relay we publish for clients.
+            CFG["zmq_host"] = resolve_zmq_host(
+                env, port=int(CFG["zmq_port"] or "5555"), allow_local_relay=False
+            )
             CFG["zmq_hosts"] = ",".join(zmq_host_candidates(env))
             CFG["link_mode"] = zmq_link_mode(CFG["zmq_host"], env)
         except ValueError:
@@ -197,6 +200,11 @@ def fresh_stream_ids(max_age_s: float = STALE_S, now: float | None = None) -> li
     return sorted(sid for sid, ts in _frame_ts.items() if ts > 0 and (t - ts) <= max_age_s)
 
 def jpeg_loop_zmq(host: str, port: int, camera_name: str) -> None:
+    """Subscribe to Omen ZMQ and republish on localhost so eval can SUB reliably.
+
+    Wi-Fi often keeps this long-lived SUB alive while new client connections to the
+    Omen fail (No route to host). Clients prefer 127.0.0.1 via resolve_zmq_host.
+    """
     global _latest_jpeg
     from so101.zmq_rgbd import apply_depth_unit_scale, decode_depth_png_b64, depth_colormap_bgr
     zmq = _zmq()
@@ -207,14 +215,36 @@ def jpeg_loop_zmq(host: str, port: int, camera_name: str) -> None:
     sock.setsockopt(zmq.RCVTIMEO, 2000)
     sock.connect(f"tcp://{host}:{port}")
 
+    relay = None
+    try:
+        relay = ctx.socket(zmq.PUB)
+        relay.setsockopt(zmq.CONFLATE, True)
+        relay.bind(f"tcp://127.0.0.1:{port}")
+        print(f"ZMQ local relay tcp://127.0.0.1:{port} ← {host}:{port}", flush=True)
+    except Exception as exc:
+        if relay is not None:
+            try:
+                relay.close(0)
+            except Exception:
+                pass
+            relay = None
+        print(f"ZMQ local relay unavailable ({exc}); eval must reach Omen directly", flush=True)
+
     while not _stop.is_set():
         try:
-            data = json.loads(sock.recv_string())
+            raw = sock.recv_string()
+            data = json.loads(raw)
         except zmq.Again:
             continue
         except Exception:
             time.sleep(0.2)
             continue
+
+        if relay is not None:
+            try:
+                relay.send_string(raw)
+            except Exception:
+                pass
 
         images = data.get("images") or {}
         if not images:
@@ -254,6 +284,8 @@ def jpeg_loop_zmq(host: str, port: int, camera_name: str) -> None:
             _stats["depth_ok"] = any(k.endswith("_depth") for k in live)
             note_frame()
     sock.close(0)
+    if relay is not None:
+        relay.close(0)
 
 # Isolated capture worker to handle 3 camera devices concurrently without frame drop
 def local_camera_capture_worker(cam_id: str, index: int, width: int, height: int, fps: int) -> None:
@@ -337,12 +369,15 @@ def session_state() -> str:
     recording = process_running("so101 record") or process_running("lerobot-record")
     teleop = process_running("lerobot-teleoperate")
     evaluating = process_running("so101 eval")
+    distilling = process_running("so101 distill")
     age = time.time() - _stats["last_ts"] if _stats["last_ts"] else 1e9
     omen_up = tcp_ok(CFG["zmq_host"], int(CFG.get("zmq_port") or "5555")) if CFG["backend"] == "zmq" else age < 2
     if recording:
         return "RECORDING"
     if evaluating:
         return "EVAL"
+    if distilling:
+        return "DISTILL"
     if teleop:
         return "TELEOP"
     if not omen_up and age > 3:
@@ -350,7 +385,7 @@ def session_state() -> str:
     return "IDLE"
 
 def elapsed_s(state: str) -> float:
-    if state not in {"TELEOP", "RECORDING", "EVAL"}:
+    if state not in {"TELEOP", "RECORDING", "EVAL", "DISTILL"}:
         return 0.0
     ts, _ = last_banner()
     if not ts:
@@ -424,6 +459,8 @@ def api_status():
             "port": port,
             "link_mode": CFG.get("link_mode") or "unknown",
             "reachable": tcp_ok(host, port) if CFG["backend"] == "zmq" else age is not None and age < 3,
+            "relay_host": "127.0.0.1" if CFG["backend"] == "zmq" else "",
+            "relay_reachable": tcp_ok("127.0.0.1", port) if CFG["backend"] == "zmq" else False,
             "last_frame_age_s": age,
             "fps": round(_stats["fps"], 1),
             "frames": _stats["n"],
@@ -437,6 +474,7 @@ def api_status():
         "v1": True,
         "hint": (
             "Dashboard streams every RGB/depth view from camera.env; joints while record/eval. "
+            "Eval/record prefer the localhost ZMQ relay (127.0.0.1) when the dashboard is up. "
             "Offline tiles mean that stream key is missing from the Omen ZMQ packet "
             "(or the local OpenCV camera index map when CAMERA_BACKEND=opencv)."
         ),
@@ -549,6 +587,7 @@ def _operator_listening() -> bool:
         process_running("so101 record")
         or process_running("so101 dagger")
         or process_running("so101 eval")
+        or process_running("so101 distill")
         or process_running("so101 residual-rl")
         or process_running("so101 residual_rl")
         or process_running("so101 pseudo-dagger")

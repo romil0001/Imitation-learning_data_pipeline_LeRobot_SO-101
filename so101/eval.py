@@ -214,6 +214,8 @@ def run_eval_loop(
                 depths = {}
                 for dname in record_depth_names:
                     z = depth_source.latest_depth(dname)
+                    if z is None and hasattr(depth_source, "wait_for_depth"):
+                        z = depth_source.wait_for_depth(dname, timeout_s=8.0)
                     if z is None:
                         raise RuntimeError(f"No depth frame yet for {dname!r}")
                     depths[dname] = z
@@ -222,6 +224,8 @@ def run_eval_loop(
                     depth_u16 = next(iter(depths.values()))
             else:
                 depth_u16 = depth_source.latest_depth(depth_camera_name)
+                if depth_u16 is None and hasattr(depth_source, "wait_for_depth"):
+                    depth_u16 = depth_source.wait_for_depth(depth_camera_name, timeout_s=8.0)
                 if depth_u16 is None:
                     raise RuntimeError(f"No depth frame yet for {depth_camera_name!r}")
         qpos = qpos_from_obs(obs)
@@ -285,6 +289,7 @@ def _load_eval_policy(
     low_pass_alpha: float | None = None,
     freespace_scale: float | None = None,
     residual_checkpoint: str = "",
+    gemini_config: str = "",
 ) -> Any:
     from so101.algorithms import LoadContext, load_policy
     from so101.recipe import default_gemfuse_recipe_path
@@ -313,6 +318,7 @@ def _load_eval_policy(
         low_pass_alpha=low_pass_alpha,
         freespace_scale=freespace_scale,
         residual_checkpoint=residual_checkpoint,
+        gemini_config=gemini_config,
     )
     return load_policy(policy_kind, ctx)
 
@@ -339,6 +345,7 @@ def eval_from_env(
     low_pass_alpha: float | None = None,
     freespace_scale: float | None = None,
     residual_checkpoint: str = "",
+    gemini_config: str = "",
     save_successes: bool = True,
     success_dataset: str = "",
 ) -> int:
@@ -396,6 +403,7 @@ def eval_from_env(
         low_pass_alpha=low_pass_alpha,
         freespace_scale=freespace_scale,
         residual_checkpoint=residual_checkpoint,
+        gemini_config=gemini_config,
     )
     use_depth = bool(getattr(getattr(policy_obj, "cfg", None), "use_depth", False))
     depth_name = getattr(getattr(policy_obj, "cfg", None), "depth_camera_name", "wrist")
@@ -461,7 +469,12 @@ def eval_from_env(
     if use_depth:
         from so101.zmq_rgbd import LatestZMQRGBD
 
-        depth_source = LatestZMQRGBD(cam0.zmq_host, cam0.zmq_port)
+        from so101.config import resolve_depth_zmq_host
+
+        depth_host = resolve_depth_zmq_host(cam0.zmq_host, cam0.zmq_port)
+        if depth_host != cam0.zmq_host:
+            print(f"Depth: reading from {depth_host}:{cam0.zmq_port} because {cam0.zmq_host} has no depth", flush=True)
+        depth_source = LatestZMQRGBD(depth_host, cam0.zmq_port)
     try:
         home = _dataset_home_qpos(root, dataset_name)
         rest_pose = move_to_rest(follower, root, fallback=home, sleep=time.sleep)
@@ -496,7 +509,14 @@ def eval_from_env(
                     f"({', '.join(success_ds.meta.depth_names())})",
                     flush=True,
                 )
-                depth_source = LatestZMQRGBD(cam0.zmq_host, cam0.zmq_port)
+                from so101.config import resolve_depth_zmq_host
+
+                depth_host = resolve_depth_zmq_host(cam0.zmq_host, cam0.zmq_port)
+                print(
+                    f"Depth: reading from {depth_host}:{cam0.zmq_port} (cameras on {cam0.zmq_host})",
+                    flush=True,
+                )
+                depth_source = LatestZMQRGBD(depth_host, cam0.zmq_port)
             kw = dict(
                 protocol=loaded,
                 follower=follower,

@@ -26,6 +26,48 @@ class _StubBase:
         return out
 
 
+def test_hybrid_grasp_config_matches_corrected_depth() -> None:
+    from so101.grasp_config import load_grasp_config
+
+    cfg = load_grasp_config("config/hybrid_grasp.yaml")
+    assert cfg.ignore_gripper_depth is True
+    assert cfg.enter_mm == 200.0
+    assert cfg.target_mm == 155.0
+    assert cfg.preclose_push_mm == 0.0
+    assert cfg.fuse_close_err_mm == 14.0
+    assert cfg.gripper_open > cfg.gripper_closed
+    assert cfg.gripper_closed == 0.0
+    assert cfg.gripper_open == 100.0
+
+
+def test_hybrid_closes_at_corrected_contact_depth() -> None:
+    from so101.depth_grasp import DepthGraspController
+    from so101.grasp_config import load_grasp_config
+
+    cfg = load_grasp_config("config/hybrid_grasp.yaml")
+    cfg.warmup_hold_frames = 0
+    cfg.smooth_alpha = 1.0
+    cfg.max_gripper_step = 100.0
+    cfg.track_enabled = False
+    cfg.detect_grasp = False
+    ctrl = DepthGraspController(cfg)
+    open_state = np.array([0, -100, 0, 0, 0, 80.0], dtype=np.float32)
+    far = np.full((48, 64), 340, dtype=np.uint16)
+    ctrl.override(open_state, open_state, far)
+    assert ctrl.phase == "act_approach"
+    near = np.full((48, 64), 155, dtype=np.uint16)
+    action = open_state.copy()
+    out = ctrl.override(action, open_state, near)
+    assert ctrl.phase == "fuse"
+    assert float(out[5]) < 80.0
+    # Finger-pad depth is no longer the contact reading, so it must not pinch.
+    ctrl = DepthGraspController(cfg)
+    ctrl.override(open_state, open_state, far)
+    finger = np.full((48, 64), 126, dtype=np.uint16)
+    out_finger = ctrl.override(action, open_state, finger)
+    assert float(out_finger[5]) > 50.0
+
+
 def test_hybrid_uses_depth_near_object() -> None:
     base = _StubBase()
     cfg = DepthGraspConfig(

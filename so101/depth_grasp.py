@@ -53,6 +53,9 @@ class DepthGraspConfig:
     track_enabled: bool = True
     track_roi_frac: float = 0.7
     track_band_mm: float = 40.0
+    # Wrist fingers sit at a nearly fixed near depth and otherwise become the
+    # nearest blob. Ignore those side pads and measure the surface in front.
+    ignore_gripper_depth: bool = True
     # Percentile used as "nearest" depth. 0 = absolute min (legacy). A small value
     # (e.g. 0.5-1) rejects single flying pixels, but can lock onto the table if the
     # object covers less than that fraction of the ROI.
@@ -92,7 +95,7 @@ class DepthGraspConfig:
     oy_signs: dict[str, float] = field(default_factory=lambda: {"wrist_flex": 1.0})
     gain_oy_deg_per_norm: float = 10.0
     # Only command fully open OR fully closed (no ACT half-pinch).
-    # Joint units on this arm: gripper_open≈100 (wide), gripper_closed≈0 (shut).
+    # This arm's demos: low % = open, high % = closed (see hybrid_grasp.yaml).
     binary_gripper: bool = True
     # Require depth+center OK for this many consecutive frames before closing.
     close_settle_frames: int = 0
@@ -127,11 +130,13 @@ class DepthGraspConfig:
     fuse_lateral_boost: float = 0.25
     # Fuse: force jaws open until open_seen (ACT often stays mid-shut from home).
     fuse_force_open: bool = True
-    # After open_seen, drive shut once |depth−eff_target| ≤ this (mm). Breaks hover
-    # when ACT never pinches; empty→retry / HELD→PLACE still apply.
-    fuse_close_err_mm: float = 22.0
+    # After open_seen, drive shut once |depth−eff_target| ≤ this (mm). Keep tight:
+    # home wrist often reads ~120–130mm (err≈+25 vs eff_target) — that must NOT pinch.
+    fuse_close_err_mm: float = 12.0
     # Fuse empty-pinch: evaluate once measured gripper drops to this (joint units).
     empty_grip_max: float = 25.0
+    # |Δmeasured| above this resets the pinch settle counter (mid-close ≠ HELD).
+    gripper_stable_tol: float = 1.5
     # Must see jaws this open before empty/HELD detect (avoids false HELD at home).
     open_seen_min: float = 40.0
     # After HELD: pure ACT place; keep shut until ACT commands ≥ this.
@@ -216,6 +221,7 @@ class DepthGraspConfig:
             "fuse_force_open": self.fuse_force_open,
             "fuse_close_err_mm": self.fuse_close_err_mm,
             "empty_grip_max": self.empty_grip_max,
+            "gripper_stable_tol": self.gripper_stable_tol,
             "open_seen_min": self.open_seen_min,
             "place_release_min": self.place_release_min,
             "place_max_step_deg": self.place_max_step_deg,
@@ -245,6 +251,66 @@ def median_roi_depth_mm(
     return float(np.median(valid))
 
 
+def _finger_pad_depth_mm(
+    depth_u16: np.ndarray,
+    *,
+    min_mm: float,
+) -> float | None:
+    """Median depth of the wrist finger pads, if both lower sides show them."""
+    z = np.asarray(depth_u16)
+    if z.ndim != 2:
+        return None
+    h, w = z.shape
+    y0 = int(h * 0.62)
+    left = z[y0:, int(w * 0.05) : int(w * 0.38)].reshape(-1)
+    right = z[y0:, int(w * 0.62) : int(w * 0.95)].reshape(-1)
+    lo = max(float(min_mm), 90.0)
+    left_near = left[(left >= lo) & (left <= 165)]
+    right_near = right[(right >= lo) & (right <= 165)]
+    if left_near.size < 40 or right_near.size < 40:
+        return None
+    return float(np.median(np.concatenate([left_near, right_near])))
+
+
+def _front_surface_blob(
+    depth_u16: np.ndarray,
+    *,
+    min_mm: float,
+    max_mm: float,
+    band_mm: float,
+) -> tuple[float, float, float] | None:
+    """Depth of the surface in front of the fingers, ignoring the finger pads."""
+    finger_mm = _finger_pad_depth_mm(depth_u16, min_mm=min_mm)
+    if finger_mm is None:
+        return None
+    z = np.asarray(depth_u16)
+    h, w = z.shape
+    y0, y1 = int(h * 0.28), int(h * 0.92)
+    x0, x1 = int(w * 0.32), int(w * 0.68)
+    patch = z[y0:y1, x0:x1].astype(np.float32)
+    valid = (patch >= float(min_mm)) & (patch <= float(max_mm))
+    if not np.any(valid):
+        return None
+    center_med = float(np.median(patch[valid]))
+    if center_med > finger_mm + 20.0:
+        far = valid & (patch > finger_mm + 15.0)
+        if not np.any(far):
+            return None
+        near_cut = float(np.percentile(patch[far], 5.0))
+        blob = far & (patch <= near_cut + max(float(band_mm), 1.0))
+    else:
+        blob = valid
+    ys, xs = np.nonzero(blob)
+    if ys.size == 0:
+        return None
+    depth = float(np.median(patch[blob]))
+    cy = float(ys.mean()) + y0
+    cx = float(xs.mean()) + x0
+    offset_x = (cx - (w - 1) * 0.5) / max(w * 0.5, 1.0)
+    offset_y = (cy - (h - 1) * 0.5) / max(h * 0.5, 1.0)
+    return float(offset_x), float(offset_y), depth
+
+
 def nearest_depth_blob(
     depth_u16: np.ndarray,
     *,
@@ -253,6 +319,7 @@ def nearest_depth_blob(
     max_mm: float = 2000.0,
     band_mm: float = 40.0,
     near_pct: float = 0.0,
+    ignore_gripper: bool = False,
 ) -> tuple[float, float, float] | None:
     """Nearest valid depth cluster in a centered ROI.
 
@@ -263,6 +330,12 @@ def nearest_depth_blob(
     z = np.asarray(depth_u16)
     if z.ndim != 2:
         raise ValueError(f"depth must be HxW, got {z.shape}")
+    if ignore_gripper:
+        front = _front_surface_blob(
+            z, min_mm=min_mm, max_mm=max_mm, band_mm=band_mm
+        )
+        if front is not None:
+            return front
     h, w = z.shape
     rf = float(np.clip(roi_frac, 0.05, 1.0))
     rh, rw = max(1, int(h * rf)), max(1, int(w * rf))
@@ -327,6 +400,7 @@ class DepthGraspController:
         self._empty_close_frames: int = 0
         self._empty_open_left: int = 0
         self._saw_gripper_open: bool = False
+        self._prev_grip_meas: float | None = None
         self._place_mode: bool = False
         self._retry_left: int = 0
         # Align-only depth hold: reject single-frame spikes / dropouts mid-dive.
@@ -355,6 +429,7 @@ class DepthGraspController:
         self._empty_close_frames = 0
         self._empty_open_left = 0
         self._saw_gripper_open = False
+        self._prev_grip_meas = None
         self._place_mode = False
         self._retry_left = 0
         self._align_hold_mm = None
@@ -383,6 +458,7 @@ class DepthGraspController:
                 max_mm=self.cfg.max_mm,
                 band_mm=self.cfg.track_band_mm,
                 near_pct=self.cfg.near_pct,
+                ignore_gripper=bool(self.cfg.ignore_gripper_depth),
             )
             if blob is not None:
                 ox, oy, med = blob
@@ -602,6 +678,33 @@ class DepthGraspController:
         # Clip in hand → stop depth steering so ACT can carry to the bowl + release.
         if self._place_mode or self.grasp_held is True:
             return self._override_fuse_place(act, st, n)
+
+        # Approach = pure ACT. Depth fusion only once wrist is inside enter_mm.
+        enter_mm = float(self.cfg.enter_mm)
+        if med is None or float(med) > enter_mm:
+            self.phase = "act_approach"
+            out_act = act.copy()
+            if (
+                bool(self.cfg.fuse_force_open)
+                and not self._saw_gripper_open
+                and _GRIPPER_IDX < n
+            ):
+                out_act[_GRIPPER_IDX] = float(self.cfg.gripper_open)
+            if self._last_center_log != "act_approach":
+                d = f"{med:.0f}mm" if med is not None else "none"
+                print(
+                    f"[depth-grasp] ACT approach only "
+                    f"(depth={d} > enter {enter_mm:.0f}mm) "
+                    f"| {format_joint_angles(st)}",
+                    flush=True,
+                )
+                self._last_center_log = "act_approach"
+            return self._rate_limit_smooth(
+                out_act,
+                st,
+                arm_step=max(0.1, float(self.cfg.max_step_deg)),
+                grip_step=max(0.1, float(self.cfg.max_gripper_step)),
+            )
 
         act_delta = act[:n] - st[:n]
         depth_delta = np.zeros(n, dtype=np.float32)
@@ -884,6 +987,7 @@ class DepthGraspController:
             self._place_mode = False
             self._empty_close_frames = 0
             self._empty_open_left = 0
+            self._prev_grip_meas = None
             self._pan_limited = False
             self._lateral_anchor = {}
             if self.cfg.align_only and not self.cfg.fuse_mode:
@@ -939,11 +1043,31 @@ class DepthGraspController:
 
         # Ignore home/rest closed jaws until we've opened for approach.
         if not self._saw_gripper_open:
+            self._prev_grip_meas = measured
+            return out
+
+        # Command still open → approach, not a finished pinch.
+        cmd_g = float(out[_GRIPPER_IDX])
+        if abs(cmd_g - float(self.cfg.gripper_closed)) > float(self.cfg.empty_grip_max):
+            self._empty_close_frames = 0
+            self._prev_grip_meas = measured
             return out
 
         if measured > float(self.cfg.empty_grip_max):
             self._empty_close_frames = 0
+            self._prev_grip_meas = measured
             return out
+
+        # Mid-close: measured still slamming shut — wait until jaws stall.
+        stable_tol = max(0.0, float(self.cfg.gripper_stable_tol))
+        if (
+            self._prev_grip_meas is not None
+            and abs(measured - float(self._prev_grip_meas)) > stable_tol
+        ):
+            self._empty_close_frames = 0
+            self._prev_grip_meas = measured
+            return out
+        self._prev_grip_meas = measured
 
         self._empty_close_frames += 1
         need = max(3, int(self.cfg.close_settle_frames) if self.cfg.close_settle_frames else 5)

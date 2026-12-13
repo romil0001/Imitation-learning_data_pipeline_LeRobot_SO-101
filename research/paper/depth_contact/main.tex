@@ -1,0 +1,422 @@
+\documentclass[journal]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{cite}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+\graphicspath{{figures/}}
+
+\begin{document}
+
+\title{Where Geometry Enters Control: Metric Wrist Depth as a Contact Proxy for Imitation-Learned Grasping on Force-Blind, Position-Controlled Manipulators}
+
+\author{Romil~Modi%
+\thanks{R.~Modi is with the SO-101 Visuomotor Manipulation project.}}
+
+\markboth{Manuscript, December 2026}%
+{Modi: Where Geometry Enters Control}
+
+\maketitle
+
+\begin{abstract}
+Imitation-learned policies on low-cost, position-controlled arms fail most often in the last centimetres of a grasp. The usual remedy on research arms is a residual or corrective controller conditioned on wrist force. The SO-101 follower studied here has no force or torque sensor. We ask whether a single metric wrist-depth stream can stand in for that missing contact signal, and whether the answer depends on where the depth enters the control loop. We formalize depth-gated grasping as a switched policy: a frozen RGB policy owns free-space motion, and a depth law can take the contact phase. The same stream can instead be used as an input to action-chunking, or as a teacher whose contact-phase corrections are distilled into an RGB policy. We specify the comparison, the trial budget, and the decision rules before scoring. The powered comparison has not been completed. Existing protocol logs contain 231 scored trials and 21 successes. We report those logs only as development history. They do not decide where geometry should enter control.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Imitation learning, visuomotor control, metric depth, contact, action chunking, robot evaluation.
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+Behaviour cloning from teleoperated demonstrations is a practical way to obtain a visuomotor policy on a low-cost arm. Action-chunking transformers~\cite{zhao2023act}, diffusion policies~\cite{chi2023diffusion}, and compact vision-language-action models~\cite{shukor2025smolvla} can be trained from tens of episodes. On SO-101 hardware, independent evaluations find that failures concentrate at the grasp. Grasp instability appears in most failed trials of ACT and SmolVLA, and recovery after a failed grasp is uncommon~\cite{yu2026so101}. Across a larger task set on the same class of arm, ACT and SmolVLA remain well below the success rates of larger pretrained policies~\cite{armnetbench2026}.
+
+The failures sit in the contact phase: the final descent, closure, and the first part of the lift. Methods that correct this phase on research arms condition a residual or a corrective policy on wrist force or wrench~\cite{xu2025crdagger,forcerft2026,luo2024hilserl}. A low-cost servo arm does not provide that signal. Its servos track absolute joint targets. Contact has to be inferred from cameras, proprioception, and, on this cell, metric depth.
+
+We mount an Intel RealSense D405 on the follower wrist. The camera returns metric depth aligned to the wrist colour image. Our question is not whether a depth map can be stored with a demonstration. It is whether that depth improves grasp reliability, and whether the improvement depends on the point at which geometry enters control.
+
+\begin{quote}
+On a force-blind, position-controlled manipulator, metric wrist depth is a candidate proxy for contact-phase feedback. Where the depth enters---as a model input, as an analytic override, or as a training-time teacher---may determine whether it helps.
+\end{quote}
+
+This is a learning question for three reasons. First, feeding depth to a behaviour-cloning policy is not uniformly beneficial. A depth-image policy has underperformed an RGB policy on several real tasks, while a compact geometric representation has done better than either~\cite{ze2024dp3}. Geometry can also be distilled into an RGB policy, which removes the sensor at test time~\cite{zhou2023spartn}. Second, a hybrid controller is a switched system. The gate that passes control from the learned policy to the contact law is currently designed by hand. Learning that gate from demonstrations is a separate question~\cite{sundaresan2024sphinx,pan2024switching}. Third, an override produces corrected contact-phase actions without a human demonstrator and without a force sensor. Those corrections can be treated as labels for dataset aggregation~\cite{ross2011dagger}.
+
+We make four contributions.
+
+\begin{enumerate}
+\item We state a grasp-height error model in which a wrist-depth statistic estimates the unobserved vertical error at closure.
+\item We write the depth-gated controller as a switched policy, and we identify the interaction between an external override and an open-loop action chunk.
+\item We specify a controlled comparison of depth as an input, as an override, and as a teacher, for ACT and for SmolVLA, under one protocol.
+\item We report the development logs that exist today, and we keep them separate from the comparison that would decide the hypotheses.
+\end{enumerate}
+
+\section{Related Work}
+
+\subsection{Policies on low-cost arms}
+
+ACT predicts a chunk of future joint targets with a conditional variational autoencoder and executes the chunk with temporal ensembling~\cite{zhao2023act}. It was designed for low-cost bimanual hardware. Diffusion Policy replaces the chunk head with a denoising process~\cite{chi2023diffusion}. SmolVLA is a compact vision-language-action model pretrained on community data and fine-tuned per cell~\cite{shukor2025smolvla}. Larger models, including $\pi_0$ and OpenVLA, address broader robot corpora~\cite{black2024pi0,kim2024openvla}. Wrist cameras are among the most useful views for behaviour cloning~\cite{hsu2022hands}. LeRobot provides the hardware drivers used at the boundary of this cell~\cite{cadene2024lerobot}.
+
+\subsection{Depth and three-dimensional inputs}
+
+Depth is not a free improvement. On four real tasks, a depth-image diffusion policy averaged lower success than the corresponding RGB policy, while a point-cloud representation performed better than both~\cite{ze2024dp3}. Corrective augmentation from novel views can close the gap between RGB and RGB-D grasping and remove the need for depth at deployment~\cite{zhou2023spartn}. Monocular depth has also been used as an explicit grasp cue~\cite{huang2025spatialrobograsp}. SpatialVLA, PointVLA, DepthVLA, and related models inject three-dimensional structure into larger backbones~\cite{qu2025spatialvla,li2025pointvla,yuan2025depthvla,rao2026augvla}. Those studies do not test a single metric wrist map on a servo arm, and they do not compare an analytic override with a learned use of the same stream.
+
+\subsection{Hybrid control, residuals, and correction}
+
+Intermittent visual servoing switches from a coarse controller to a precise one when the phase requires it~\cite{paradis2021ivs}. Other hybrids switch between a waypoint policy and a dense wrist policy, or between a vision-language-action model and a diffusion policy~\cite{sundaresan2024sphinx,pan2024switching}. Residual methods for contact-rich tasks use force, human corrections, or both~\cite{xu2025crdagger,forcerft2026,kim2026objectcentric,luo2024hilserl}. The controller studied here inverts the usual order: the learned policy handles free-space motion, and an analytic law handles the contact phase. The residual learner used elsewhere on this platform is soft actor-critic~\cite{haarnoja2018sac}. The depth law is a proportional visual servo on a scalar range feature~\cite{chaumette2006visualservo}.
+
+\subsection{Evaluation}
+
+Robot-learning evaluations should report trial counts, interval estimates, initial conditions, and whether policies were compared in the same session~\cite{kressgazit2024empirical,tri2025lbm}. Sequential tests can compare policies with fewer trials without treating repeated looks at the point estimate as independent tests~\cite{snyder2025comparison}. Pairwise real-robot comparisons stabilize only after a substantial number of trials~\cite{atreya2025roboarena}. Generalization in imitation learning scales more strongly with environment and object diversity than with repeated demonstrations of one scene~\cite{lin2025scaling}. We use Wilson intervals for binomial rates~\cite{wilson1927}.
+
+\section{Problem Formulation}
+\label{sec:problem}
+
+\subsection{Setting}
+
+We consider a six-degree-of-freedom position-controlled arm. The joint vector $\mathbf{q}_t\in\mathbb{R}^6$ contains five arm joints and a gripper. The policy observes
+\begin{equation}
+\mathbf{o}_t = \big(\mathbf{I}^{\mathrm{w}}_t,\; \mathbf{I}^{\mathrm{o}}_t,\; \mathbf{I}^{\mathrm{b}}_t,\; \mathbf{D}_t,\; \mathbf{q}_t\big),
+\end{equation}
+where $\mathbf{I}^{\mathrm{w}}$, $\mathbf{I}^{\mathrm{o}}$, and $\mathbf{I}^{\mathrm{b}}$ are wrist, overhead, and base RGB frames, and $\mathbf{D}_t$ is the metric wrist depth map in millimetres. The action $\mathbf{a}_t\in\mathbb{R}^6$ is a vector of absolute joint targets. There is no force, torque, or current feedback. The servo tracks $\mathbf{a}_t$ with its internal controller.
+
+The primary task is to place a bag clip in a bowl. A trial succeeds only if the clip is inside the bowl, the gripper is clear of the clip, and nothing is knocked over. The success criterion is written in the protocol and is not reinterpreted per trial. Conditions are left, centre, and right placement.
+
+\subsection{Action chunks}
+
+A demonstration set is recorded by leader--follower teleoperation. Leader commands are actions. Follower readings are states. ACT learns a distribution over chunks $\mathbf{a}_{t:t+K}$ and minimizes
+\begin{equation}
+\begin{split}
+\mathcal{L}_{\mathrm{ACT}}
+&=
+\mathbb{E}\big[\|\hat{\mathbf{a}}_{t:t+K}-\mathbf{a}_{t:t+K}\|_1\big] \\
+&\quad+
+\beta\,\mathrm{KL}\big(q(z\mid \mathbf{q}_t,\mathbf{a}_{t:t+K})\,\|\,\mathcal{N}(0,I)\big),
+\end{split}
+\label{eq:act}
+\end{equation}
+with $K=100$ and $\beta=10$. At deployment, the policy executes a prefix of the chunk before it replans. SmolVLA is fine-tuned on RGB and language. Depth is omitted from that export. Both policies expose the same action interface and are treated as frozen by the controllers that wrap them.
+
+\subsection{Grasp-height error}
+
+Let $z_t$ be the height of the fingertip plane above the support surface, and let $z^\star$ be the height at which closure succeeds for the target object. The policy does not observe $z_t$ directly. It must infer the height from appearance and proprioception.
+
+We reduce the wrist depth map to a scalar $d_t$. In the region-of-interest form,
+\begin{equation}
+\begin{split}
+d_t = \operatorname{median}\big\{&\mathbf{D}_t[u,v] : (u,v)\in\mathcal{R},\\
+&d_{\min}\le \mathbf{D}_t[u,v]\le d_{\max}\big\},
+\end{split}
+\label{eq:roi}
+\end{equation}
+where $\mathcal{R}$ is a centred window. The shipped controller can also track the nearest valid depth blob and use that range as the contact feature.
+
+During the final descent, we assume that the target or the surface beneath it occupies the measurement region, that the optical axis is approximately aligned with the approach, and that a usable fraction of the region returns valid depth. Under that assumption,
+\begin{equation}
+d_t = z_t + \delta_{\mathrm{cam}} + \eta_t,
+\end{equation}
+where $\delta_{\mathrm{cam}}$ is the fixed offset from the camera to the fingertip plane and $\eta_t$ is sensor noise. The observable error
+\begin{equation}
+e_t = d_t - d^\star
+\label{eq:err}
+\end{equation}
+is then an estimate of the unobservable height error $z_t-z^\star$. This is the sense in which depth is a contact proxy. It does not measure force. It measures a geometric error whose correction a force signal would otherwise drive. When the measurement region is invalid, the controller can abstain.
+
+\subsection{Hybrid control as a switched policy}
+
+Let $\pi_\theta$ be a frozen base policy and let $c_\psi$ be a contact law. A depth-gated hybrid is
+\begin{equation}
+\mathbf{a}_t = (1-g_t)\,\pi_\theta(\mathbf{o}_t) + g_t\,c_\psi\big(\pi_\theta(\mathbf{o}_t),\mathbf{q}_t,d_t\big),
+\label{eq:hybrid}
+\end{equation}
+where $g_t\in\{0,1\}$ depends on the depth history, the state history, and a discrete phase. The contact law acts on the vertical joints and, when tracking is enabled, on shoulder pan:
+\begin{equation}
+\begin{split}
+\Delta q_j
+&=
+\mathrm{clip}\big(\sigma_j \kappa e_t,\, -\Delta_{\max},\, \Delta_{\max}\big), \\
+&\qquad j\in\{\text{lift},\text{elbow}\}.
+\end{split}
+\label{eq:law}
+\end{equation}
+The shipped bag-clip controller does not fully overwrite the base action. It fuses the depth correction with the policy action. The base action remains the dominant term, with fusion weight 0.85.
+
+\subsection{Failure modes of a threshold gate}
+
+A gate that depends on $d_t$ alone can fire whenever an object enters the measurement region below the entry depth, including during transport or placement. Gripper state, the rate of change of depth, and the base policy's predicted gripper trajectory are available and are unused by that gate.
+
+Action chunking creates a second failure mode. The base policy executes a chunk planned at an earlier step. If the override moves the arm during that chunk, the remaining actions were planned for a trajectory the arm is no longer on. After control returns, those stale actions can undo the correction or produce a discontinuity at the next replan. Temporal ensembling averages overlapping chunks and does not remove the mismatch. Flushing the action queue on phase exit, or blending the policy action back over a short window, are candidate remedies. They are part of the controller design, not a scored result in the current logs.
+
+\section{Method}
+\label{sec:method}
+
+The same depth stream can enter the learning problem in three primary places. A fourth use, a learned gate, is secondary.
+
+\subsection{Depth as an analytic override}
+
+The hybrid in~\eqref{eq:hybrid} wraps a frozen ACT or SmolVLA policy. On the shipped fusion configuration, approach remains with the base policy while the measured range is above the entry depth. Near contact, the depth correction is blended with the base action. The stored parameters are entry depth 200\,mm, target depth 155\,mm, exit depth 350\,mm, tolerance 8\,mm, vertical gain 0.40\,deg/mm, and a per-step limit of 5$^\circ$. The region-of-interest fraction is 0.30. Lateral tracking maps the blob offset onto shoulder pan. Grasp detection uses the residual between the commanded and measured gripper after closure. An empty pinch can reopen and retry, up to two retries. After a held grasp, placement returns to the base policy. Gripper closure is not forced by the fusion flag.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{hybrid_control}
+\caption{Depth-assisted contact control. The frozen policy owns free-space motion. The depth law corrects the contact phase and then returns control. The diagram shows the implemented division of control. It is not a success measurement.}
+\label{fig:hybrid}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.86\columnwidth]{chunk_override}
+\caption{An external contact correction can leave the base policy executing actions planned before the correction. The figure is a schematic of that interaction.}
+\label{fig:chunk}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.78\columnwidth]{controller_response}
+\caption{Closed-loop response of the depth contact law against a one-dimensional plant. The curve checks that the implemented law descends, converges, and closes. It is not a robot success rate.}
+\label{fig:ctrl}
+\end{figure}
+
+\subsection{Depth as an observation}
+
+ACT can encode a wrist depth map and concatenate the resulting tokens with the image tokens before the transformer encoder. The policy is then trained end to end on RGB-D episodes. SmolVLA is not given a depth adapter in the primary comparison. A depth input can help only if the demonstration set is large enough for the new encoder, and prior results suggest that raw depth can also increase variance~\cite{ze2024dp3}.
+
+\subsection{Depth as a teacher}
+
+Every hybrid rollout produces pairs in which the contact-phase actions were produced by the analytic law. Following dataset aggregation~\cite{ross2011dagger}, we can add those corrected steps to the demonstration set and retrain an RGB-only ACT policy. The resulting policy sees no depth at test time. The geometric correction is distilled into the visual policy.
+
+A related collector, depth pseudo-DAgger, nudges pan and lift joints while the base policy acts, using a wrist-depth blob. Frames whose correction exceeds a small threshold are stored. Human-gated DAgger stores only operator corrections on states the policy visited~\cite{kelly2019hgdagger}. These collectors exist. They are not substitutes for the scored teacher comparison.
+
+\subsection{Secondary gate}
+
+A threshold gate can be replaced by a learned gate over depth, depth rate, valid-pixel fraction, joint state, and the base policy's predicted gripper trajectory. On this platform, a related skill router has been fit to near and place labels. That fit is not a scored gate comparison, and the demonstration labels do not cover the far and mid phases. We therefore leave the learned gate outside the primary claim.
+
+\section{Experimental Design}
+\label{sec:design}
+
+\subsection{Platform}
+
+The cell is a pair of SO-101 arms. The leader is used for teleoperation. The follower is the plant. Each arm has six STS3215 servos. A D405 on the follower wrist provides RGB and metric depth. A second D405 near the base provides RGB and optional depth. A USB camera provides the overhead view. Camera capture runs on a separate computer and is streamed to the control computer. The client prefers a direct Ethernet link and falls back to Wi-Fi.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.32\columnwidth]{bagclip_hw_side}
+\includegraphics[width=0.32\columnwidth]{bagclip_hw_front}
+\includegraphics[width=0.32\columnwidth]{bagclip_hw_close}
+\caption{The bag-clip cell. The side, front, and close views show the follower, the bowl, and the wrist camera. These photographs document the apparatus.}
+\label{fig:hw}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.32\columnwidth]{bagclip_overhead}
+\includegraphics[width=0.32\columnwidth]{bagclip_wrist}
+\includegraphics[width=0.32\columnwidth]{bagclip_wrist_depth}
+\caption{Overhead RGB, wrist RGB, and wrist depth during bag-clip evaluation. The depth map is the source of the scalar contact feature.}
+\label{fig:obs}
+\end{figure}
+
+The bag-clip corpus contains 48 teleoperated episodes with wrist, overhead, and base RGB and metric wrist depth. An idle-trimmed copy keeps the 48 episodes and shortens the stored trajectories. Demonstrations are stored as follower state, leader action, timestamps, camera video, and wrist depth in millimetres.
+
+\subsection{Comparison}
+
+Every row uses the same cell, cameras, task string, and operator script. Table~\ref{tab:rows} lists the primary comparison. The primary task for this manuscript is bag-clip-in-bowl, because that is the task with the current demonstrations and development logs. The earlier keys-in-cup protocol remains the historical pre-registered task. Moving the primary endpoint to bag-clip requires a written amendment before scored trials begin.
+
+\begin{table}[!t]
+\caption{Primary comparison. Outcomes are not yet scored under the budget below.}
+\label{tab:rows}
+\centering
+\scriptsize
+\begin{tabular}{@{}llll@{}}
+\toprule
+Row & Base policy & Depth use & Status \\
+\midrule
+A1 & ACT & none & not yet scored \\
+A2 & ACT & input tokens & not yet scored \\
+A3 & ACT + hybrid & override & not yet scored \\
+A5 & ACT, RGB only & distilled teacher & not yet scored \\
+S1 & SmolVLA & none & not yet scored \\
+S2 & SmolVLA + hybrid & override & not yet scored \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[
+  node distance=4mm and 5mm,
+  box/.style={draw, align=center, inner sep=3pt, font=\scriptsize, minimum height=7mm},
+  arr/.style={-{Latex}, thick}
+]
+\node[box] (a1) {A1\\ACT};
+\node[box, right=of a1] (a2) {A2\\depth input};
+\node[box, right=of a2] (a3) {A3\\override};
+\node[box, below=of a1] (a5) {A5\\distilled};
+\node[box, below=of a2] (s1) {S1\\SmolVLA};
+\node[box, below=of a3] (s2) {S2\\override};
+\node[box, below=8mm of s1] (out) {same protocol, interleaved trials};
+\draw[arr] (a1) -- (a2);
+\draw[arr] (a2) -- (a3);
+\draw[arr] (a3) -- (s2);
+\draw[arr] (a1) -- (a5);
+\draw[arr] (s1) -- (s2);
+\draw[arr] (a5) -- (out);
+\draw[arr] (s1) -- (out);
+\end{tikzpicture}
+\caption{Primary rows of the depth comparison. Each row is evaluated under the same bag-clip protocol. The diagram specifies the comparison. It does not report scored outcomes.}
+\label{fig:rows}
+\end{figure}
+
+\subsection{Budget and procedure}
+
+We require at least 30 in-distribution trials per row, with 10 trials at each placement. The sequential cap is 60 in-distribution trials per row. Thirty trials give useful power for a large gap and remain underpowered for a 20-point gap, so effects below that size stay exploratory unless the sequential test terminates.
+
+Rows are interleaved within a session. The arm returns to the home pose before every trial. The scene is reset to the placement marks, and the initial frame is stored with the trial log. Controller parameters are fixed on ten unscored rollouts before the first scored trial. Each learned policy is the best-validation checkpoint from one training run. The checkpoint is not swapped after scoring starts.
+
+Per trial, we record binary success, a primary failure class, recovery opportunities and successes, time to first closure, steps, and, for hybrid rows, the depth error at closure. Failure classes are grasp instability, repetition loop, state mismatch, precision misalignment, false trigger, and stale chunk.
+
+A secondary out-of-distribution set is reserved for rows that remain of interest after the in-distribution comparison: a table raised by 2\,cm, a larger object, and two distractors, at 10 trials per condition.
+
+\subsection{Analysis}
+
+The primary estimand is the in-distribution success-rate difference between a row and its baseline. Success is reported as successes over trials. Every rate is shown with a 95\% Wilson interval. Pairwise comparisons use a two-sided Fisher exact test. A Beta posterior reports the probability that one success rate exceeds the other. Sequential stopping, not a peek at the point estimate, decides whether to stop before the cap.
+
+The hybrid is supported only if its gain over the frozen base is at least 20 points, the sequential test has terminated in its favour, and the gain is concentrated in grasp-instability trials. Depth as an input is treated as unhelpful in distribution if the interval on the difference covers zero or favours RGB. The distilled policy is supported if it recovers at least half of the hybrid's in-distribution gain. A result that misses its rule is reported in full. The rules are not relaxed after the data are seen.
+
+\section{Current Evidence}
+\label{sec:evidence}
+
+The comparison in Table~\ref{tab:rows} has not been scored. The logs that exist are development trials. They mix policies, checkpoints, and incomplete condition grids. We summarize them so that the present state of the cell is visible, and so that these counts are not later reused as the primary result.
+
+The evaluation tree contains 231 trial records with a binary score, of which 21 are successful. The pooled rate is 9.1\%, with a 95\% Wilson interval of 6.0\% to 13.5\%. That pool mixes tasks and policies. It is a description of the log.
+
+\begin{table}[!t]
+\caption{Exploratory protocol outcomes by task. These counts are development history, not the primary comparison.}
+\label{tab:task}
+\centering
+\scriptsize
+\input{tables/task_success.tex}
+\end{table}
+
+\begin{table}[!t]
+\caption{Exploratory outcomes by condition. No right-placement trials are present.}
+\label{tab:cond}
+\centering
+\scriptsize
+\resizebox{\columnwidth}{!}{\input{tables/condition_success.tex}}
+\end{table}
+
+\begin{table*}[!t]
+\caption{Exploratory outcomes by grouped checkpoint directory, for groups with at least three trials. Directory names do not separate hybrid trials from plain policy trials.}
+\label{tab:ckpt}
+\centering
+\scriptsize
+\resizebox{\textwidth}{!}{\input{tables/checkpoint_success.tex}}
+\end{table*}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{success_wilson}
+\caption{Exploratory success rate and 95\% Wilson interval for grouped policy directories with at least five trials. The figure summarizes incomplete development logs. It is not the depth comparison in Table~\ref{tab:rows}.}
+\label{fig:success}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{condition_coverage}
+\caption{Condition coverage of the 231 exploratory trials. Left placements dominate. Right placements are absent. The coverage is not the balanced grid required by the primary comparison.}
+\label{fig:coverage}
+\end{figure}
+
+Bag-clip logs contain 16 successes in 170 trials, or 9.4\%, with interval 5.9\% to 14.7\%. All 16 successes are left placements: 16 of 153 left trials succeeded, and 0 of 17 centre trials succeeded. Keys logs contain 0 successes in 47 trials. These rates are low, and the intervals are wide. They show that the current policies often fail. They do not show whether a depth override, a depth input, or a distilled teacher changes that failure rate.
+
+The largest grouped bag-clip directories are ACT at 7 of 60 and ACT v2 at 4 of 41. Trimmed ACT evaluation is 2 of 12, all on the left condition. Directories are grouped by checkpoint name after path prefixes are removed, so one row can contain more than one stored directory. Hybrid trials are stored under the base checkpoint name and cannot be separated by directory alone.
+
+Training loss is a diagnostic. On the trimmed bag-clip ACT run, training L1 error finishes at 0.0445 after 40\,000 steps. Validation L1 error is best at step 15\,000, with value 0.2106. We do not treat that curve as a manipulation result.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{act_training}
+\caption{Training and validation L1 error for ACT on trimmed bag-clip demonstrations. The curves are optimization diagnostics. They are not task success.}
+\label{fig:train}
+\end{figure}
+
+\section{Discussion}
+
+If the hybrid improves success and the gain sits in grasp failures, the result would support using metric depth outside the network, as a contact controller, on this embodiment. If depth tokens fail to improve ACT in distribution, the result would agree with the view that a small demonstration set does not make a raw depth input useful. If the distilled RGB policy recovers part of the hybrid gain, the controller would have acted as a teacher that can later be removed. If the hybrid does not produce the pre-declared gain, the next measurements should be lateral error, closure timing, and the stale-chunk failure, not a larger claim about depth.
+
+The development logs already show two practical limits. The condition grids are incomplete, so a left-placement rate cannot stand in for the task. Hybrid trials are not identifiable from directory names alone, so the primary comparison must record the depth use on every trial.
+
+\section{Limitations}
+
+The study uses one cell and one primary task. Success is a human binary judgement. The powered comparison has not been run, so this manuscript specifies the test and reports development history. It does not report the outcome of that test. Simulation checks and training curves are not real-robot success rates. We make no claim about other arms, other depth sensors, or out-of-distribution conditions that have not been executed.
+
+\section{Conclusion}
+
+We have posed contact-phase grasping on a force-blind SO-101 arm as a question about where metric wrist depth should enter control. The candidate uses are a model input, an analytic override, and a training teacher. The comparison, budget, and decision rules are specified. The scored comparison is still required. The existing logs, 21 successes in 231 trials, describe development performance under incomplete condition grids. They do not decide the question.
+
+\section*{Acknowledgment}
+
+The cell uses LeRobot for SO-101 hardware drivers. Dataset, training, evaluation, and control logic are local to this project.
+
+\appendices
+
+\section{Notation}
+
+\begin{table}[!h]
+\caption{Symbols used in the formulation.}
+\centering
+\scriptsize
+\begin{tabular}{@{}ll@{}}
+\toprule
+Symbol & Meaning \\
+\midrule
+$\mathbf{o}_t$ & observation at step $t$ \\
+$\mathbf{a}_t$ & joint-target action \\
+$\mathbf{q}_t$ & joint state \\
+$\mathbf{D}_t$ & wrist depth map in millimetres \\
+$d_t$, $d^\star$, $e_t$ & measured range, target range, range error \\
+$z_t$, $z^\star$ & fingertip height and closure height \\
+$g_t$ & depth gate \\
+$K$ & action-chunk length \\
+$\kappa$, $\Delta_{\max}$ & depth-servo gain and step limit \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Controller Parameters}
+
+\begin{table}[!h]
+\caption{Fusion parameters stored for the hybrid depth controller.}
+\centering
+\scriptsize
+\begin{tabular}{@{}lr@{}}
+\toprule
+Parameter & Value \\
+\midrule
+Fusion weight on the base action & 0.85 \\
+Entry depth & 200\,mm \\
+Target depth & 155\,mm \\
+Exit depth & 350\,mm \\
+Tolerance & 8\,mm \\
+Vertical gain & 0.40\,deg/mm \\
+Maximum vertical step & 5.0$^\circ$ \\
+Region-of-interest fraction & 0.30 \\
+Retries after a miss & 2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Protocol}
+
+The bag-clip protocol uses the task text ``Place bag clip in bowl'', a timeout of 60\,s, and conditions for left, centre, and right placement. Success requires the clip inside the bowl, the gripper clear of the clip, and nothing knocked over. The stored home vector is $[-2.725, -104.220, 13.978, 106.681, -4.703, 6.863]$. The protocol file requests five trials per condition. The primary comparison requires ten trials per condition, and at least 30 in-distribution trials per row.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
