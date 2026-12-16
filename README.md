@@ -129,6 +129,7 @@ Hardware setup, safety, and full command list: [`docs/reproduction.md`](docs/rep
 | Document | Contents |
 |----------|----------|
 | [`docs/algorithms.md`](docs/algorithms.md) | Setup vs ML algorithms, and how to add a policy |
+| [`docs/mathematics.md`](docs/mathematics.md) | Theorems, theories, formulas, and equations used across the project |
 | [`docs/methods.md`](docs/methods.md) | Apparatus, data schema, policies, eval protocol |
 | [`docs/outcomes.md`](docs/outcomes.md) | Outcome graphs and reported metrics |
 | [`docs/literature_review.md`](docs/literature_review.md) | Related work and the ML research gap this platform targets |
