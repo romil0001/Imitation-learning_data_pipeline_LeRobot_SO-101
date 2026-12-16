@@ -128,6 +128,33 @@ def test_record_defaults_bag_clip_task() -> None:
     assert args.task == "Place bag clip in bowl"
 
 
+def test_eval_parser_gemini_hl_flags() -> None:
+    args = build_parser().parse_args(
+        [
+            "eval",
+            "--policy",
+            "hybrid",
+            "--policy-base",
+            "smolvla",
+            "--hl-policy",
+            "gemini",
+            "--target-name",
+            "keys",
+            "--clear-prompt",
+            "push the {occluder} aside",
+            "--gemini-model",
+            "gemini-2.5-flash",
+            "--gemini-poll-s",
+            "2.0",
+        ]
+    )
+    assert args.hl_policy == "gemini"
+    assert args.target_name == "keys"
+    assert args.clear_prompt == "push the {occluder} aside"
+    assert args.gemini_model == "gemini-2.5-flash"
+    assert args.gemini_poll_s == 2.0
+
+
 def test_eval_parser_recipe_flags() -> None:
     args = build_parser().parse_args(
         [

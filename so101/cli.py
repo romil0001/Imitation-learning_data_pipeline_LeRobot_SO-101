@@ -396,6 +396,11 @@ def cmd_eval(args: argparse.Namespace) -> int:
         gemini_config=getattr(args, "gemini_config", "") or "",
         save_successes=bool(args.save_successes),
         success_dataset=args.success_dataset,
+        hl_policy=args.hl_policy,
+        clear_prompt=args.clear_prompt,
+        gemini_model=args.gemini_model,
+        gemini_poll_s=args.gemini_poll_s,
+        target_name=args.target_name,
     )
     return 0
 
@@ -828,6 +833,23 @@ def build_parser() -> argparse.ArgumentParser:
         default="",
         help="Dataset name for eval successes (default: <dataset>_eval)",
     )
+    ev.add_argument(
+        "--hl-policy",
+        default="",
+        help="Optional high-level VLM wrapper ('gemini') for two-stage language chaining",
+    )
+    ev.add_argument(
+        "--target-name",
+        default="",
+        help="Short target object name for Gemini occlusion check (defaults to --task)",
+    )
+    ev.add_argument(
+        "--clear-prompt",
+        default="",
+        help='Clearing prompt template with {occluder} (default: "pick up the {occluder} and place it to the left")',
+    )
+    ev.add_argument("--gemini-model", default="", help="Gemini model name (default: gemini-2.5-flash)")
+    ev.add_argument("--gemini-poll-s", type=float, default=None, help="Seconds between Gemini overhead polls")
     ev.add_argument("-y", "--yes", action="store_true")
     ev.set_defaults(func=cmd_eval)
 
