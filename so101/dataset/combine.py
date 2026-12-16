@@ -95,3 +95,42 @@ def combine_datasets(base: Path, corrections: Path, dest: Path) -> CombineResult
         n_corrections=n_corr,
         correction_indices=correction_indices,
     )
+
+
+def mix_datasets(sources: list[Path], dest: Path) -> Path:
+    """Concatenate multiple task datasets into one training root, preserving per-episode tasks.
+
+    Unlike ``combine_datasets`` (which tags the second dataset as ``source="dagger"``),
+    this keeps each episode's original ``source`` and ``task`` so SmolVLA can be
+    fine-tuned on a mix of primary grasp demos and clearing/push-aside demos.
+    """
+    if not sources:
+        raise ValueError("sources must contain at least one dataset path")
+    datasets = [SO101Dataset(Path(s)) for s in sources]
+    ref_meta = datasets[0].meta
+    for ds in datasets[1:]:
+        _same_layout(ref_meta, ds.meta)
+
+    dest = Path(dest)
+    if dest.exists():
+        shutil.rmtree(dest)
+    out = SO101Dataset.create(
+        dest,
+        replace(ref_meta, name=dest.name, episode_count=0),
+    )
+    index = 0
+    for ds in datasets:
+        for src_i in range(ds.meta.episode_count):
+            src = episode_dir(ds.root, src_i)
+            dst = episode_dir(out.root, index)
+            shutil.copytree(src, dst)
+            raw = json.loads((dst / "episode.json").read_text())
+            raw["index"] = index
+            if not raw.get("task"):
+                raw["task"] = ds.meta.task
+            (dst / "episode.json").write_text(json.dumps(raw, indent=2) + "\n")
+            index += 1
+    out.meta = replace(out.meta, episode_count=index)
+    out.save_meta()
+    return dest
+

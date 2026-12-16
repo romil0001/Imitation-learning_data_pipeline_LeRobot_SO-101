@@ -34,6 +34,11 @@ class LoadContext:
     replan_threshold: int | None = None
     low_pass_alpha: float | None = None
     freespace_scale: float | None = None
+    hl_policy: str = ""
+    clear_prompt: str = ""
+    gemini_model: str = ""
+    gemini_poll_s: float | None = None
+    target_name: str = ""
 
 
 @dataclass(frozen=True)
@@ -154,25 +159,32 @@ def load_policy(name: str, ctx: LoadContext) -> Any:
         v is not None
         for v in (ctx.n_action_steps, ctx.async_replan, ctx.replan_threshold, ctx.low_pass_alpha, ctx.freespace_scale)
     )
-    if not has_recipe and not has_overrides:
-        return policy
-    base_recipe = load_recipe(ctx.recipe) if has_recipe else RecipeConfig(
-        name="cli",
-        n_action_steps=None,
-        async_replan=False,
-        low_pass_alpha=0.0,
-        freespace_scale=1.0,
-    )
-    recipe = merge_recipe_with_ctx(
-        base_recipe,
-        n_action_steps=ctx.n_action_steps,
-        async_replan=ctx.async_replan,
-        replan_threshold=ctx.replan_threshold,
-        low_pass_alpha=ctx.low_pass_alpha,
-        freespace_scale=ctx.freespace_scale,
-        checkpoint=ctx.checkpoint,
-    )
-    return apply_inference_recipe(policy, recipe)
+    if has_recipe or has_overrides:
+        base_recipe = load_recipe(ctx.recipe) if has_recipe else RecipeConfig(
+            name="cli",
+            n_action_steps=None,
+            async_replan=False,
+            low_pass_alpha=0.0,
+            freespace_scale=1.0,
+        )
+        recipe = merge_recipe_with_ctx(
+            base_recipe,
+            n_action_steps=ctx.n_action_steps,
+            async_replan=ctx.async_replan,
+            replan_threshold=ctx.replan_threshold,
+            low_pass_alpha=ctx.low_pass_alpha,
+            freespace_scale=ctx.freespace_scale,
+            checkpoint=ctx.checkpoint,
+        )
+        policy = apply_inference_recipe(policy, recipe)
+    hl = ctx.hl_policy.strip().lower()
+    if hl:
+        if hl != "gemini":
+            raise ValueError(f"Unknown hl_policy {ctx.hl_policy!r}; expected 'gemini'")
+        from so101.algorithms.loaders import wrap_gemini_hl
+
+        policy = wrap_gemini_hl(policy, ctx)
+    return policy
 
 
 def train_algorithm(ctx: TrainContext) -> Any:

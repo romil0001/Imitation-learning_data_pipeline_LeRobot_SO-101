@@ -2,7 +2,13 @@
 
 from __future__ import annotations
 
-from so101.algorithms.loaders import load_act, load_hybrid, load_smolvla, train_act
+from so101.algorithms.loaders import (
+    load_act,
+    load_gemini_smolvla,
+    load_hybrid,
+    load_smolvla,
+    train_act,
+)
 from so101.algorithms.registry import Algorithm
 
 
@@ -112,6 +118,17 @@ def builtin_algorithms() -> list[Algorithm]:
             ),
             module="so101.hybrid_policy",
             load=load_hybrid,
+        ),
+        Algorithm(
+            name="gemini-hl",
+            family="setup",
+            summary="Gemini VLM overhead chaining (clear occluder -> grasp target) driving a VLA policy.",
+            run=(
+                "python -m so101 eval --policy gemini-hl "
+                '--task "pick up the keys and put them in the bowl"'
+            ),
+            module="so101.gemini_hl_policy",
+            load=load_gemini_smolvla,
         ),
         Algorithm(
             name="protocol",

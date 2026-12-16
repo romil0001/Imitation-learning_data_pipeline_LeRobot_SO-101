@@ -111,6 +111,39 @@ def load_hybrid(ctx: LoadContext) -> Any:
     return HybridGraspPolicy(base, grasp_cfg=load_grasp_config(ctx.grasp_config or None))
 
 
+def wrap_gemini_hl(policy: Any, ctx: LoadContext) -> Any:
+    """Wrap a loaded policy with GeminiHLPolicy for two-stage language chaining."""
+    from so101.gemini_hl_policy import GeminiHLConfig, GeminiHLPolicy
+
+    if isinstance(policy, GeminiHLPolicy):
+        return policy
+    cfg_kwargs: dict[str, Any] = {
+        "target_task": ctx.task or "Place keys into metal cup",
+        "camera_names": tuple(ctx.camera_names),
+    }
+    if ctx.target_name.strip():
+        cfg_kwargs["target_name"] = ctx.target_name.strip()
+    if ctx.clear_prompt.strip():
+        cfg_kwargs["clear_prompt_template"] = ctx.clear_prompt.strip()
+    if ctx.gemini_model.strip():
+        cfg_kwargs["model"] = ctx.gemini_model.strip()
+    if ctx.gemini_poll_s is not None:
+        cfg_kwargs["poll_interval_s"] = float(ctx.gemini_poll_s)
+    return GeminiHLPolicy(policy, cfg=GeminiHLConfig(**cfg_kwargs))
+
+
+def load_gemini_smolvla(ctx: LoadContext) -> Any:
+    """Load SmolVLA (with optional HybridGraspPolicy when grasp_config is set) + GeminiHLPolicy."""
+    if ctx.grasp_config.strip():
+        from dataclasses import replace
+
+        base_ctx = replace(ctx, policy_base="smolvla")
+        base = load_hybrid(base_ctx)
+    else:
+        base = load_smolvla(ctx)
+    return wrap_gemini_hl(base, ctx)
+
+
 def resolve_act_backend(algo: str, backend: str) -> str:
     """``act-jax`` always trains the Flax tiny backbone. ``--backend jax`` on ``act`` does the same."""
     chosen = "jax" if algo == "act-jax" else backend

@@ -91,6 +91,11 @@ def _load_eval_policy(
     replan_threshold: int | None = None,
     low_pass_alpha: float | None = None,
     freespace_scale: float | None = None,
+    hl_policy: str = "",
+    clear_prompt: str = "",
+    gemini_model: str = "",
+    gemini_poll_s: float | None = None,
+    target_name: str = "",
 ) -> Any:
     from so101.algorithms import LoadContext, load_policy
     from so101.recipe import default_gemfuse_recipe_path
@@ -118,6 +123,11 @@ def _load_eval_policy(
         replan_threshold=replan_threshold,
         low_pass_alpha=low_pass_alpha,
         freespace_scale=freespace_scale,
+        hl_policy=hl_policy,
+        clear_prompt=clear_prompt,
+        gemini_model=gemini_model,
+        gemini_poll_s=gemini_poll_s,
+        target_name=target_name,
     )
     return load_policy(policy_kind, ctx)
 
@@ -143,6 +153,11 @@ def eval_from_env(
     replan_threshold: int | None = None,
     low_pass_alpha: float | None = None,
     freespace_scale: float | None = None,
+    hl_policy: str = "",
+    clear_prompt: str = "",
+    gemini_model: str = "",
+    gemini_poll_s: float | None = None,
+    target_name: str = "",
 ) -> int:
     from dataclasses import replace
 
@@ -185,6 +200,11 @@ def eval_from_env(
         replan_threshold=replan_threshold,
         low_pass_alpha=low_pass_alpha,
         freespace_scale=freespace_scale,
+        hl_policy=hl_policy,
+        clear_prompt=clear_prompt,
+        gemini_model=gemini_model,
+        gemini_poll_s=gemini_poll_s,
+        target_name=target_name,
     )
     use_depth = bool(getattr(getattr(policy_obj, "cfg", None), "use_depth", False))
     depth_name = getattr(getattr(policy_obj, "cfg", None), "depth_camera_name", "wrist")
@@ -275,6 +295,11 @@ def eval_from_env(
         finally:
             if depth_source is not None:
                 depth_source.close()
+            if hasattr(policy_obj, "close"):
+                try:
+                    policy_obj.close()
+                except Exception:  # noqa: BLE001
+                    pass
             try:
                 follower.disconnect()
             except Exception as exc:  # noqa: BLE001
