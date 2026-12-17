@@ -62,6 +62,64 @@ def _synthetic_dataset(tmp_path: Path, episodes: int = 2, t: int = 16) -> Path:
     return tmp_path
 
 
+def test_resolve_camera_subset() -> None:
+    from so101.train import resolve_camera_subset
+
+    avail = ["wrist", "overhead", "base"]
+    assert resolve_camera_subset(avail, None) == avail
+    assert resolve_camera_subset(avail, "overhead,base") == ["overhead", "base"]
+    assert resolve_camera_subset(avail, ["base"]) == ["base"]
+    try:
+        resolve_camera_subset(avail, "overhead,front")
+        raise AssertionError("expected ValueError")
+    except ValueError:
+        pass
+
+
+def test_chunk_dataset_filters_cameras(tmp_path: Path) -> None:
+    from so101.train import ACTChunkDataset, compute_normalization_stats
+
+    ds = SO101Dataset.create(
+        tmp_path,
+        DatasetMeta(
+            name="multi",
+            fps=15,
+            joint_names=list(JOINT_NAMES),
+            camera_name="wrist",
+            camera_names=("wrist", "overhead", "base"),
+            camera_width=32,
+            camera_height=32,
+            task="synth",
+            episode_count=0,
+            use_depth=True,
+            depth_camera_name="wrist",
+        ),
+    )
+    rng = np.random.default_rng(0)
+    for i in range(2):
+        w = EpisodeWriter(ds, i)
+        for k in range(8):
+            state = rng.normal(size=6).astype(np.float32)
+            imgs = {
+                "wrist": rng.integers(0, 255, size=(32, 32, 3), dtype=np.uint8),
+                "overhead": rng.integers(0, 255, size=(32, 32, 3), dtype=np.uint8),
+                "base": rng.integers(0, 255, size=(32, 32, 3), dtype=np.uint8),
+            }
+            depth = rng.integers(100, 500, size=(32, 32), dtype=np.uint16)
+            w.add_frame(state, state + 0.1, k / 15.0, images=imgs, depth_u16=depth)
+        w.save()
+    cfg = _tiny_cfg()
+    stats = compute_normalization_stats(SO101Dataset(tmp_path), episode_indices=[0, 1])
+    data = ACTChunkDataset(
+        tmp_path, cfg, stats, camera_names=["overhead", "base"], use_depth=None
+    )
+    assert data.camera_names == ["overhead", "base"]
+    assert data.use_depth is False  # wrist depth dropped with wrist cam
+    sample = data[0]
+    assert sample["images"].shape[0] == 2
+    assert "depth" not in sample
+
+
 def test_act_forward_with_depth() -> None:
     cfg = _tiny_cfg()
     cfg = ACTConfig(**{**cfg.to_dict(), "use_depth": True})

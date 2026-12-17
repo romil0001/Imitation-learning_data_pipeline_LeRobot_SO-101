@@ -55,6 +55,10 @@ def test_replay_capture_parser() -> None:
     assert args.dest == "so101_keys_in_cup"
     assert args.task == "keys in the cup"
     assert args.episode == 0
+    defaults = build_parser().parse_args(["replay-capture"])
+    assert defaults.source == "so101_bag_clip_bowl"
+    assert defaults.dest == "so101_bag_clip_bowl_capture"
+    assert defaults.task == "Place bag clip in bowl"
 
 
 def test_train_parser_gdm_flags() -> None:
@@ -109,13 +113,19 @@ def test_eval_parser_hybrid_flags() -> None:
             "--grasp-config",
             "config/hybrid_grasp.yaml",
             "--task",
-            "Place keys into metal cup",
+            "Place bag clip in bowl",
         ]
     )
     assert args.policy == "hybrid"
     assert args.policy_base == "act"
     assert args.grasp_config.endswith("hybrid_grasp.yaml")
-    assert "keys" in args.task
+    assert "bag clip" in args.task
+
+
+def test_record_defaults_bag_clip_task() -> None:
+    args = build_parser().parse_args(["record"])
+    assert args.dataset == "so101_bag_clip_bowl"
+    assert args.task == "Place bag clip in bowl"
 
 
 def test_eval_parser_gemini_hl_flags() -> None:
@@ -201,3 +211,32 @@ def test_convert_parser() -> None:
     )
     assert args.dataset == "so101_d405_demo"
     assert args.max_episodes == 2
+
+
+def test_distill_parser() -> None:
+    args = build_parser().parse_args(
+        [
+            "distill",
+            "--dataset",
+            "so101_bag_clip_bowl",
+            "--distill-dataset",
+            "so101_bag_clip_bowl_phase_mix_distill",
+            "--policy",
+            "phase-mix",
+            "--num-episodes",
+            "5",
+            "--duration",
+            "30",
+            "-y",
+        ]
+    )
+    assert args.dataset == "so101_bag_clip_bowl"
+    assert args.distill_dataset == "so101_bag_clip_bowl_phase_mix_distill"
+    assert args.policy == "phase-mix"
+    assert args.num_episodes == 5
+    assert args.duration == 30.0
+    assert args.yes is True
+    defaults = build_parser().parse_args(["distill"])
+    assert defaults.policy == "phase-mix"
+    assert defaults.num_episodes == 20
+    assert defaults.grasp_config == "config/hybrid_grasp.yaml"

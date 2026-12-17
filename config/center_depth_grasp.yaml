@@ -1,0 +1,49 @@
+# Center-first depth grasp: keep nearest blob mid-wrist-cam, then depth, then close.
+# Use with POLICY=center-depth (ACT approach + this override) or residual-rl.
+enabled: true
+roi_frac: 0.3
+enter_mm: 160.0
+target_mm: 119.0
+exit_mm: 320.0
+tol_mm: 8.0
+min_mm: 105.0
+max_mm: 2000.0
+gain_deg_per_mm: 0.35
+vertical_joints: [shoulder_lift, elbow_flex]
+joint_signs:
+  shoulder_lift: 1.0
+  elbow_flex: 1.0
+max_delta_deg: 8.0
+
+close_gripper: true
+# Binary jaws from follower calibration (RANGE_0_100):
+#   raw ticks gripper range_min=1995 → 0 (closed), range_max=3350 → 100 (open)
+binary_gripper: true
+gripper_closed: 0.0
+gripper_open: 100.0
+hold_close_frames: 40
+approach_dampen: 0.20
+
+# Strong pan so grippers follow the blob to image center.
+track_enabled: true
+track_roi_frac: 0.60
+track_band_mm: 30.0
+gain_deg_per_norm: 28.0
+lateral_joints: [shoulder_pan]
+lateral_signs:
+  shoulder_pan: -1.0
+
+# Do not dive / pinch until |ox| is small.
+close_ox_max: 0.08
+center_before_depth: true
+track_oy: true
+oy_joints: [wrist_flex]
+oy_signs:
+  wrist_flex: 1.0
+gain_oy_deg_per_norm: 12.0
+
+detect_grasp: true
+stall_gap: 4.0
+retry_on_miss: 1
+depth_confirm: false
+depth_confirm_tol_mm: 40.0

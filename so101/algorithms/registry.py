@@ -39,6 +39,7 @@ class LoadContext:
     gemini_model: str = ""
     gemini_poll_s: float | None = None
     target_name: str = ""
+    residual_checkpoint: str = ""
 
 
 @dataclass(frozen=True)
@@ -56,6 +57,7 @@ class TrainContext:
     backend: str
     corrections_name: str = ""
     init_checkpoint: str = ""
+    cameras: str = ""
 
 
 @dataclass(frozen=True)

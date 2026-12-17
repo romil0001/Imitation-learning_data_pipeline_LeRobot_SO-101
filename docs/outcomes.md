@@ -12,16 +12,16 @@ methodological detail and [`reproduction.md`](reproduction.md) for hardware setu
 | **Imitation policy** | ACT or fine-tuned SmolVLA checkpoint | `outputs/train/` |
 | **Autonomous rollout** | Closed-loop follower execution under a loaded policy | `outputs/eval/<checkpoint>/<run_id>/trials/` |
 | **Success rate** | Fraction of trials scored successful under a fixed protocol | `summary.json` → `pc_success` |
-| **Per-condition breakdown** | Success rate stratified by manipulation condition (e.g. object layout) | `summary.json` → `by_condition` |
+| **Per-condition breakdown** | Success rate stratified by manipulation condition (e.g. clip placement) | `summary.json` → `per_condition` |
 
 Train loss (`metrics.jsonl`) is a **training diagnostic**, not a reported outcome.
 Reported manipulation performance uses **protocol eval** only.
 
-Outcome graphs (mermaid): below. **Committed result plots:** [`assets/graphs/`](../assets/graphs/).
+Outcome graphs (mermaid): below. **Committed bar charts** under [`assets/graphs/`](../assets/graphs/) are **legacy pen-to-keys fixtures** — not bag-clip scores. See [Bag-clip early results](#bag-clip-early-results-incomplete).
 
-![Overall success rate](../assets/graphs/success_overall.png)
+![Legacy pen-to-keys fixture — overall](../assets/graphs/success_overall.png)
 
-![Success by condition](../assets/graphs/success_by_condition.png)
+![Legacy pen-to-keys fixture — by condition](../assets/graphs/success_by_condition.png)
 
 ## End-to-end outcome flow
 
@@ -30,7 +30,7 @@ flowchart LR
   subgraph acquisition["I. Data acquisition"]
     T[Leader teleoperation]
     F[Follower execution]
-    C[Wrist RGB + depth<br/>Overhead RGB]
+    C[Wrist + base RGB · wrist depth<br/>Overhead RGB]
     T --> F
     C --> D[(Episode store)]
     F --> D
@@ -40,8 +40,12 @@ flowchart LR
     D --> ACT[ACT training]
     D --> CONV[LeRobot convert]
     CONV --> SV[SmolVLA fine-tune]
+    D --> PD[Depth pseudo-DAgger]
+    ACT --> RRL[Residual SAC / phase-mix]
     ACT --> CKPT[(Checkpoints)]
     SV --> CKPT
+    PD --> CKPT
+    RRL --> CKPT
   end
 
   subgraph deployment["III. Closed-loop eval"]
@@ -49,9 +53,11 @@ flowchart LR
     POL --> ACTe[ACT rollout]
     POL --> SVe[SmolVLA rollout]
     POL --> HY[Hybrid + depth grasp]
+    POL --> PM[Phase-mix / residual-rl]
     ACTe --> TRIAL[Trial log]
     SVe --> TRIAL
     HY --> TRIAL
+    PM --> TRIAL
   end
 
   subgraph metrics["IV. Reported outcomes"]
@@ -69,15 +75,17 @@ observation modality and contact-phase control.
 
 ```mermaid
 flowchart TB
-  OBS["Observations at eval<br/>wrist RGB · overhead RGB · wrist depth Z16 · qpos"]
+  OBS["Observations at eval<br/>wrist · overhead · base RGB · wrist depth Z16 · qpos"]
 
   OBS --> ACTp["ACT<br/>RGB (+ depth in model)<br/>action chunks · temporal ensemble"]
   OBS --> SVp["SmolVLA<br/>RGB + language task<br/>no depth in backbone"]
   OBS --> HYp["Hybrid<br/>SmolVLA or ACT base<br/>+ DepthGraspController near contact"]
+  OBS --> PMp["Phase-mix<br/>far ACT · mid residual SAC · near depth-grasp"]
 
-  ACTp --> OUT["Same eval protocol<br/>pen_to_keys.yaml"]
+  ACTp --> OUT["Same eval protocol<br/>bag_clip_in_bowl.yaml"]
   SVp --> OUT
   HYp --> OUT
+  PMp --> OUT
 
   OUT --> M1["Trial success bool"]
   OUT --> M2["Steps / early stop"]
@@ -90,12 +98,12 @@ grasp reliability without feeding depth into the VLA backbone.
 
 ## Evaluation protocol graph
 
-Default task: *Place keys into metal cup*. Protocol:
-`config/eval/pen_to_keys.yaml`.
+Default task: *Place bag clip in bowl*. Protocol:
+`config/eval/bag_clip_in_bowl.yaml` (legacy: `config/eval/pen_to_keys.yaml`).
 
 ```mermaid
 flowchart TD
-  P[Load protocol YAML] --> GRID["Condition grid<br/>keys=left · center · right"]
+  P[Load protocol YAML] --> GRID["Condition grid<br/>clip=left · center · right"]
   GRID --> N["n_trials_per_condition = 5"]
   N --> LOOP{For each trial}
   LOOP --> HOME[Interpolate to home qpos]
@@ -109,18 +117,18 @@ flowchart TD
 
 ### Success criterion (fixed at eval time)
 
-Keys inside the metal cup, gripper clear of the keys, nothing knocked over.
+Bag clip inside the bowl, gripper clear of the clip, nothing knocked over.
 Each trial is scored independently after a fresh reset, so success rates reflect
 real task completion and can be compared fairly across policies and conditions.
 
 ### Example outcome structure
 
-After `python -m so101 eval --protocol config/eval/pen_to_keys.yaml`:
+After `python -m so101 eval --protocol config/eval/bag_clip_in_bowl.yaml`:
 
 ```text
 outputs/eval/<checkpoint>/<run_id>/
   protocol.json      # frozen protocol + checkpoint metadata
-  summary.json       # pc_success, by_condition, trial counts
+  summary.json       # pc_success, per_condition, trial counts
   trials/0001/
     trial.json       # success, steps, condition_id, early_stop
   trials/0002/
@@ -130,7 +138,7 @@ outputs/eval/<checkpoint>/<run_id>/
 `summary.json` fields used in papers/reports:
 
 - `pc_success` — overall success rate in [0, 1]
-- `by_condition` — map from condition id → `{successes, trials, rate}`
+- `per_condition` — map from condition id → `{n, n_success, pc_success}` (percent 0–100)
 - `n_trials` — total scored trials
 
 ## Depth-assisted grasp outcome
@@ -152,14 +160,47 @@ Tune thresholds in `config/hybrid_grasp.yaml`. Logged trial metrics still use
 the same binary task success; depth grasp is an **intervention**, not a separate
 score, unless you add ablation conditions to the protocol YAML.
 
+The learned router, the arm-only mixture, and the distillation plan are in
+[learned_gate.md](learned_gate.md).
+
 ## Suggested reporting table (thesis / paper)
 
 | Method | Observations | Contact phase | Metric |
 |--------|--------------|---------------|--------|
 | ACT | RGB (+ depth optional) | learned end-to-end | `pc_success`, `by_condition` |
 | ACT + HG-DAgger | RGB (+ depth); correction episodes | learned end-to-end | same; report Δ vs ACT via `compare-eval` |
+| ACT + pseudo-DAgger | RGB + depth corrections | learned end-to-end | same |
 | SmolVLA | RGB + language | learned end-to-end | same |
-| Hybrid (SmolVLA + depth) | RGB + language; depth at grasp only | analytic depth controller | same |
-| Hybrid (ACT + depth) | RGB + depth; depth at grasp only | analytic depth controller | same |
+| Hybrid (SmolVLA/ACT + depth) | RGB; depth at grasp only | analytic depth controller | same |
+| Residual-RL | RGB + wrist-depth features | ACT + SAC residual | same (plus `metrics.jsonl` returns) |
+| Phase-mix | RGB + wrist depth | far ACT / mid residual / near grasp | same |
+| Phase-mix + skill router | same 9-D depth features | arm mixture by `p_far, p_mid, p_near`; gripper stays discrete | same; see [learned gate](learned_gate.md) |
+| Distilled ACT | RGB (teacher used depth) | single ACT BC on phase-mix rollouts | same; `scripts/26_distill_phase_mix.sh` |
 
 Hold camera config, task string, and protocol YAML constant across rows.
+
+## Bag-clip early results (incomplete; as of 28 Nov 2026)
+
+Primary scored task: *Place bag clip in bowl* (`config/eval/bag_clip_in_bowl.yaml`),
+dataset `so101_bag_clip_bowl` (**48** teleop episodes), ACT `act_so101_bag_clip_bowl_v2`.
+
+| Report | Value |
+|--------|--------|
+| Teleop demos | 48 (`so101_bag_clip_bowl`) |
+| Eval success demos saved | 7 (`so101_bag_clip_bowl_eval`) |
+| Pseudo-DAgger episodes | 3 |
+| Scored protocol trials (exploratory) | ~27 partial grids |
+| Successes | ~4 (~15%) |
+| Residual SAC episode logs | ~110 rows (`residual_rl_act`); returns still negative |
+| Phase-mix early logs | mid-band often unused (`mid_steps=0`) — threshold/blob tuning |
+| Protocol maturity | Early — many sessions lack durable `summary.json` |
+
+Treat these numbers as **work-in-progress**, not publishable benchmarks. Paper
+version **1.2** (`research/paper/main.tex`) records the same interim status.
+After a full protocol run, use `summary.json` → `pc_success` and `per_condition`.
+
+### Historical pen-to-keys (legacy)
+
+Earlier cell task: keys into cup (`config/eval/pen_to_keys.yaml`, dataset
+`so101_d405_demo`). Fixture summaries in [`assets/eval/`](../assets/eval/) drove
+the committed README graphs; they are kept for illustration only.

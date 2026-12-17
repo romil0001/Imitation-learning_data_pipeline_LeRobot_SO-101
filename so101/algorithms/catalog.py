@@ -6,6 +6,11 @@ from so101.algorithms.loaders import (
     load_act,
     load_gemini_smolvla,
     load_hybrid,
+    load_center_depth,
+    load_depth_only,
+    load_hybrid,
+    load_phase_mix,
+    load_residual_rl,
     load_smolvla,
     train_act,
 )
@@ -78,6 +83,16 @@ def builtin_algorithms() -> list[Algorithm]:
             module="so101.record",
         ),
         Algorithm(
+            name="qa",
+            family="setup",
+            summary=(
+                "Idle-trim + grasp/release/home QA; writes data/datasets/<name>_trimmed/ "
+                "(excludes distill/pseudo_dagger by default)."
+            ),
+            run="bash scripts/27_qa_trim.sh",
+            module="so101.dataset.quality",
+        ),
+        Algorithm(
             name="dagger",
             family="setup",
             summary=(
@@ -86,6 +101,16 @@ def builtin_algorithms() -> list[Algorithm]:
             ),
             run="bash scripts/18_dagger.sh",
             module="so101.dagger",
+        ),
+        Algorithm(
+            name="pseudo-dagger",
+            family="setup",
+            summary=(
+                "Depth pseudo-DAgger: wrist-depth blob servo auto-corrects approach "
+                "(no leader) and logs frames for fine-tune."
+            ),
+            run="bash scripts/22_pseudo_dagger.sh",
+            module="so101.pseudo_dagger",
         ),
         Algorithm(
             name="replay",
@@ -105,7 +130,10 @@ def builtin_algorithms() -> list[Algorithm]:
             name="depth-grasp",
             family="setup",
             summary="Near contact, override vertical joints from wrist depth (mm) and close the gripper.",
-            run="Tuned in config/hybrid_grasp.yaml. Used only through --policy hybrid.",
+            run=(
+                "Tuned in config/hybrid_grasp.yaml. Via hybrid / phase-mix, or alone:\n"
+                "python -m so101 eval --policy depth-only --grasp-config config/hybrid_grasp.yaml"
+            ),
             module="so101.depth_grasp",
         ),
         Algorithm(
@@ -134,7 +162,7 @@ def builtin_algorithms() -> list[Algorithm]:
             name="protocol",
             family="setup",
             summary="Repeat independent trials per scene condition and record binary y/n success.",
-            run="python -m so101 eval --protocol config/eval/pen_to_keys.yaml",
+            run="python -m so101 eval --protocol config/eval/bag_clip_in_bowl.yaml",
             module="so101.eval_protocol",
         ),
         Algorithm(
@@ -181,10 +209,76 @@ def builtin_algorithms() -> list[Algorithm]:
             summary="Language-conditioned vision-language-action policy. Wrist depth is not a model input.",
             run=(
                 "train: bash scripts/13_convert_lerobot.sh && bash scripts/14_train_smolvla.sh\n"
-                'eval:  python -m so101 eval --policy smolvla --task "Place keys into metal cup"'
+                'eval:  python -m so101 eval --policy smolvla --task "Place bag clip in bowl"'
             ),
             module="so101.models.smolvla_wrap",
             load=load_smolvla,
+            train=None,
+        ),
+        Algorithm(
+            name="depth-only",
+            family="ml",
+            summary=(
+                "Wrist-depth blob tracking only (no RGB ACT): pan to center, "
+                "servo to target_mm, stall-close. Place the wrist over the object first."
+            ),
+            run=(
+                "eval:  python -m so101 eval --policy depth-only "
+                "--grasp-config config/hybrid_grasp.yaml --duration 60 -y"
+            ),
+            module="so101.depth_grasp",
+            load=load_depth_only,
+            train=None,
+        ),
+        Algorithm(
+            name="center-depth",
+            family="ml",
+            summary=(
+                "ACT approach + center-first depth grasp: keep wrist blob mid-frame, "
+                "then depth servo, then close only when centered."
+            ),
+            run=(
+                "eval:  YES=1 INTERACTIVE=0 POLICY=center-depth POLICY_BASE=act "
+                "GRASP_CONFIG=$PWD/config/center_depth_grasp.yaml "
+                "CONTROL_MODE=act25 bash scripts/11_eval_act.sh"
+            ),
+            module="so101.depth_grasp",
+            load=load_center_depth,
+            train=None,
+        ),
+        Algorithm(
+            name="residual-rl",
+            family="ml",
+            summary=(
+                "ACT base + residual SAC with dense wrist-depth rewards "
+                "(center blob, approach target depth, grasp bonus)."
+            ),
+            run=(
+                "train: bash scripts/24_residual_rl.sh\n"
+                "eval:  python -m so101 eval --policy residual-rl "
+                "--residual-checkpoint outputs/train/residual_rl_act"
+            ),
+            module="so101.rl",
+            load=load_residual_rl,
+            train=None,
+        ),
+        Algorithm(
+            name="phase-mix",
+            family="ml",
+            summary=(
+                "Depth-gated mix: far=ACT, mid=ACT+residual SAC, near=depth-grasp. "
+                "SAC learns only in the mid band."
+            ),
+            run=(
+                "train: bash scripts/24_residual_rl.sh\n"
+                "eval:  python -m so101 eval --policy phase-mix "
+                "--residual-checkpoint outputs/train/phase_mix_act "
+                "--grasp-config config/hybrid_grasp.yaml\n"
+                "distill: bash scripts/26_distill_phase_mix.sh  "
+                "# then TRAIN=1 … to BC one ACT on teacher rollouts"
+            ),
+            module="so101.rl.phase_mix_policy",
+            load=load_phase_mix,
             train=None,
         ),
     ]

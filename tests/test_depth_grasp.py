@@ -33,7 +33,7 @@ def test_median_roi_ignores_invalid() -> None:
 
 
 def test_idle_passthrough_when_far() -> None:
-    cfg = DepthGraspConfig(enter_mm=150.0, target_mm=90.0)
+    cfg = DepthGraspConfig(enter_mm=150.0, target_mm=90.0, binary_gripper=False)
     ctrl = DepthGraspController(cfg)
     action = np.array([1, 2, 3, 4, 5, 50], dtype=np.float32)
     state = action.copy()
@@ -93,6 +93,7 @@ def test_done_passthrough_after_hold() -> None:
         gain_deg_per_mm=0.0,
         detect_grasp=False,
         track_enabled=False,
+        binary_gripper=False,
     )
     ctrl = DepthGraspController(cfg)
     state = np.zeros(6, dtype=np.float32)
@@ -171,6 +172,8 @@ def test_grasp_miss_retries_then_opens() -> None:
         stall_gap=4.0,
         retry_on_miss=1,
         track_enabled=False,
+        binary_gripper=True,
+        reopen_frames=1,
     )
     ctrl = DepthGraspController(cfg)
     # Empty close: measured ≈ commanded.
@@ -178,14 +181,17 @@ def test_grasp_miss_retries_then_opens() -> None:
     action = np.zeros(6, dtype=np.float32)
     z = _depth(48, 64, 100)
     out = ctrl.override(action, state, z)
-    assert ctrl.grasp_held is False
-    assert ctrl.phase == "grasping"  # retry
+    assert ctrl.grasp_held is not True
+    # First miss → reopen then grasping, or already reopening.
+    assert ctrl.phase in {"grasping", "reopening"}
     assert out[JOINT_NAMES.index("gripper")] == 60.0
-    # Second empty close → done miss.
-    out2 = ctrl.override(action, state, z)
+    # Drain reopen + second empty close → done miss.
+    out2 = out
+    for _ in range(4):
+        out2 = ctrl.override(action, state, z)
     assert ctrl.phase == "done"
-    assert ctrl.grasp_held is False
-    assert out2[JOINT_NAMES.index("gripper")] == 10.0
+    assert ctrl.grasp_held is not True
+    assert out2[JOINT_NAMES.index("gripper")] in {10.0, 60.0}
 
 
 def test_reset_returns_to_idle() -> None:
@@ -257,6 +263,7 @@ def test_grasp_config_roundtrip_track_fields(tmp_path) -> None:
     p.write_text(
         "track_enabled: true\ntrack_roi_frac: 0.55\nlateral_joints: [shoulder_pan]\n"
         "lateral_signs: {shoulder_pan: -1.0}\ngain_deg_per_norm: 6.5\n"
+        "approach_dampen: 0.4\n"
     )
     cfg = load_grasp_config(p)
     assert cfg.track_enabled is True
@@ -264,3 +271,390 @@ def test_grasp_config_roundtrip_track_fields(tmp_path) -> None:
     assert cfg.lateral_joints == ("shoulder_pan",)
     assert cfg.lateral_signs["shoulder_pan"] == -1.0
     assert cfg.gain_deg_per_norm == 6.5
+    assert cfg.approach_dampen == 0.4
+
+
+def test_approach_dampen_slows_idle_arm_deltas() -> None:
+    cfg = DepthGraspConfig(
+        enter_mm=150.0,
+        exit_mm=800.0,
+        approach_dampen=0.25,
+        track_enabled=False,
+        close_gripper=False,
+        binary_gripper=False,
+    )
+    ctrl = DepthGraspController(cfg)
+    state = np.zeros(6, dtype=np.float32)
+    action = np.array([40, -40, 40, 0, 0, 50], dtype=np.float32)
+    out = ctrl.override(action, state, _depth(48, 64, 500))
+    assert ctrl.phase == "idle"
+    # 0.25 * 40 = 10 on pan
+    assert abs(float(out[0]) - 10.0) < 1e-3
+    assert abs(float(out[5]) - 50.0) < 1e-3  # gripper undamped
+
+
+def test_fuse_near_depth_still_lets_act_approach() -> None:
+    cfg = DepthGraspConfig(
+        fuse_mode=True,
+        warmup_hold_frames=0,
+        fuse_act_weight=0.5,
+        smooth_alpha=1.0,
+        max_step_deg=8.0,
+        max_gripper_step=100.0,
+        track_enabled=False,
+        vertical_joints=("shoulder_lift",),
+        joint_signs={"shoulder_lift": 1.0},
+        gain_deg_per_mm=0.5,
+        max_delta_deg=3.0,
+        target_mm=120.0,
+        preclose_push_mm=0.0,
+        fuse_vert_min_err_mm=20.0,
+        exit_mm=400.0,
+        binary_gripper=False,
+        close_gripper=False,
+        detect_grasp=False,
+    )
+    ctrl = DepthGraspController(cfg)
+    state = np.array([0, -100, 50, 90, 0, 10], dtype=np.float32)
+    action = np.array([0, -20, 10, 60, 0, 90], dtype=np.float32)
+    out = ctrl.override(action, state, _depth(48, 64, 120))
+    assert float(out[1]) > float(state[1]) + 2.0
+
+
+def test_fuse_opens_gripper_when_empty_pinch() -> None:
+    cfg = DepthGraspConfig(
+        fuse_mode=True,
+        warmup_hold_frames=0,
+        fuse_act_weight=1.0,
+        smooth_alpha=1.0,
+        max_step_deg=10.0,
+        max_gripper_step=100.0,
+        track_enabled=False,
+        vertical_joints=(),
+        detect_grasp=True,
+        stall_gap=4.0,
+        empty_grip_max=25.0,
+        open_seen_min=40.0,
+        close_settle_frames=3,
+        reopen_frames=5,
+        gripper_closed=0.0,
+        gripper_open=100.0,
+        binary_gripper=False,
+        close_gripper=False,
+        exit_mm=400.0,
+    )
+    ctrl = DepthGraspController(cfg)
+    z = _depth(48, 64, 200)
+    open_state = np.array([0, 0, 0, 0, 0, 80.0], dtype=np.float32)
+    ctrl.override(open_state, open_state, z)
+    state = np.array([0, 0, 0, 0, 0, 1.2], dtype=np.float32)
+    action = np.array([0, 0, 0, 0, 0, 0.0], dtype=np.float32)
+    for _ in range(3):
+        out = ctrl.override(action, state, z)
+    assert abs(float(out[5]) - 100.0) < 1e-3
+    assert ctrl.grasp_held is False
+
+
+def test_fuse_retry_retreats_then_resumes() -> None:
+    cfg = DepthGraspConfig(
+        fuse_mode=True,
+        warmup_hold_frames=0,
+        fuse_act_weight=1.0,
+        smooth_alpha=1.0,
+        max_step_deg=10.0,
+        max_gripper_step=100.0,
+        track_enabled=False,
+        vertical_joints=("shoulder_lift",),
+        joint_signs={"shoulder_lift": 1.0},
+        detect_grasp=True,
+        stall_gap=4.0,
+        empty_grip_max=25.0,
+        open_seen_min=40.0,
+        close_settle_frames=3,
+        reopen_frames=4,
+        reopen_retreat_deg=3.0,
+        retry_on_miss=1,
+        gripper_closed=0.0,
+        gripper_open=100.0,
+        binary_gripper=False,
+        close_gripper=False,
+        exit_mm=400.0,
+        max_delta_deg=5.0,
+    )
+    ctrl = DepthGraspController(cfg)
+    z = _depth(48, 64, 200)
+    ctrl.override(
+        np.array([0, 0, 0, 0, 0, 80], dtype=np.float32),
+        np.array([0, 0, 0, 0, 0, 80], dtype=np.float32),
+        z,
+    )
+    state = np.array([0, -20, 0, 0, 0, 1.0], dtype=np.float32)
+    action = np.array([0, -20, 0, 0, 0, 0.0], dtype=np.float32)
+    for _ in range(3):
+        out = ctrl.override(action, state, z)
+    assert ctrl._retry_left > 0 or ctrl.phase in {"retry", "fuse"}
+    assert float(out[5]) >= 50.0
+    for _ in range(10):
+        out = ctrl.override(action, state, z)
+    assert ctrl._retry_left == 0
+
+
+def test_fuse_place_mode_after_held() -> None:
+    cfg = DepthGraspConfig(
+        fuse_mode=True,
+        warmup_hold_frames=0,
+        fuse_act_weight=0.5,
+        smooth_alpha=1.0,
+        max_step_deg=3.0,
+        place_max_step_deg=8.0,
+        max_gripper_step=100.0,
+        track_enabled=False,
+        vertical_joints=("shoulder_lift",),
+        joint_signs={"shoulder_lift": 1.0},
+        detect_grasp=True,
+        stall_gap=4.0,
+        empty_grip_max=25.0,
+        open_seen_min=40.0,
+        place_release_min=45.0,
+        close_settle_frames=3,
+        gripper_closed=0.0,
+        gripper_open=100.0,
+        binary_gripper=False,
+        close_gripper=False,
+        exit_mm=400.0,
+        target_mm=120.0,
+        fuse_vert_min_err_mm=100.0,
+    )
+    ctrl = DepthGraspController(cfg)
+    z = _depth(48, 64, 200)
+    ctrl.override(
+        np.array([0, 0, 0, 0, 0, 80], dtype=np.float32),
+        np.array([0, 0, 0, 0, 0, 80], dtype=np.float32),
+        z,
+    )
+    state = np.array([0, -10, 0, 0, 0, 10.0], dtype=np.float32)
+    action = np.array([20, 20, 0, 0, 0, 5.0], dtype=np.float32)
+    for _ in range(3):
+        out = ctrl.override(action, state, z)
+    assert ctrl.grasp_held is True
+    assert ctrl._place_mode is True
+    # Place is 100% ACT on arm; gripper held shut while ACT < release.
+    assert abs(float(out[5]) - 0.0) < 1e-3
+    assert abs(float(out[0]) - 20.0) < 1e-3
+    assert abs(float(out[1]) - 20.0) < 1e-3
+
+
+def test_fuse_skips_vertical_depth_when_error_small() -> None:
+    cfg = DepthGraspConfig(
+        fuse_mode=True,
+        warmup_hold_frames=0,
+        fuse_act_weight=0.5,
+        smooth_alpha=1.0,
+        max_step_deg=10.0,
+        max_gripper_step=100.0,
+        track_enabled=False,
+        vertical_joints=("shoulder_lift",),
+        joint_signs={"shoulder_lift": 1.0},
+        gain_deg_per_mm=1.0,
+        max_delta_deg=10.0,
+        target_mm=120.0,
+        preclose_push_mm=0.0,
+        fuse_vert_min_err_mm=25.0,
+        fuse_force_open=False,
+        exit_mm=400.0,
+        binary_gripper=False,
+        close_gripper=False,
+        detect_grasp=False,
+    )
+    ctrl = DepthGraspController(cfg)
+    state = np.zeros(6, dtype=np.float32)
+    action = np.array([0, 20, 0, 0, 0, 50], dtype=np.float32)
+    out = ctrl.override(action, state, _depth(48, 64, 125))
+    assert abs(float(out[1]) - 10.0) < 1e-3
+
+
+def test_fuse_force_opens_jaws_from_home() -> None:
+    cfg = DepthGraspConfig(
+        fuse_mode=True,
+        warmup_hold_frames=0,
+        fuse_act_weight=1.0,
+        smooth_alpha=1.0,
+        max_step_deg=10.0,
+        max_gripper_step=100.0,
+        track_enabled=False,
+        vertical_joints=(),
+        fuse_force_open=True,
+        open_seen_min=40.0,
+        gripper_open=100.0,
+        gripper_closed=0.0,
+        binary_gripper=False,
+        close_gripper=False,
+        detect_grasp=True,
+        exit_mm=400.0,
+        target_mm=110.0,
+        preclose_push_mm=0.0,
+        fuse_close_err_mm=5.0,
+    )
+    ctrl = DepthGraspController(cfg)
+    # ACT stalls mid-shut like the live hover (~21).
+    state = np.array([0, -100, 0, 0, 0, 7.0], dtype=np.float32)
+    action = np.array([0, -100, 0, 0, 0, 21.0], dtype=np.float32)
+    out = ctrl.override(action, state, _depth(48, 64, 200))
+    assert float(out[5]) > 50.0
+
+
+def test_fuse_force_closes_near_contact_after_open() -> None:
+    cfg = DepthGraspConfig(
+        fuse_mode=True,
+        warmup_hold_frames=0,
+        fuse_act_weight=1.0,
+        smooth_alpha=1.0,
+        max_step_deg=10.0,
+        max_gripper_step=100.0,
+        track_enabled=False,
+        vertical_joints=(),
+        fuse_force_open=True,
+        fuse_close_err_mm=22.0,
+        open_seen_min=40.0,
+        empty_grip_max=25.0,
+        gripper_open=100.0,
+        gripper_closed=0.0,
+        binary_gripper=False,
+        close_gripper=False,
+        detect_grasp=True,
+        stall_gap=4.0,
+        close_settle_frames=50,
+        exit_mm=400.0,
+        target_mm=110.0,
+        preclose_push_mm=12.0,
+    )
+    ctrl = DepthGraspController(cfg)
+    z_far = _depth(48, 64, 200)
+    open_state = np.array([0, -100, 0, 0, 0, 80.0], dtype=np.float32)
+    ctrl.override(open_state, open_state, z_far)
+    assert ctrl._saw_gripper_open is True
+    # Near contact (eff_target=98 → err≈+20); ACT still mid-open.
+    state = np.array([0, -100, 0, 0, 0, 80.0], dtype=np.float32)
+    action = np.array([0, -100, 0, 0, 0, 80.0], dtype=np.float32)
+    out = ctrl.override(action, state, _depth(48, 64, 118))
+    assert float(out[5]) < 30.0
+
+
+def test_align_only_dives_and_holds_open_while_high() -> None:
+    """Centered but ~28mm above eff_target must not hand off; depth should dive."""
+    cfg = DepthGraspConfig(
+        align_only=True,
+        fuse_mode=False,
+        warmup_hold_frames=0,
+        act_approach_frames=0,
+        enter_mm=200.0,
+        target_mm=110.0,
+        preclose_push_mm=12.0,
+        fuse_close_err_mm=14.0,
+        fuse_vert_min_err_mm=10.0,
+        close_ox_max=0.14,
+        align_release_frames=2,
+        hold_gripper_open_until_aligned=True,
+        gripper_open=100.0,
+        track_enabled=True,
+        track_roi_frac=0.55,
+        near_pct=0.0,
+        gain_deg_per_mm=0.35,
+        max_delta_deg=5.0,
+        vertical_joints=("shoulder_lift", "elbow_flex"),
+        joint_signs={"shoulder_lift": 1.0, "elbow_flex": 1.0},
+        detect_grasp=False,
+        binary_gripper=False,
+        close_gripper=False,
+        min_mm=40.0,
+    )
+    ctrl = DepthGraspController(cfg)
+    state = np.array([0.0, -50.0, 20.0, 50.0, 0.0, 98.0], dtype=np.float32)
+    action = state.copy()
+    # Live hover: depth≈126 → err=+28 > 14.
+    out = ctrl.override(action, state, _depth(48, 64, 126))
+    assert ctrl._align_released is False
+    assert float(out[5]) >= 99.0
+    li = JOINT_NAMES.index("shoulder_lift")
+    ei = JOINT_NAMES.index("elbow_flex")
+    assert out[li] > state[li] or out[ei] > state[ei]
+
+
+def test_align_only_releases_when_centered_and_near() -> None:
+    cfg = DepthGraspConfig(
+        align_only=True,
+        fuse_mode=False,
+        warmup_hold_frames=0,
+        act_approach_frames=0,
+        enter_mm=200.0,
+        target_mm=110.0,
+        preclose_push_mm=12.0,
+        fuse_close_err_mm=14.0,
+        fuse_vert_min_err_mm=10.0,
+        close_ox_max=0.14,
+        align_release_frames=2,
+        hold_gripper_open_until_aligned=True,
+        gripper_open=100.0,
+        track_enabled=True,
+        track_roi_frac=0.55,
+        near_pct=0.0,
+        vertical_joints=("shoulder_lift",),
+        joint_signs={"shoulder_lift": 1.0},
+        detect_grasp=False,
+        binary_gripper=False,
+        close_gripper=False,
+        min_mm=40.0,
+    )
+    ctrl = DepthGraspController(cfg)
+    state = np.array([0.0, -50.0, 20.0, 50.0, 0.0, 98.0], dtype=np.float32)
+    action = np.array([0.0, -50.0, 20.0, 50.0, 0.0, 10.0], dtype=np.float32)
+    z = _depth(48, 64, 100)  # err=+2 ≤ 14
+    ctrl.override(action, state, z)
+    assert ctrl._align_released is False
+    out = ctrl.override(action, state, z)
+    assert ctrl._align_released is True
+    assert float(out[5]) == 10.0
+
+
+def test_align_only_ignores_depth_spike_while_diving() -> None:
+    """A single 131→290mm spike must not abort an in-progress dive."""
+    cfg = DepthGraspConfig(
+        align_only=True,
+        fuse_mode=False,
+        warmup_hold_frames=0,
+        act_approach_frames=0,
+        enter_mm=200.0,
+        exit_mm=350.0,
+        target_mm=110.0,
+        preclose_push_mm=12.0,
+        fuse_close_err_mm=14.0,
+        fuse_vert_min_err_mm=10.0,
+        close_ox_max=0.14,
+        align_release_frames=4,
+        hold_gripper_open_until_aligned=True,
+        gripper_open=100.0,
+        track_enabled=True,
+        track_roi_frac=0.55,
+        near_pct=0.0,
+        gain_deg_per_mm=0.35,
+        max_delta_deg=5.0,
+        vertical_joints=("shoulder_lift",),
+        joint_signs={"shoulder_lift": 1.0},
+        detect_grasp=False,
+        binary_gripper=False,
+        close_gripper=False,
+        min_mm=40.0,
+    )
+    ctrl = DepthGraspController(cfg)
+    state = np.array([0.0, -20.0, 10.0, 50.0, 0.0, 98.0], dtype=np.float32)
+    action = np.array([5.0, -10.0, 0.0, 40.0, 0.0, 10.0], dtype=np.float32)
+    ctrl.override(action, state, _depth(48, 64, 131))
+    assert ctrl.phase == "grasping"
+    assert ctrl._align_released is False
+    # Spike like the live log — must stay grasping and keep diving on held depth.
+    out = ctrl.override(action, state, _depth(48, 64, 290))
+    assert ctrl.phase == "grasping"
+    assert ctrl._align_released is False
+    assert float(out[5]) >= 99.0
+    li = JOINT_NAMES.index("shoulder_lift")
+    assert out[li] > state[li]

@@ -99,9 +99,9 @@ def replay_capture_episode(
 
 def replay_capture_from_env(
     *,
-    source_dataset: str = "so101_d405_demo",
-    dest_dataset: str = "so101_keys_in_cup",
-    task: str = "keys in the cup",
+    source_dataset: str = "so101_bag_clip_bowl",
+    dest_dataset: str = "so101_bag_clip_bowl_capture",
+    task: str = "Place bag clip in bowl",
     episode: int | None = None,
     max_episodes: int | None = None,
     confirm: bool = True,
@@ -109,7 +109,7 @@ def replay_capture_from_env(
     """Replay source episode(s) and write a new multi-cam dataset."""
     from so101.config import load_cameras, load_ports, project_root
     from so101.hardware import make_follower
-    from so101.home import interpolate_to_qpos, safe_power_down
+    from so101.home import interpolate_to_qpos, move_to_rest, resolve_rest_qpos, safe_power_down
     from so101.zmq_rgbd import LatestZMQRGBD
 
     root = project_root()
@@ -174,7 +174,7 @@ def replay_capture_from_env(
     follower = make_follower(ports, cameras, with_cameras=True)
     follower.connect()
     depth_source = LatestZMQRGBD(cam0.zmq_host, cam0.zmq_port)
-    rest_pose = None
+    rest_pose = move_to_rest(follower, root, sleep=time.sleep)
     saved = 0
     try:
         for name in depth_names:
@@ -186,7 +186,15 @@ def replay_capture_from_env(
             print(f"Homing to episode {ep_i} start …", flush=True)
             interpolate_to_qpos(follower, ep.state[0], n_steps=60, dt=0.04, sleep=time.sleep)
             out_i = dest.next_episode_index()
-            writer = EpisodeWriter(dest, out_i, source="replay_capture", intervention=False)
+            from so101.dataset.tags import replay_capture_tags
+
+            writer = EpisodeWriter(
+                dest,
+                out_i,
+                source="replay_capture",
+                intervention=False,
+                tags=replay_capture_tags(),
+            )
             print(f"Replaying src={ep_i} → dest={out_i} frames={ep.num_frames}", flush=True)
             try:
                 n = replay_capture_episode(
@@ -209,7 +217,7 @@ def replay_capture_from_env(
         raise SystemExit(130) from None
     finally:
         try:
-            safe_power_down(follower, rest_pose, sleep=time.sleep)
+            safe_power_down(follower, resolve_rest_qpos(root, rest_pose), sleep=time.sleep)
         finally:
             depth_source.close()
             try:

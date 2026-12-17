@@ -1,6 +1,6 @@
-"""Mac operator site: D405 over ZMQ, arm ports, live logs. No ROS.
+"""Mac operator site: Local D405s + RGB USB Cameras, arm ports, live logs. No ROS.
 
-Architected by romil0001. See docs/architecture.md.
+Architected by romil0001 & Gemini Enterprise. See docs/architecture.md.
 """
 
 from __future__ import annotations
@@ -18,7 +18,6 @@ import threading
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
-
 import cv2
 import numpy as np
 from fastapi import FastAPI, HTTPException
@@ -26,27 +25,29 @@ from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-
 def _zmq():
     import zmq
-
     return zmq
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+
 STATIC = Path(__file__).resolve().parent / "static"
 SESSION_LOG = ROOT / "outputs" / "session.log"
 BANNER_RE = re.compile(r"===== (\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) (\S+) =====")
 
+# Config default state adjusted for SO-101 (Local multi-cam default)
 CFG: dict[str, str] = {
-    "backend": "zmq",
+    "backend": "opencv",  # Default to local capture if ZMQ isn't running
     "zmq_host": "",
+    "zmq_hosts": "",
+    "link_mode": "unknown",
     "zmq_port": "5555",
-    "camera_name": "wrist",
-    "camera_names": "wrist,overhead",
+    "camera_name": "d405_left",
+    "camera_names": "d405_left,d405_right,overview_rgb",
     "opencv_index": "0",
-    "width": "640",
+    "width": "848",       # Ideal resolution for D405 close-up tracking
     "height": "480",
     "fps": "15",
 }
@@ -56,7 +57,14 @@ _latest_jpegs: dict[str, bytes] = {}
 _frame_ts: dict[str, float] = {}
 _jpeg_lock = threading.Lock()
 _stop = threading.Event()
-# Tiles / MJPEG treat a stream as live only while frames stay this fresh.
+
+# Map camera local system indices to stream names
+LOCAL_CAMERA_MAP: dict[str, int] = {
+    "d405_left": 0,
+    "d405_right": 2,
+    "overview_rgb": 4
+}
+
 STALE_S = 2.0
 _stats = {
     "last_ts": 0.0,
@@ -66,7 +74,6 @@ _stats = {
     "stream_ids": [],
     "depth_ids": [],
 }
-
 
 def load_env_file(path: Path) -> dict[str, str]:
     out: dict[str, str] = {}
@@ -80,36 +87,49 @@ def load_env_file(path: Path) -> dict[str, str]:
         out[k.strip()] = v.strip().strip('"').strip("'")
     return out
 
-
 def camera_names_from_cfg() -> list[str]:
     return [n.strip() for n in CFG.get("camera_names", CFG["camera_name"]).split(",") if n.strip()]
 
-
 def depth_camera_names(rgb_names: list[str] | None = None) -> list[str]:
-    """D405 views that normally carry depth (wrist/base); fall back to first cam."""
     names = list(rgb_names or camera_names_from_cfg())
     if not CFG.get("use_depth"):
         return []
-    preferred = [n for n in names if n in {"wrist", "base"}]
+    # Both wrist cameras carry depth values
+    preferred = [n for n in names if n in {"d405_left", "d405_right", "wrist", "base"}]
     if preferred:
         return preferred
     return [names[0]] if names else []
 
-
 def apply_camera_env() -> None:
     env = load_env_file(Path(os.environ.get("CAMERA_FILE", ROOT / "config" / "camera.env")))
-    CFG["backend"] = env.get("CAMERA_BACKEND", "zmq")
-    CFG["zmq_host"] = env.get("ZMQ_HOST", "")
+    CFG["backend"] = env.get("CAMERA_BACKEND", "opencv")
     CFG["zmq_port"] = env.get("ZMQ_PORT", "5555")
+    if CFG["backend"] == "zmq":
+        try:
+            from so101.config import resolve_zmq_host, zmq_host_candidates, zmq_link_mode
+
+            CFG["zmq_host"] = resolve_zmq_host(env, port=int(CFG["zmq_port"] or "5555"))
+            CFG["zmq_hosts"] = ",".join(zmq_host_candidates(env))
+            CFG["link_mode"] = zmq_link_mode(CFG["zmq_host"], env)
+        except ValueError:
+            CFG["zmq_host"] = env.get("ZMQ_HOST", "")
+            CFG["zmq_hosts"] = env.get("ZMQ_HOSTS", "")
+            CFG["link_mode"] = "unknown"
+    else:
+        CFG["zmq_host"] = env.get("ZMQ_HOST", "")
+        CFG["zmq_hosts"] = ""
+        CFG["link_mode"] = "local"
+
     names = env.get("CAMERA_NAMES", "").strip()
     if names:
         CFG["camera_names"] = names
-        CFG["camera_name"] = names.split(",")[0].strip() or "wrist"
+        CFG["camera_name"] = names.split(",")[0].strip() or "d405_left"
     else:
-        CFG["camera_name"] = env.get("CAMERA_NAME", "front")
+        CFG["camera_name"] = env.get("CAMERA_NAME", "d405_left")
         CFG["camera_names"] = CFG["camera_name"]
+
     CFG["opencv_index"] = env.get("CAMERA_INDEX", "0")
-    CFG["width"] = env.get("CAMERA_WIDTH", "640")
+    CFG["width"] = env.get("CAMERA_WIDTH", "848")
     CFG["height"] = env.get("CAMERA_HEIGHT", "480")
     CFG["fps"] = env.get("CAMERA_FPS", "15")
     CFG["use_depth"] = env.get("CAMERA_USE_DEPTH", "false").strip().lower() in {
@@ -119,9 +139,7 @@ def apply_camera_env() -> None:
         "on",
     }
 
-
 def stream_catalog(live_ids: list[str] | None = None) -> list[dict]:
-    """RGB + depth tiles the UI should show (config order, plus any surprise live keys)."""
     rgb_names = camera_names_from_cfg()
     depth_names = depth_camera_names(rgb_names)
     live = set(live_ids or [])
@@ -143,17 +161,19 @@ def stream_catalog(live_ids: list[str] | None = None) -> list[dict]:
         )
 
     for name in rgb_names:
-        hint = "D405" if name in {"wrist", "base"} else ("USB" if name == "overhead" else "RGB")
+        hint = "D405 DepthCam" if "d405" in name else "Overview RGB"
         add(name, f"{name} · {hint}", "rgb")
+
     for name in depth_names:
         add(f"{name}_depth", f"{name} depth · Z16", "depth")
+
     for sid in sorted(live):
         if sid.endswith("_depth"):
             add(sid, sid.replace("_", " "), "depth")
         else:
             add(sid, sid, "rgb")
-    return out
 
+    return out
 
 def note_frame() -> None:
     now = time.time()
@@ -166,23 +186,19 @@ def note_frame() -> None:
     _stats["last_ts"] = now
     _stats["n"] += 1
 
-
 def frame_is_fresh(stream_id: str, max_age_s: float = STALE_S, now: float | None = None) -> bool:
     ts = _frame_ts.get(stream_id)
     if ts is None or ts <= 0:
         return False
     return ((now if now is not None else time.time()) - ts) <= max_age_s
 
-
 def fresh_stream_ids(max_age_s: float = STALE_S, now: float | None = None) -> list[str]:
     t = now if now is not None else time.time()
     return sorted(sid for sid, ts in _frame_ts.items() if ts > 0 and (t - ts) <= max_age_s)
 
-
 def jpeg_loop_zmq(host: str, port: int, camera_name: str) -> None:
     global _latest_jpeg
-    from so101.zmq_rgbd import decode_depth_png_b64, depth_colormap_bgr
-
+    from so101.zmq_rgbd import apply_depth_unit_scale, decode_depth_png_b64, depth_colormap_bgr
     zmq = _zmq()
     ctx = zmq.Context.instance()
     sock = ctx.socket(zmq.SUB)
@@ -190,6 +206,7 @@ def jpeg_loop_zmq(host: str, port: int, camera_name: str) -> None:
     sock.setsockopt(zmq.CONFLATE, True)
     sock.setsockopt(zmq.RCVTIMEO, 2000)
     sock.connect(f"tcp://{host}:{port}")
+
     while not _stop.is_set():
         try:
             data = json.loads(sock.recv_string())
@@ -198,18 +215,21 @@ def jpeg_loop_zmq(host: str, port: int, camera_name: str) -> None:
         except Exception:
             time.sleep(0.2)
             continue
+
         images = data.get("images") or {}
         if not images:
             continue
+
         decoded: dict[str, bytes] = {}
         for name, b64 in images.items():
             try:
                 decoded[name] = base64.b64decode(b64)
             except Exception:
                 continue
+
         for name, b64 in (data.get("depths") or {}).items():
             try:
-                z = decode_depth_png_b64(b64)
+                z = apply_depth_unit_scale(decode_depth_png_b64(b64))
                 vis = depth_colormap_bgr(z)
                 ok, buf = cv2.imencode(".jpg", vis, [int(cv2.IMWRITE_JPEG_QUALITY), 70])
                 if ok:
@@ -217,10 +237,11 @@ def jpeg_loop_zmq(host: str, port: int, camera_name: str) -> None:
                     _stats["depth_ok"] = True
             except Exception:
                 continue
+
         if not decoded:
             continue
+
         preferred = decoded.get(camera_name) or next(iter(decoded.values()))
-        depth_ids = [k for k in decoded if k.endswith("_depth")]
         now = time.time()
         with _jpeg_lock:
             _latest_jpegs.update(decoded)
@@ -234,32 +255,35 @@ def jpeg_loop_zmq(host: str, port: int, camera_name: str) -> None:
             note_frame()
     sock.close(0)
 
-
-def jpeg_loop_opencv(index: int, width: int, height: int, fps: int) -> None:
+# Isolated capture worker to handle 3 camera devices concurrently without frame drop
+def local_camera_capture_worker(cam_id: str, index: int, width: int, height: int, fps: int) -> None:
     global _latest_jpeg
     cap = cv2.VideoCapture(index)
     cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
     cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
+    cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*'MJPG'))
     cap.set(cv2.CAP_PROP_FPS, fps)
+    
     delay = 1.0 / max(fps, 1)
     while not _stop.is_set():
         ok, frame = cap.read()
         if not ok:
             time.sleep(0.2)
             continue
+            
         ok, buf = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 70])
         if ok:
-            name = CFG["camera_name"]
             now = time.time()
             with _jpeg_lock:
-                _latest_jpeg = buf.tobytes()
-                _latest_jpegs[name] = _latest_jpeg
-                _frame_ts[name] = now
+                jpeg_bytes = buf.tobytes()
+                _latest_jpegs[cam_id] = jpeg_bytes
+                if cam_id == CFG["camera_name"]:
+                    _latest_jpeg = jpeg_bytes
+                _frame_ts[cam_id] = now
                 _stats["stream_ids"] = fresh_stream_ids(now=now)
                 note_frame()
         time.sleep(delay)
     cap.release()
-
 
 def start_camera_thread() -> None:
     backend = CFG["backend"]
@@ -270,12 +294,18 @@ def start_camera_thread() -> None:
         args = (host, int(CFG["zmq_port"]), CFG["camera_name"])
         threading.Thread(target=jpeg_loop_zmq, args=args, daemon=True).start()
         return
-    threading.Thread(
-        target=jpeg_loop_opencv,
-        args=(int(CFG["opencv_index"]), int(CFG["width"]), int(CFG["height"]), int(CFG["fps"])),
-        daemon=True,
-    ).start()
 
+    # For local opencv, capture all three feeds concurrently (2 x D405 + 1 x Overview)
+    fps_val = int(CFG["fps"])
+    w_val = int(CFG["width"])
+    h_val = int(CFG["height"])
+
+    for cam_name, cam_idx in LOCAL_CAMERA_MAP.items():
+        threading.Thread(
+            target=local_camera_capture_worker,
+            args=(cam_name, cam_idx, w_val, h_val, fps_val),
+            daemon=True
+        ).start()
 
 def tcp_ok(host: str, port: int, timeout: float = 0.35) -> bool:
     if not host or host.startswith("CHANGE_ME"):
@@ -286,14 +316,12 @@ def tcp_ok(host: str, port: int, timeout: float = 0.35) -> bool:
     except OSError:
         return False
 
-
 def process_running(needle: str) -> bool:
     try:
         r = subprocess.run(["pgrep", "-f", needle], capture_output=True, text=True, check=False)
     except OSError:
         return False
     return bool(r.stdout.strip())
-
 
 def last_banner() -> tuple[str | None, str | None]:
     if not SESSION_LOG.is_file():
@@ -305,23 +333,24 @@ def last_banner() -> tuple[str | None, str | None]:
     ts, label = matches[-1]
     return ts, label
 
-
 def session_state() -> str:
     recording = process_running("so101 record") or process_running("lerobot-record")
     teleop = process_running("lerobot-teleoperate")
+    evaluating = process_running("so101 eval")
     age = time.time() - _stats["last_ts"] if _stats["last_ts"] else 1e9
     omen_up = tcp_ok(CFG["zmq_host"], int(CFG.get("zmq_port") or "5555")) if CFG["backend"] == "zmq" else age < 2
     if recording:
         return "RECORDING"
+    if evaluating:
+        return "EVAL"
     if teleop:
         return "TELEOP"
     if not omen_up and age > 3:
         return "DISCONNECTED"
     return "IDLE"
 
-
 def elapsed_s(state: str) -> float:
-    if state not in {"TELEOP", "RECORDING"}:
+    if state not in {"TELEOP", "RECORDING", "EVAL"}:
         return 0.0
     ts, _ = last_banner()
     if not ts:
@@ -331,7 +360,6 @@ def elapsed_s(state: str) -> float:
     except ValueError:
         return 0.0
     return max(0.0, time.time() - started)
-
 
 def arm_status() -> dict:
     ports = load_env_file(ROOT / "config" / "ports.env")
@@ -346,7 +374,6 @@ def arm_status() -> dict:
         "leader_ok": bool(leader) and not leader.startswith("CHANGE_ME") and Path(leader).exists(),
     }
 
-
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     apply_camera_env()
@@ -354,15 +381,18 @@ async def lifespan(_app: FastAPI):
     yield
     _stop.set()
 
-
 app = FastAPI(title="SO-101 Visuomotor Manipulation Lab", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
-
 
 @app.get("/")
 def index():
     return FileResponse(STATIC / "index.html")
 
+
+@app.get("/control")
+def control_same_as_dashboard():
+    """Alias for the main dashboard (feeds + script controls in one page)."""
+    return FileResponse(STATIC / "index.html")
 
 @app.get("/api/status")
 def api_status():
@@ -390,7 +420,9 @@ def api_status():
             "names": names,
             "depth_names": depth_camera_names(names),
             "host": host,
+            "hosts": CFG.get("zmq_hosts") or host,
             "port": port,
+            "link_mode": CFG.get("link_mode") or "unknown",
             "reachable": tcp_ok(host, port) if CFG["backend"] == "zmq" else age is not None and age < 3,
             "last_frame_age_s": age,
             "fps": round(_stats["fps"], 1),
@@ -405,53 +437,294 @@ def api_status():
         "v1": True,
         "hint": (
             "Dashboard streams every RGB/depth view from camera.env; joints while record/eval. "
-            "Offline tiles mean that key is missing from the Omen ZMQ packet "
-            "(restart omen\\run_publish.bat with WRIST_SERIAL + BASE_SERIAL set)."
+            "Offline tiles mean that stream key is missing from the Omen ZMQ packet "
+            "(or the local OpenCV camera index map when CAMERA_BACKEND=opencv)."
         ),
     }
-
 
 @app.get("/api/joints")
 def api_joints():
     from so101.live_viz import read_live_joints
-
     data = read_live_joints()
     if data is None:
         return {"fresh": False, "names": [], "state": [], "action": [], "age_s": None}
     return data
 
+def _open_browse_dataset(name: str):
+    from dashboard.browse import resolve_dataset_dir
+    from so101.dataset import SO101Dataset
 
+    try:
+        path = resolve_dataset_dir(ROOT, name)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+    return SO101Dataset(path)
+
+
+@app.get("/api/datasets")
+def api_datasets():
+    from dashboard.browse import list_datasets
+
+    return {"datasets": list_datasets(ROOT)}
+
+
+@app.get("/api/datasets/{name}")
+def api_dataset(name: str):
+    from dashboard.browse import dataset_detail
+
+    return dataset_detail(_open_browse_dataset(name))
+
+
+@app.get("/api/datasets/{name}/episodes/{index}")
+def api_episode(name: str, index: int):
+    from dashboard.browse import episode_detail
+
+    ds = _open_browse_dataset(name)
+    try:
+        return episode_detail(ds, index, dataset_name=name)
+    except (IndexError, FileNotFoundError) as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+
+
+@app.get("/api/datasets/{name}/episodes/{index}/joints")
+def api_episode_joints(name: str, index: int):
+    from dashboard.browse import episode_joints
+
+    ds = _open_browse_dataset(name)
+    try:
+        return episode_joints(ds, index)
+    except (IndexError, FileNotFoundError) as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+
+
+@app.get("/api/datasets/{name}/episodes/{index}/files")
+def api_episode_files(name: str, index: int):
+    from dashboard.browse import episode_file_inventory
+    from so101.dataset.reader import episode_dir
+
+    ds = _open_browse_dataset(name)
+    if index < 0 or index >= ds.meta.episode_count:
+        raise HTTPException(status_code=404, detail=f"episode {index} out of range")
+    folder = episode_dir(ds.root, index)
+    if not folder.is_dir():
+        raise HTTPException(status_code=404, detail=f"episode folder missing: {index}")
+    return {"index": index, "files": episode_file_inventory(folder)}
+
+
+@app.get("/api/datasets/{name}/episodes/{index}/video/{camera_name}")
+def api_episode_video(name: str, index: int, camera_name: str):
+    from dashboard.browse import video_path
+
+    ds = _open_browse_dataset(name)
+    try:
+        path = video_path(ds, index, camera_name)
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+    return FileResponse(path, media_type="video/mp4", filename=path.name)
+
+
+@app.get("/api/datasets/{name}/episodes/{index}/depth/{camera_name}/frame/{frame}")
+def api_episode_depth_frame(name: str, index: int, camera_name: str, frame: int):
+    from dashboard.browse import depth_frame_png
+    from fastapi.responses import Response
+
+    ds = _open_browse_dataset(name)
+    try:
+        png = depth_frame_png(ds, index, camera_name, frame)
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+    except IndexError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    return Response(content=png, media_type="image/png")
+
+
+# Pydantic v2 compliant schema
 class KeyBody(BaseModel):
-    key: str = Field(..., min_length=1, max_length=8)
+    key: str = Field(..., min_length=1, max_length=16)
+
+def _operator_listening() -> bool:
+    return (
+        process_running("so101 record")
+        or process_running("so101 dagger")
+        or process_running("so101 eval")
+        or process_running("so101 residual-rl")
+        or process_running("so101 residual_rl")
+        or process_running("so101 pseudo-dagger")
+        or process_running("lerobot-record")
+    )
+
+
+def _echo_dashboard_key(ch: str) -> None:
+    """Mirror operator keys into session.log so the live terminal shows them."""
+    try:
+        SESSION_LOG.parent.mkdir(parents=True, exist_ok=True)
+        label = "Space" if ch == " " else ch.upper()
+        with SESSION_LOG.open("a", encoding="utf-8") as f:
+            f.write(f"[dashboard] key={label}\n")
+    except OSError:
+        pass
 
 
 @app.post("/api/key")
 def api_key(body: KeyBody):
     """Forward an operator key to the running record/eval/dagger process."""
     from so101.keys import DASHBOARD_KEYS, push_live_key
-
-    raw = body.key
-    ch = " " if raw in {" ", "Space", "space"} else raw.lower()
-    if ch not in DASHBOARD_KEYS:
-        raise HTTPException(status_code=400, detail=f"unsupported key {body.key!r}")
+    raw = (body.key or "").strip()
+    # Accept synonyms from the customizable terminal.
+    aliases = {
+        "space": " ",
+        "start": " ",
+        "success": "c",
+        "fail": "b",
+        "failure": "b",
+        "invalid": "a",
+        "abort": "a",
+        "quit": "a",
+        "save": "c",
+        "redo": "b",
+    }
+    low = raw.lower()
+    if low in aliases:
+        ch = aliases[low]
+    elif raw in {" ", "Space", "space"}:
+        ch = " "
+    else:
+        ch = low
+    if len(ch) != 1 or ch not in DASHBOARD_KEYS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"unsupported key {body.key!r}; use Space/A/B/C or legacy n/r/q/y",
+        )
     try:
         pushed = push_live_key(ch)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
+    _echo_dashboard_key(pushed)
     state = session_state()
-    listening = (
-        process_running("so101 record")
-        or process_running("so101 dagger")
-        or process_running("so101 eval")
-        or process_running("lerobot-record")
-    )
+    listening = _operator_listening()
     return {
         "ok": True,
         "key": pushed,
+        "label": "Space" if pushed == " " else pushed.upper(),
         "state": state,
         "listening": listening,
-        "hint": None if listening else "No record/eval/dagger process is listening yet",
+        "hint": None
+        if listening
+        else "No record/eval/dagger process is listening yet — Start eval first",
     }
+
+
+class EvalStartBody(BaseModel):
+    policy: str = "act"
+    checkpoint: str = Field(..., min_length=1)
+    weights: str = "best_val"
+    dataset: str = "so101_bag_clip_bowl"
+    mode: str = "protocol"
+    duration: float = 60.0
+    protocol: str = ""
+    policy_base: str = "smolvla"
+    grasp_config: str = ""
+    task: str = ""
+    n_trials: int | None = None
+    n_action_steps: int | None = 25
+    recipe: str = ""
+
+
+class ScriptStartBody(BaseModel):
+    script_id: str = Field(..., min_length=1)
+    env: dict[str, str] = Field(default_factory=dict)
+    extra_args: str = ""
+
+
+@app.get("/api/eval/options")
+def api_eval_options():
+    from dashboard.eval_launch import options_payload
+
+    return options_payload(ROOT)
+
+
+@app.get("/api/eval/status")
+def api_eval_status():
+    from dashboard.eval_launch import eval_status
+
+    return eval_status()
+
+
+@app.post("/api/eval/start")
+def api_eval_start(body: EvalStartBody):
+    from dashboard.eval_launch import start_eval
+
+    try:
+        return start_eval(
+            ROOT,
+            policy=body.policy,
+            checkpoint=body.checkpoint,
+            weights=body.weights,
+            dataset=body.dataset,
+            mode=body.mode,
+            duration=body.duration,
+            protocol=body.protocol,
+            policy_base=body.policy_base,
+            grasp_config=body.grasp_config,
+            task=body.task,
+            n_trials=body.n_trials,
+            n_action_steps=body.n_action_steps,
+            recipe=body.recipe,
+        )
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+    except (ValueError, RuntimeError) as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+
+
+@app.post("/api/eval/stop")
+def api_eval_stop():
+    from dashboard.eval_launch import stop_eval
+
+    try:
+        return stop_eval()
+    except RuntimeError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+
+
+@app.get("/api/scripts/options")
+def api_scripts_options():
+    from dashboard.script_launch import options_payload
+
+    return options_payload(ROOT)
+
+
+@app.get("/api/scripts/status")
+def api_scripts_status():
+    from dashboard.script_launch import script_status
+
+    return script_status()
+
+
+@app.post("/api/scripts/start")
+def api_scripts_start(body: ScriptStartBody):
+    from dashboard.script_launch import start_script
+
+    try:
+        return start_script(
+            ROOT,
+            script_id=body.script_id,
+            env=body.env,
+            extra_args=body.extra_args,
+        )
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+    except (ValueError, RuntimeError) as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+
+
+@app.post("/api/scripts/stop")
+def api_scripts_stop():
+    from dashboard.script_launch import stop_script
+
+    return stop_script()
 
 
 @app.get("/api/log")
@@ -459,7 +732,6 @@ def api_log():
     if not SESSION_LOG.is_file():
         return {"text": "(no session log yet — run bash scripts/06_teleoperate.sh or 08_record.sh)"}
     return {"text": SESSION_LOG.read_text(errors="replace")[-80_000:]}
-
 
 @app.get("/api/log/stream")
 async def log_stream():
@@ -482,9 +754,7 @@ async def log_stream():
                 chunk = SESSION_LOG.read_bytes()[pos:].decode(errors="replace")
                 pos = size
                 yield f"data: {json.dumps({'reset': False, 'chunk': chunk})}\n\n"
-
     return StreamingResponse(gen(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
-
 
 def mjpeg_iter(camera_name: str | None = None):
     boundary = b"--frame"
@@ -509,7 +779,7 @@ def mjpeg_iter(camera_name: str | None = None):
             )
             cv2.putText(
                 blank,
-                "not in Omen ZMQ packet",
+                "not configured locally",
                 (40, 160),
                 cv2.FONT_HERSHEY_SIMPLEX,
                 0.55,
@@ -521,18 +791,15 @@ def mjpeg_iter(camera_name: str | None = None):
         yield boundary + b"\r\nContent-Type: image/jpeg\r\n\r\n" + frame + b"\r\n"
         time.sleep(0.05)
 
-
 @app.get("/mjpeg")
 def mjpeg():
     return StreamingResponse(mjpeg_iter(), media_type="multipart/x-mixed-replace; boundary=frame")
-
 
 @app.get("/mjpeg/{camera_name}")
 def mjpeg_named(camera_name: str):
     return StreamingResponse(
         mjpeg_iter(camera_name), media_type="multipart/x-mixed-replace; boundary=frame"
     )
-
 
 def main() -> None:
     p = argparse.ArgumentParser()
@@ -541,11 +808,9 @@ def main() -> None:
     args = p.parse_args()
     apply_camera_env()
     import uvicorn
-
     print(f"Operator site  http://{args.host}:{args.port}", flush=True)
     print(f"Camera {CFG['backend']} {CFG['zmq_host']}:{CFG['zmq_port']} names={CFG.get('camera_names', CFG['camera_name'])}", flush=True)
     uvicorn.run(app, host=args.host, port=args.port, log_level="info")
-
 
 if __name__ == "__main__":
     main()

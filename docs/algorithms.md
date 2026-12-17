@@ -27,12 +27,24 @@ They do not learn a mapping from images to actions.
 | `teleoperate` | Leader drives follower, no logging | `bash scripts/06_teleoperate.sh` |
 | `record` | Demos → `data/datasets/<name>/` | `python -m so101 record` |
 | `dagger` | Policy rollout + human corrections only | `bash scripts/18_dagger.sh` |
+| `pseudo-dagger` | Policy + wrist-depth auto-corrections (no leader) | `bash scripts/22_pseudo_dagger.sh` |
 | `replay` | Open-loop `action.npy` | `python -m so101 replay` |
 | `home` | Joint-space move to the mean demo start | used by eval |
 | `depth-grasp` | Wrist-depth override near contact | `config/hybrid_grasp.yaml` |
 | `hybrid` | Any ML policy, plus depth-grasp at contact | `--policy hybrid --policy-base <ml>` |
-| `protocol` | Conditions × trials, binary y/n | `--protocol config/eval/pen_to_keys.yaml` |
+| `protocol` | Conditions × trials, binary y/n | `--protocol config/eval/bag_clip_in_bowl.yaml` |
 | `convert` | LeRobot export (RGB only) for SmolVLA | `python -m so101 convert` |
+
+**Eval launcher (`bash scripts/11_eval_act.sh`, `15_eval_hybrid.sh`, …):** numbered
+menu over datasets with `data/datasets/<name>/meta.json` (not free-text), train runs
+under `outputs/train/`, protocol vs timed eval, and **control mode**:
+
+| Mode | Open-loop steps | Notes |
+|------|-----------------|--------|
+| `reactive` | 1 | Clears temporal ensemble; replan every step (twitchy) |
+| `act5` | 5 | Keeps ensemble when checkpoint has `ensemble_temp` |
+| `act25` (default) | 25 | Keeps ensemble + low-pass α=0.3 (`act25.yaml`) |
+| `act200` | up to 200 | Same smooth ensemble path + low-pass |
 
 `hybrid` is setup: the grasp law is analytic. The base you name with
 `--policy-base` is the ML algorithm.
@@ -48,7 +60,7 @@ action = policy.select_action(images, state, depth_u16=depth)  # float32 [6]
 
 | | `images` | `state` / `action` | `depth_u16` |
 |--|----------|--------------------|-------------|
-| Shape | uint8 H×W×3, or a list in `camera.env` order (wrist, overhead) | float32 `[6]` | uint16 millimeters, or `None` |
+| Shape | uint8 H×W×3, or a list in `camera.env` order (typically wrist, overhead, base) | float32 `[6]` | uint16 millimeters, or `None` |
 | Order | — | `shoulder_pan`, `shoulder_lift`, `elbow_flex`, `wrist_flex`, `wrist_roll`, `gripper` | Set `cfg.use_depth = True` to receive frames |
 
 Units match `state.npy` and `action.npy`.
@@ -68,7 +80,7 @@ Wrap a learned policy with the contact override:
 ```bash
 python -m so101 eval --policy hybrid --policy-base act \
   --grasp-config config/hybrid_grasp.yaml \
-  --protocol config/eval/pen_to_keys.yaml
+  --protocol config/eval/bag_clip_in_bowl.yaml
 ```
 
 `--policy-base` accepts any registered ML name, including one you added.

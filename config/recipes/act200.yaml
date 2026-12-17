@@ -1,0 +1,9 @@
+# act200: keep temporal ensembling + low-pass (same smooth path as act25).
+# n_action_steps is informational when ensemble_temp is set on the checkpoint.
+name: act200
+base: act
+n_action_steps: 200
+async_replan: false
+replan_threshold: 25
+low_pass_alpha: 0.3
+freespace_scale: 1.0

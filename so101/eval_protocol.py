@@ -23,8 +23,10 @@ from so101.eval import run_eval_loop
 from so101.home import interpolate_to_qpos
 from so101.keys import KeySource
 
-SCORE_SUCCESS = frozenset({"y", "s"})
-SCORE_FAIL = frozenset({"n", "f"})
+# Primary: C=success, B=failure, A=invalid. Legacy: y/s, n/f.
+SCORE_SUCCESS = frozenset({"c", "y", "s"})
+SCORE_FAIL = frozenset({"b", "n", "f"})
+SCORE_INVALID = frozenset({"a"})
 FAILURE_CLASSES = (
     "grasp_instability",
     "repetition_loop",
@@ -90,6 +92,7 @@ class TrialResult:
     steps: int
     early_stop: bool
     timeout_s: float
+    saved_episode: int | None = None
     split: str = "id"
     failure_class: str | None = None
     recovery_attempts: int = 0
@@ -141,13 +144,26 @@ def _condition_fields(raw: dict[str, Any]) -> dict[str, Any]:
 
 
 def score_from_key(ch: str | None) -> bool | None:
+    """Legacy bool API: success→True, fail→False, invalid/other→None."""
+    outcome = score_outcome_from_key(ch)
+    if outcome == "success":
+        return True
+    if outcome == "fail":
+        return False
+    return None
+
+
+def score_outcome_from_key(ch: str | None) -> str | None:
+    """Return 'success' | 'fail' | 'invalid' | None."""
     if ch is None:
         return None
     c = ch.strip().lower()
     if c in SCORE_SUCCESS:
-        return True
+        return "success"
     if c in SCORE_FAIL:
-        return False
+        return "fail"
+    if c in SCORE_INVALID:
+        return "invalid"
     return None
 
 
@@ -157,22 +173,48 @@ def _pc_success(n_success: int, n: int) -> float:
     return 100.0 * n_success / n
 
 
-def _default_reset_confirm(condition: Condition, trial_i: int, n_trials: int) -> None:
+def _default_reset_confirm(
+    condition: Condition,
+    trial_i: int,
+    n_trials: int,
+    keys: KeySource | None = None,
+) -> None:
+    import os
+    import time as _time
+
     print(
         f"Reset scene for {condition.id}  trial {trial_i + 1}/{n_trials}  "
         f"(pen={condition.pen}, lighting={condition.lighting}, distractors={condition.distractors})",
         flush=True,
     )
-    print("Arm is at the demo start pose. Place the pen on the taped mark. Ready the keys zone.", flush=True)
+    print("Arm is at the demo start pose. Place the object on the mark.", flush=True)
+    # Dashboard launches have no TTY — Enter would hang forever. Wait for Space instead.
+    if os.environ.get("DASHBOARD_LAUNCH") == "1" or os.environ.get("INTERACTIVE") == "0":
+        print(
+            "Dashboard: press Space when the scene is ready (A = start without waiting).",
+            flush=True,
+        )
+        from so101.keys import FileKeys
+
+        key_src = keys if keys is not None else FileKeys(allowed={" ", "a"})
+        while True:
+            ch = key_src.poll()
+            if ch == " ":
+                print("Space — starting trial", flush=True)
+                return
+            if ch == "a":
+                print("A — starting trial", flush=True)
+                return
+            _time.sleep(0.05)
     input("Press Enter when the scene is reset (Ctrl-C to abort) ")
 
 
-def _wait_for_score(keys: KeySource, sleep: Callable[[float], None]) -> bool:
-    print("Score this trial: y=success  n=fail  (s/f aliases)", flush=True)
+def _wait_for_score(keys: KeySource, sleep: Callable[[float], None]) -> str:
+    print("Score: C=success  B=failure  A=invalid (retry)  (y/n legacy)", flush=True)
     while True:
-        verdict = score_from_key(keys.poll())
-        if verdict is not None:
-            return verdict
+        outcome = score_outcome_from_key(keys.poll())
+        if outcome is not None:
+            return outcome
         sleep(0.05)
 
 
@@ -283,23 +325,39 @@ def run_protocol(
     depth_camera_name: str = "wrist",
     annotate_failure: bool = False,
     annotate_trial: Callable[[Condition, int, bool], dict[str, Any]] | None = None,
+    success_dataset: Any | None = None,
+    policy_tag: str = "act",
 ) -> dict[str, Any]:
     n = protocol.n_trials_per_condition if n_trials is None else int(n_trials)
     if n < 1:
         raise ValueError("n_trials must be >= 1")
     effective = replace(protocol, n_trials_per_condition=n)
-    confirm = reset_confirm if reset_confirm is not None else _default_reset_confirm
+    if reset_confirm is not None:
+        confirm = reset_confirm
+    else:
+
+        def confirm(condition: Condition, trial_i: int, n_trials: int) -> None:
+            _default_reset_confirm(condition, trial_i, n_trials, keys=keys)
+
     run_dir = Path(run_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
     (run_dir / "protocol.json").write_text(json.dumps(effective.to_dict(), indent=2) + "\n")
     print(f"Task: {effective.task}", flush=True)
     print(f"Success: {effective.success_criterion}", flush=True)
     print(f"Timeout {effective.timeout_s}s  {n} trials × {len(effective.conditions)} conditions", flush=True)
+    if success_dataset is not None:
+        print(
+            f"Saving successful trials into {success_dataset.root} "
+            f"(resume count={success_dataset.meta.episode_count})",
+            flush=True,
+        )
 
     results: list[TrialResult] = []
     trial_index = 0
+    n_saved = 0
     for condition in effective.conditions:
-        for trial_i in range(n):
+        trial_i = 0
+        while trial_i < n:
             trial_index += 1
             if effective.home_qpos is not None:
                 print("Returning slowly to demo start pose (keep the workspace clear)…", flush=True)
@@ -311,33 +369,79 @@ def run_protocol(
                     sleep=sleep,
                 )
             confirm(condition, trial_i, n)
-            scored: list[bool] = []
+            scored: list[str] = []
 
             def should_stop() -> bool:
-                verdict = score_from_key(keys.poll())
-                if verdict is None:
+                outcome = score_outcome_from_key(keys.poll())
+                if outcome is None:
                     return False
-                scored.append(verdict)
+                scored.append(outcome)
                 return True
 
+            writer = None
+            if success_dataset is not None:
+                from so101.dataset import EpisodeWriter
+
+                writer = EpisodeWriter(
+                    success_dataset,
+                    success_dataset.next_episode_index(),
+                    source="eval_success",
+                    intervention=False,
+                    tags=(
+                        "eval_success",
+                        f"condition={condition.id}",
+                        f"policy={policy_tag}",
+                    ),
+                )
+
             t0 = now()
-            steps = run_eval_loop(
-                follower=follower,
-                policy=policy,
-                camera_name=camera_name,
-                camera_names=camera_names,
-                fps=fps,
-                duration_s=effective.timeout_s,
-                max_steps=max_steps,
-                sleep=sleep,
-                now=now,
-                should_stop=should_stop,
-                depth_source=depth_source,
-                depth_camera_name=depth_camera_name,
-            )
+            try:
+                steps = run_eval_loop(
+                    follower=follower,
+                    policy=policy,
+                    camera_name=camera_name,
+                    camera_names=camera_names,
+                    fps=fps,
+                    duration_s=effective.timeout_s,
+                    max_steps=max_steps,
+                    sleep=sleep,
+                    now=now,
+                    should_stop=should_stop,
+                    depth_source=depth_source,
+                    depth_camera_name=depth_camera_name,
+                    writer=writer,
+                )
+            except Exception:
+                if writer is not None and not writer.is_saved:
+                    writer.abort()
+                raise
             elapsed_s = max(0.0, float(now() - t0))
+
             early_stop = bool(scored)
-            success = scored[0] if scored else _wait_for_score(keys, sleep)
+            outcome = scored[0] if scored else _wait_for_score(keys, sleep)
+            if outcome == "invalid":
+                if writer is not None and not writer.is_saved:
+                    writer.abort()
+                print(
+                    f"Trial {trial_index:04d} {condition.id} INVALID — retrying same slot "
+                    f"(steps={steps})",
+                    flush=True,
+                )
+                continue
+
+            success = outcome == "success"
+            saved_episode: int | None = None
+            if writer is not None:
+                if success and writer.num_frames > 0:
+                    folder = writer.save()
+                    saved_episode = writer.index
+                    n_saved += 1
+                    print(
+                        f"Saved success episode {writer.index:06d} → {folder}",
+                        flush=True,
+                    )
+                elif not writer.is_saved:
+                    writer.abort()
 
             tel = _extract_policy_telemetry(policy)
             extra = annotate_trial(condition, trial_index, success) if annotate_trial is not None else {}
@@ -352,6 +456,7 @@ def run_protocol(
                 steps=steps,
                 early_stop=early_stop,
                 timeout_s=effective.timeout_s,
+                saved_episode=saved_episode,
                 split=condition.split,
                 failure_class=failure_class,
                 recovery_attempts=int(extra.get("recovery_attempts", tel["recovery_attempts"])),
@@ -373,14 +478,30 @@ def run_protocol(
             (trial_dir / "result.json").write_text(json.dumps(result.to_dict(), indent=2) + "\n")
             mark = "SUCCESS" if success else "FAIL"
             print(
-                f"Trial {trial_index:04d} {condition.id} {mark}  steps={steps} early_stop={early_stop}",
+                f"Trial {trial_index:04d} {condition.id} {mark}  steps={steps} "
+                f"early_stop={early_stop}"
+                + (f"  saved={saved_episode:06d}" if saved_episode is not None else ""),
                 flush=True,
             )
+            trial_i += 1
 
     summary = summarize(results, [c.id for c in effective.conditions])
+    summary["n_saved_success"] = n_saved
+    if success_dataset is not None:
+        summary["success_dataset"] = str(success_dataset.root)
+        if n_saved > 0:
+            from so101.dataset import compute_stats, write_stats
+
+            write_stats(success_dataset.root, compute_stats(success_dataset))
+            print(
+                f"Updated {success_dataset.root}/stats.json  "
+                f"episodes={success_dataset.meta.episode_count}",
+                flush=True,
+            )
     (run_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(
-        f"pc_success={summary['pc_success']}  {summary['n_success']}/{summary['n_trials']}  logs={run_dir}",
+        f"pc_success={summary['pc_success']}  {summary['n_success']}/{summary['n_trials']}  "
+        f"saved={n_saved}  logs={run_dir}",
         flush=True,
     )
     return summary

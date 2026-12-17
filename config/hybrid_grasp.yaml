@@ -1,37 +1,88 @@
-# Depth grasp assist for hybrid SmolVLA (or ACT) eval.
-# Units: millimeters / degrees. Tune on the robot with wrist depth visible on the dashboard.
+# ==============================================================================
+# config/hybrid_grasp.yaml
+# Phased hybrid: ACT approach -> depth pan+dive -> ACT close once near eff_target.
+# Release gated by close_ox_max and fuse_close_err_mm (avoids hover pinch).
+# Set fuse_mode: true to switch back to continuous ACT + depth delta fusion.
+# ==============================================================================
+
+# --- Mode Selection ---
 enabled: true
-roi_frac: 0.3
-enter_mm: 180.0
-target_mm: 95.0
-exit_mm: 280.0
-tol_mm: 15.0
-min_mm: 40.0
+fuse_mode: false
+align_only: true
+
+# --- Phase Timing (align_only mode) ---
+warmup_hold_frames: 15
+act_approach_frames: 25
+enter_mm: 200.0
+align_release_frames: 4
+hold_gripper_open_until_aligned: true
+
+# --- Depth ROI & Range ---
+roi_frac: 0.30
+target_mm: 110.0
+preclose_push_mm: 12.0
+exit_mm: 350.0
+tol_mm: 8.0
+min_mm: 75.0
 max_mm: 2000.0
-gain_deg_per_mm: 0.08
+
+# --- Blob Tracking (X = shoulder_pan, optional Y = wrist_flex) ---
+track_enabled: true
+track_roi_frac: 0.55
+track_band_mm: 25.0
+near_pct: 0.5
+gain_deg_per_norm: 12.0
+max_lateral_delta_deg: 2.5
+center_pan_limit_deg: 12.0
+lateral_joints: [shoulder_pan]
+lateral_signs:
+  shoulder_pan: -1.0
+close_ox_bias: 0.0
+close_ox_max: 0.14
+
+track_oy: false
+oy_joints: [wrist_flex]
+oy_signs:
+  wrist_flex: 1.0
+gain_oy_deg_per_norm: 8.0
+close_oy_max: 0.0
+
+# --- Vertical Depth Servoing (used in fuse_mode / legacy state machine) ---
+gain_deg_per_mm: 0.35
 vertical_joints: [shoulder_lift, elbow_flex]
 joint_signs:
   shoulder_lift: 1.0
   elbow_flex: 1.0
-max_delta_deg: 4.0
-close_gripper: true
-# From demos: closed gripper sits near ~1 (not 15).
-gripper_closed: 2.0
-hold_close_frames: 12
-# Nearest-depth blob tracking: steer shoulder_pan so the closest cluster
-# stays near image center while approaching / grasping.
-track_enabled: true
-track_roi_frac: 0.7
-track_band_mm: 40.0
-gain_deg_per_norm: 8.0
-lateral_joints: [shoulder_pan]
-lateral_signs:
-  # If the arm pans the wrong way, flip to -1.0.
-  shoulder_pan: 1.0
-# Grasp detect: jaw stall OR depth still near target (keys are thin → small residual).
+max_delta_deg: 5.0
+center_before_depth: false
+freeze_while_centering: false
+approach_dampen: 1.0
+
+# --- Continuous Fusion (used when fuse_mode: true) ---
+fuse_act_weight: 0.55
+fuse_vert_min_err_mm: 10.0
+fuse_lateral_boost: 0.30
+fuse_force_open: true
+fuse_close_err_mm: 14.0
+smooth_alpha: 0.60
+max_step_deg: 6.0
+max_gripper_step: 10.0
+
+# --- Gripper, Grasp Detection & Retry ---
+close_gripper: false
+binary_gripper: false
+gripper_closed: 0.0
+gripper_open: 100.0
+hold_close_frames: 40
 detect_grasp: true
-stall_gap: 2.5
-gripper_open: 55.0
-retry_on_miss: 1
-depth_confirm: true
+stall_gap: 4.0
+empty_grip_max: 25.0
+open_seen_min: 40.0
+place_release_min: 45.0
+place_max_step_deg: 8.0
+close_settle_frames: 8
+reopen_frames: 20
+reopen_retreat_deg: 2.0
+retry_on_miss: 2
+depth_confirm: false
 depth_confirm_tol_mm: 40.0
