@@ -47,6 +47,7 @@ Lab safety and power rules. Research methods: [`methods.md`](methods.md).
 
 ## Session
 1. Mac: `bash scripts/09_dashboard.sh` → http://127.0.0.1:8080 (operator site; **D** = status check)
+   - Optional, off the home Wi-Fi: [`remote_camera.md`](remote_camera.md) (`bash scripts/16_remote_cam.sh`). The Omen publisher stays as it is.
 2. Mac: `bash scripts/06_teleoperate.sh`
 3. Mac: capture-home if nest changed; then `CONDITION=clip=left bash scripts/08_record.sh` (script: home → jaw open → place → release → stop in 20–35s; rotate `clip=center` / `clip=right`; target **~100 QA-passed** demos — see [`data_quality.md`](data_quality.md))
 4. Mac: `bash scripts/27_qa_trim.sh` → inspect / idle-trim into `so101_bag_clip_bowl_trimmed` (never train on distill / broken pseudo-dagger)

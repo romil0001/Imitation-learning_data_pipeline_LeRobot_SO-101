@@ -72,6 +72,7 @@ def _normalize_smolvla_checkpoint(path: Path) -> Path | None:
 
 
 def _resolve_smolvla_checkpoint(root: Path, checkpoint: str, dataset_name: str) -> Path:
+    candidates: list[Path] = []
     if checkpoint:
         explicit = Path(checkpoint)
         resolved = _normalize_smolvla_checkpoint(explicit)

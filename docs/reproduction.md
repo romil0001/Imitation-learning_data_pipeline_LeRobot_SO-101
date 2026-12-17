@@ -102,7 +102,17 @@ python -m so101 residual-rl --sim --base scripted --config config/residual_rl_si
 python -m so101 compare-eval --baseline <a>/summary.json --candidate <b>/summary.json
 ```
 
-
 Eval artifacts: `outputs/eval/<checkpoint>/<run_id>/summary.json` when a protocol
 run completes; partial runs may lack `summary.json`. Operator log append:
 `outputs/session.log`. See [`eval_logs.md`](eval_logs.md).
+
+## Cameras off the home network
+
+Optional. Do not change the Omen publisher. Leave `omen\run_publish.bat` running and, on the Mac:
+
+```bash
+export CAMERA_RELAY_TOKEN="<long random token>"
+bash scripts/16_remote_cam.sh serve --host 0.0.0.0 --port 8090 --local
+```
+
+Open the printed URL from a phone (Tailscale, or a relay on a public host). Login, then switch views and pan/zoom. Full steps: [`remote_camera.md`](remote_camera.md).
