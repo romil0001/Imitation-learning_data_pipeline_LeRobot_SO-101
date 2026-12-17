@@ -144,6 +144,7 @@ Verify the stream: `bash scripts/16_test_link.sh` (PASS = wrist + overhead + dep
 | [`docs/methods.md`](docs/methods.md) | Apparatus, data schema, policies, eval protocol |
 | [`docs/outcomes.md`](docs/outcomes.md) | Outcome graphs and reported metrics |
 | [`docs/literature_review.md`](docs/literature_review.md) | Related work and the ML research gap this platform targets |
+| [`docs/real_to_sim_grasp.md`](docs/real_to_sim_grasp.md) | Real-to-Sim-to-Real grasp and force-proxy roadmap |
 | [`research/`](research/README.md) | PhD-style ML research programme: proposal, pre-registration, LaTeX paper |
 | [`docs/architecture.md`](docs/architecture.md) | Software module map |
 | [`docs/reproduction.md`](docs/reproduction.md) | Lab setup and experiment workflow |
