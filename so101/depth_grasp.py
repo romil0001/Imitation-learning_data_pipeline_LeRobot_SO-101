@@ -179,6 +179,10 @@ class DepthGraspController:
         self.last_offset_xy: tuple[float, float] | None = None
         self.grasp_held: bool | None = None
         self.last_gripper_residual: float | None = None
+        self.depth_error_at_closure_mm: float | None = None
+        self.recovery_attempts: int = 0
+        self.recovery_successes: int = 0
+        self._in_retry: bool = False
 
     def reset(self) -> None:
         self.phase = "idle"
@@ -188,6 +192,10 @@ class DepthGraspController:
         self.last_offset_xy = None
         self.grasp_held = None
         self.last_gripper_residual = None
+        self.depth_error_at_closure_mm = None
+        self.recovery_attempts = 0
+        self.recovery_successes = 0
+        self._in_retry = False
 
     def override(
         self,
@@ -262,6 +270,7 @@ class DepthGraspController:
 
         if abs(error) <= self.cfg.tol_mm and self.cfg.close_gripper:
             self.phase = "closing"
+            self.depth_error_at_closure_mm = float(error)
             self._close_left = max(1, int(self.cfg.hold_close_frames))
             return self._force_close(out, state)
         return out
@@ -307,6 +316,9 @@ class DepthGraspController:
             held = held_stall
         self.grasp_held = held
         if held:
+            if self._in_retry:
+                self.recovery_successes += 1
+                self._in_retry = False
             why = []
             if held_stall:
                 why.append(f"stall residual={residual:.2f}>={self.cfg.stall_gap}")
@@ -323,6 +335,8 @@ class DepthGraspController:
         )
         if self._retries_left > 0:
             self._retries_left -= 1
+            self.recovery_attempts += 1
+            self._in_retry = True
             self.phase = "grasping"
             action[gi] = float(self.cfg.gripper_open)
             print(
@@ -331,5 +345,6 @@ class DepthGraspController:
             )
             return action
 
+        self._in_retry = False
         self.phase = "done"
         return action

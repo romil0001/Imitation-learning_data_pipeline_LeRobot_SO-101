@@ -1,6 +1,6 @@
 # Research proposal
 
-**Title.** Metric wrist depth as a contact proxy for imitation-learned grasping on force-blind low-cost manipulators.
+**Title.** DepthProxy: Metric Wrist Depth as a Contact Sensor for Force-Blind Manipulation.
 
 **Author.** Romil Modi
 
