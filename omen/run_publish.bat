@@ -1,5 +1,12 @@
 @echo off
+setlocal EnableExtensions
 cd /d "%~dp0\.."
+where conda >nul 2>&1
+if errorlevel 1 (
+  echo conda not on PATH. Open Anaconda Prompt or re-run omen\setup_omen.bat
+  exit /b 1
+)
+
 call conda activate omen-d405
 REM Prefer .bat (cmd call); fall back to legacy .env
 if exist "%~dp0camera_serials.bat" (
@@ -29,3 +36,4 @@ if defined BASE_DEPTH_FLAG (set "BASE_DEPTH_MSG=off") else (set "BASE_DEPTH_MSG=
 echo Using wrist=%WRIST_SERIAL% base=%BASE_SERIAL% webcam=%WEBCAM_INDEX% base_depth=%BASE_DEPTH_MSG%
 echo Resilient PUB: if one camera drops, others keep streaming; reconnect is automatic.
 python omen\publish_d405.py --wrist-serial %WRIST_SERIAL% --base-serial %BASE_SERIAL% --webcam-index %WEBCAM_INDEX% %BASE_DEPTH_FLAG% %*
+exit /b %ERRORLEVEL%
