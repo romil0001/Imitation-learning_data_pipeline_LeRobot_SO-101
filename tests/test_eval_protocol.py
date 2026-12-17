@@ -254,6 +254,39 @@ def test_eval_cli_accepts_protocol_and_n_trials() -> None:
     assert off.save_successes is False
 
 
+def test_load_ood_protocol_and_research_summary() -> None:
+    from so101.compare_eval import compare_summaries, format_comparison
+    from so101.eval_protocol import TrialResult, summarize
+
+    ood_proto = load_protocol(project_root() / "config" / "eval" / "pen_to_keys_ood.yaml")
+    assert [c.split for c in ood_proto.conditions] == ["id", "id", "id", "ood", "ood", "ood"]
+
+    base_trials = [
+        TrialResult(1, "keys=left", False, 50, False, 60.0, split="id", failure_class="grasp_instability"),
+        TrialResult(2, "keys=left", True, 40, True, 60.0, split="id"),
+        TrialResult(3, "height+2cm", False, 50, False, 60.0, split="ood", failure_class="grasp_instability"),
+    ]
+    cand_trials = [
+        TrialResult(1, "keys=left", True, 35, True, 60.0, split="id", depth_error_at_closure_mm=4.0),
+        TrialResult(2, "keys=left", True, 38, True, 60.0, split="id", depth_error_at_closure_mm=-2.0, recovery_attempts=1, recovery_successes=1),
+        TrialResult(3, "height+2cm", True, 42, True, 60.0, split="ood", depth_error_at_closure_mm=1.0),
+    ]
+    s_base = summarize(base_trials, ["keys=left", "height+2cm"])
+    s_cand = summarize(cand_trials, ["keys=left", "height+2cm"])
+
+    assert s_base["failure_counts"] == {"grasp_instability": 2}
+    assert s_cand["recovery"]["rate"] == 1.0
+    assert s_cand["mean_depth_error_at_closure_mm"] == 1.0
+    assert len(s_cand["wilson_ci_95"]) == 2
+    assert set(s_cand["by_split"].keys()) == {"id", "ood"}
+
+    rep = compare_summaries(s_base, s_cand)
+    assert rep["fisher_p_value"] is not None
+    assert rep["posterior_p_candidate_gt_baseline"] > 0.8
+    txt = format_comparison(rep)
+    assert "fisher_p=" in txt and "P(cand>base)=" in txt
+
+
 def test_run_protocol_saves_success_episodes(tmp_path: Path) -> None:
     from so101.dataset import DatasetMeta, JOINT_NAMES, SO101Dataset
 

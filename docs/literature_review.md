@@ -4,7 +4,7 @@
 **Author:** [romil0001](https://github.com/romil0001)
 **Scope:** the learned-policy side of the platform (ACT, SmolVLA, hybrid depth
 grasp, protocol evaluation). Hardware setup is out of scope.
-**Literature cut-off:** October 2026.
+**Literature cut-off:** December 2026.
 
 Companion docs: [`methods.md`](methods.md) · [`algorithms.md`](algorithms.md) ·
 [`outcomes.md`](outcomes.md).
@@ -48,7 +48,7 @@ and π0 61.7 %. Larger VLAs that LeRobot also supports include π0 (Black et al.
 
 ### 2.3 What independent SO-101 benchmarks actually report
 
-Two 2026 benchmarks evaluate several of these policies on the **same** hardware
+Four 2026 benchmarks evaluate several of these policies on the **same** hardware
 as this project, which makes them the right external reference points.
 
 - **Yu & Qiu (2026)**, "Benchmarking VLA models on SO-101": 4 tasks, 100 demos
@@ -63,6 +63,18 @@ as this project, which makes them the right external reference points.
   per task, ~30 human-scored rollouts per policy-task: π0.5 47.6 %, π0 35.1 %,
   GR00T N1.7 29.4 %, Diffusion Policy 26.7 %, ACT 16.4 %, SmolVLA 13.1 %
   (secondary source; see references).
+- **Cowling (2026a)**, "From 12 to 200 Demonstrations" (1 340 scored SO-101
+  rollouts): ACT scales steeply from 1/40 at 12 demos to 37/40 at 100 demos,
+  whereas SmolVLA and Diffusion Policy peak near 50 % and suffer from
+  **initiation failure** (arm never leaving rest pose in 47 % of SmolVLA
+  rollouts). Even at high data, π0.5's remaining failures concentrate in
+  grasping rather than reaching.
+- **Cowling (2026b)**, "Does Validation Loss Predict Real-Robot Success?" (930
+  SO-101 rollouts across 82 checkpoints): across policy families, hold-out
+  action error is **inversely** correlated with real-robot success (ρ = +0.90
+  at 200 demos), and initiation failure is completely invisible to held-out
+  validation sets. This directly validates the platform's rule that train/val
+  loss is a diagnostic only and never a manipulation score.
 
 Two conclusions carry into the gap analysis. First, on this embodiment the
 dominant failure is **the last few centimetres before and during the grasp**,
@@ -281,6 +293,34 @@ unseen object size, distractors) than in distribution is the sharpest
 hypothesis the platform can test, and the protocol already has the `split`,
 `lighting` and `distractors` fields to express it.
 
+### G8. Asynchronous VLM task-chaining vs. action-chunked VLAs
+
+`so101/gemini_hl_policy.py` (`GeminiHLPolicy`) polls a VLM asynchronously over
+the overhead camera to switch SmolVLA's language prompt between clearing an
+occluder and grasping the target. While hierarchical VLM–VLA switching is
+actively studied in 2026 (e.g., `arXiv:2606.10267`), how VLM polling latency
+(0.5–2 s), confirmation hysteresis (`confirm_frames`), and `reset_on_switch`
+interact with a 0.45 B VLA's queued action chunks on a force-blind servo arm
+remains unmeasured.
+
+### G9. Inference-time action shaping vs. policy retraining
+
+`so101/policy_wrappers.py` and `so101/recipe.py` implement post-hoc inference
+wrappers—shortened chunk execution (`n_action_steps=5`), `async_replan`, EMA
+smoothing (`LowPassPolicy`), and depth-gated velocity scaling
+(`FreespacePolicy`). How these lightweight inference-time transforms compare
+against full retraining or flow-based real-time chunking (RTC) in terms of
+cycle time, servo chatter, and grasp precision on SO-101 is untested.
+
+### G10. Human-gated DAgger vs. autonomous analytic-teacher DAgger
+
+The platform implements both interactive human-gated DAgger (`so101/dagger.py`
+with ~1.6 s `leader_sync.py` pose alignment) and the infrastructure for
+autonomous depth-override DAgger (G5). No controlled study compares human
+corrections against free analytic depth corrections on the same cell and
+protocol—specifically, whether human intervention is still required for
+lateral/approach errors while depth handles vertical contact.
+
 ## 7. Recommended research question and experiment matrix
 
 **Research question.** On a force-blind, position-controlled low-cost arm, does
@@ -320,6 +360,8 @@ Policies and VLAs
 SO-101 benchmarks and data regime
 
 - Yu, Y., Qiu, X. (2026). Benchmarking Vision-Language-Action Models on SO-101: Failure and Recovery Analysis. [arXiv:2606.08881](https://arxiv.org/abs/2606.08881)
+- Cowling, S. (2026a). From 12 to 200 Demonstrations: How ACT, Diffusion Policy, SmolVLA and π0.5 Scale on a Low-Cost Arm. [arXiv:2610.37170](https://arxiv.org/abs/2610.37170)
+- Cowling, S. (2026b). Does Validation Loss Predict Real-Robot Success? Evidence from Four Imitation-Learning Policies on a Low-Cost Arm. [arXiv:2611.00283](https://arxiv.org/abs/2611.00283)
 - ArmnetBench v0.1 (2026). SO-101 fleet evaluation dataset; figures above are from the OpenBot.ai dataset summary and should be re-checked against the primary release before citation. [openbot.ai/datasets/armnetbench-v0-1-dataset](https://openbot.ai/datasets/armnetbench-v0-1-dataset)
 - Lin, F. et al. (2025). Data Scaling Laws in Imitation Learning for Robotic Manipulation. ICLR. [arXiv:2410.18647](https://arxiv.org/abs/2410.18647)
 

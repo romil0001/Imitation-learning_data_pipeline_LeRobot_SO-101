@@ -11,6 +11,7 @@ fair policy comparisons, and produce logs suitable for reporting.
 from __future__ import annotations
 
 import json
+import math
 import time
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, replace
@@ -33,6 +34,30 @@ from so101.milestones import (
 SCORE_SUCCESS = frozenset({"c", "y", "s"})
 SCORE_FAIL = frozenset({"b", "n", "f"})
 SCORE_INVALID = frozenset({"a"})
+
+FAILURE_CLASSES = (
+    "grasp_instability",
+    "repetition_loop",
+    "state_mismatch",
+    "precision_misalignment",
+    "false_trigger",
+    "stale_chunk",
+    "initiation_failure",
+)
+
+
+def wilson_ci_95(n_success: int, n_trials: int) -> tuple[float, float]:
+    """95% Wilson score interval in percent [0, 100]."""
+    if n_trials <= 0:
+        return (0.0, 0.0)
+    z = 1.959963984540054
+    p = n_success / n_trials
+    z2 = z * z
+    denom = 1.0 + z2 / n_trials
+    center = (p + z2 / (2.0 * n_trials)) / denom
+    half = (z * math.sqrt((p * (1.0 - p) + z2 / (4.0 * n_trials)) / n_trials)) / denom
+    return (max(0.0, 100.0 * (center - half)), min(100.0, 100.0 * (center + half)))
+
 
 
 @dataclass(frozen=True)
@@ -76,8 +101,15 @@ class TrialResult:
     steps: int
     early_stop: bool
     timeout_s: float
-    milestone: float
+    milestone: float = 0.0
     saved_episode: int | None = None
+    split: str = "id"
+    failure_class: str | None = None
+    recovery_attempts: int = 0
+    recovery_successes: int = 0
+    time_to_closure_s: float | None = None
+    depth_error_at_closure_mm: float | None = None
+    handback_flushes: int = 0
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -222,11 +254,49 @@ def _wait_for_milestone(
         sleep(0.05)
 
 
+def _extract_policy_telemetry(policy: Any) -> dict[str, Any]:
+    """Walk policy wrappers to extract grasp controller and handback telemetry."""
+    out: dict[str, Any] = {
+        "recovery_attempts": 0,
+        "recovery_successes": 0,
+        "depth_error_at_closure_mm": None,
+        "handback_flushes": 0,
+    }
+    cur = policy
+    seen: set[int] = set()
+    while cur is not None and id(cur) not in seen:
+        seen.add(id(cur))
+        flushes = getattr(cur, "handback_flushes", None)
+        if flushes is not None:
+            out["handback_flushes"] = int(flushes)
+        grasp = getattr(cur, "grasp", None)
+        if grasp is not None:
+            out["recovery_attempts"] = int(getattr(grasp, "recovery_attempts", 0) or 0)
+            out["recovery_successes"] = int(getattr(grasp, "recovery_successes", 0) or 0)
+            err = getattr(grasp, "depth_error_at_closure_mm", None)
+            out["depth_error_at_closure_mm"] = float(err) if err is not None else None
+        cur = getattr(cur, "base", None)
+    return out
+
+
+def _prompt_failure_class() -> str | None:
+    opts = ", ".join(f"{i + 1}={name}" for i, name in enumerate(FAILURE_CLASSES))
+    raw = input(f"Failure class ({opts}, Enter to skip): ").strip()
+    if not raw:
+        return None
+    if raw.isdigit():
+        idx = int(raw) - 1
+        if 0 <= idx < len(FAILURE_CLASSES):
+            return FAILURE_CLASSES[idx]
+    return raw if raw in FAILURE_CLASSES else raw
+
+
 def summarize(results: list[TrialResult], condition_ids: list[str]) -> dict[str, Any]:
     n_trials = len(results)
     n_success = sum(1 for r in results if r.success)
     vals = [r.milestone for r in results]
     per_condition: dict[str, dict[str, float | int]] = {}
+    per_condition_ci_95: dict[str, list[float]] = {}
     for cid in condition_ids:
         rows = [r for r in results if r.condition_id == cid]
         n = len(rows)
@@ -237,13 +307,47 @@ def summarize(results: list[TrialResult], condition_ids: list[str]) -> dict[str,
             "pc_success": _pc_success(ns, n),
             "mean_milestone": mean_milestone([r.milestone for r in rows]),
         }
+        per_condition_ci_95[cid] = list(wilson_ci_95(ns, n))
+
+    by_split: dict[str, dict[str, Any]] = {}
+    for sp in dict.fromkeys(r.split for r in results):
+        rows = [r for r in results if r.split == sp]
+        n = len(rows)
+        ns = sum(1 for r in rows if r.success)
+        by_split[sp] = {
+            "n": n,
+            "n_success": ns,
+            "pc_success": _pc_success(ns, n),
+            "wilson_ci_95": list(wilson_ci_95(ns, n)),
+            "mean_milestone": mean_milestone([r.milestone for r in rows]),
+        }
+
+    failure_counts: dict[str, int] = {}
+    for r in results:
+        if not r.success and r.failure_class:
+            failure_counts[r.failure_class] = failure_counts.get(r.failure_class, 0) + 1
+
+    rec_att = sum(r.recovery_attempts for r in results)
+    rec_suc = sum(r.recovery_successes for r in results)
+    depth_errs = [r.depth_error_at_closure_mm for r in results if r.depth_error_at_closure_mm is not None]
+
     return {
         "pc_success": _pc_success(n_success, n_trials),
+        "wilson_ci_95": list(wilson_ci_95(n_success, n_trials)),
         "n_trials": n_trials,
         "n_success": n_success,
         "mean_milestone": mean_milestone(vals),
         "milestone_hist": milestone_hist(vals),
         "per_condition": per_condition,
+        "per_condition_ci_95": per_condition_ci_95,
+        "by_split": by_split,
+        "failure_counts": failure_counts,
+        "recovery": {
+            "attempts": rec_att,
+            "successes": rec_suc,
+            "rate": (rec_suc / rec_att) if rec_att > 0 else 0.0,
+        },
+        "mean_depth_error_at_closure_mm": (sum(depth_errs) / len(depth_errs)) if depth_errs else None,
     }
 
 
@@ -264,6 +368,8 @@ def run_protocol(
     max_steps: int | None = None,
     depth_source: Any | None = None,
     depth_camera_name: str = "wrist",
+    annotate_failure: bool = False,
+    annotate_trial: Callable[[Condition, int, bool], dict[str, Any]] | None = None,
     success_dataset: Any | None = None,
     policy_tag: str = "act",
 ) -> dict[str, Any]:
@@ -333,6 +439,7 @@ def run_protocol(
                     ),
                 )
 
+            t0 = now()
             try:
                 steps = run_eval_loop(
                     follower=follower,
@@ -353,6 +460,7 @@ def run_protocol(
                 if writer is not None and not writer.is_saved:
                     writer.abort()
                 raise
+            elapsed_s = max(0.0, float(now() - t0))
 
             early_stop = bool(scored)
             outcome = scored[0] if scored else _wait_for_score(keys, sleep)
@@ -388,6 +496,12 @@ def run_protocol(
                     )
                 elif not writer.is_saved:
                     writer.abort()
+            tel = _extract_policy_telemetry(policy)
+            extra = annotate_trial(condition, trial_index, success) if annotate_trial is not None else {}
+            failure_class = extra.get("failure_class")
+            if failure_class is None and not success and annotate_failure:
+                failure_class = _prompt_failure_class()
+
             result = TrialResult(
                 trial_index=trial_index,
                 condition_id=condition.id,
@@ -397,6 +511,19 @@ def run_protocol(
                 timeout_s=effective.timeout_s,
                 milestone=milestone,
                 saved_episode=saved_episode,
+                split=condition.split,
+                failure_class=failure_class,
+                recovery_attempts=int(extra.get("recovery_attempts", tel["recovery_attempts"])),
+                recovery_successes=int(extra.get("recovery_successes", tel["recovery_successes"])),
+                time_to_closure_s=extra.get(
+                    "time_to_closure_s",
+                    elapsed_s if tel["depth_error_at_closure_mm"] is not None else None,
+                ),
+                depth_error_at_closure_mm=extra.get(
+                    "depth_error_at_closure_mm",
+                    tel["depth_error_at_closure_mm"],
+                ),
+                handback_flushes=int(extra.get("handback_flushes", tel["handback_flushes"])),
             )
             results.append(result)
             trial_dir = run_dir / "trials" / f"{trial_index:04d}"

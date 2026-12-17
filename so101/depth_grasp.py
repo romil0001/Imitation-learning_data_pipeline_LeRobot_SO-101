@@ -391,6 +391,10 @@ class DepthGraspController:
         self.last_offset_xy: tuple[float, float] | None = None
         self.grasp_held: bool | None = None
         self.last_gripper_residual: float | None = None
+        self.depth_error_at_closure_mm: float | None = None
+        self.recovery_attempts: int = 0
+        self.recovery_successes: int = 0
+        self._in_retry: bool = False
         self._lateral_anchor: dict[str, float] = {}
         self._pan_limited: bool = False
         self._frame: int = 0
@@ -419,6 +423,10 @@ class DepthGraspController:
         self.last_offset_xy = None
         self.grasp_held = None
         self.last_gripper_residual = None
+        self.depth_error_at_closure_mm = None
+        self.recovery_attempts = 0
+        self.recovery_successes = 0
+        self._in_retry = False
         self._last_center_log = ""
         self._lateral_anchor = {}
         self._pan_limited = False
@@ -642,6 +650,7 @@ class DepthGraspController:
             self._last_center_log = "ok"
             self._settle_left = 0
             self.phase = "closing"
+            self.depth_error_at_closure_mm = float(med - eff_target)
             self._close_left = max(1, int(self.cfg.hold_close_frames))
             return self._force_close(out, state)
 
@@ -1510,6 +1519,9 @@ class DepthGraspController:
         held = (held_stall or held_depth) if self.cfg.depth_confirm else held_stall
         self.grasp_held = held
         if held:
+            if self._in_retry:
+                self.recovery_successes += 1
+                self._in_retry = False
             why = []
             if held_stall:
                 why.append(f"stall residual={residual:.2f}>={self.cfg.stall_gap}")
@@ -1530,6 +1542,8 @@ class DepthGraspController:
         )
         if self._retries_left > 0:
             self._retries_left -= 1
+            self.recovery_attempts += 1
+            self._in_retry = True
             self.grasp_held = None
             self._reopen_left = max(1, int(self.cfg.reopen_frames))
             self.phase = "reopening"
@@ -1540,5 +1554,6 @@ class DepthGraspController:
             )
             return self._snap_gripper(action, closed=False)
 
+        self._in_retry = False
         self.phase = "done"
         return self._snap_gripper(action, closed=False)
