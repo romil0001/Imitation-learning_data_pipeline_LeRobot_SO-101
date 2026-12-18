@@ -1,0 +1,64 @@
+# Smooth hybrid depth-assist config for Rubik's cube (low=open ~8, high=closed ~78).
+enabled: true
+fuse_mode: true
+align_only: false
+warmup_hold_frames: 15
+fuse_act_weight: 0.85
+fuse_vert_min_err_mm: 25.0
+fuse_lateral_boost: 0.30
+# Reconstructed Rubik's cube target_mm from real2sim (~123-130 mm).
+target_mm: 128.0
+fuse_close_err_mm: 14.0
+smooth_alpha: 0.45
+max_step_deg: 5.0
+max_gripper_step: 6.0
+
+roi_frac: 0.35
+enter_mm: 200.0
+preclose_push_mm: 0.0
+exit_mm: 350.0
+tol_mm: 8.0
+min_mm: 80.0
+max_mm: 2000.0
+gain_deg_per_mm: 0.30
+vertical_joints: [shoulder_lift, elbow_flex]
+joint_signs:
+  shoulder_lift: 1.0
+  elbow_flex: 1.0
+max_delta_deg: 2.5
+max_lateral_delta_deg: 2.0
+center_pan_limit_deg: 0.0
+
+close_gripper: false
+# Rubik's cube demos: low angle = open (~8), high angle = closed (~78).
+binary_gripper: false
+gripper_open: 8.0
+gripper_closed: 78.0
+hold_close_frames: 30
+approach_dampen: 1.0
+detect_grasp: true
+stall_gap: 4.0
+empty_grip_max: 25.0
+gripper_stable_tol: 1.5
+open_seen_min: 15.0
+place_release_min: 30.0
+place_max_step_deg: 6.0
+close_settle_frames: 12
+reopen_frames: 20
+reopen_retreat_deg: 2.5
+retry_on_miss: 2
+depth_confirm: false
+depth_confirm_tol_mm: 40.0
+
+track_enabled: true
+track_roi_frac: 0.55
+track_band_mm: 25.0
+gain_deg_per_norm: 10.0
+lateral_joints: [shoulder_pan]
+lateral_signs:
+  shoulder_pan: -1.0
+close_ox_bias: 0.0
+close_ox_max: 0.0
+
+center_before_depth: false
+freeze_while_centering: false

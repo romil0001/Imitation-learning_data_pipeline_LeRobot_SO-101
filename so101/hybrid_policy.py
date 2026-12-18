@@ -57,6 +57,37 @@ class HybridGraspPolicy:
         self.grasp.reset()
         self.handback_flushes = 0
 
+    def set_grasp_override(
+        self,
+        *,
+        target_mm: float | None = None,
+        gripper_closed: float | None = None,
+    ) -> None:
+        """Forward per-trial/per-object grasp overrides to DepthGraspController."""
+        self.grasp.set_grasp_override(target_mm=target_mm, gripper_closed=gripper_closed)
+
+    def plan_grasp(
+        self,
+        rgb: np.ndarray,
+        depth_u16: np.ndarray,
+        target_name: str,
+        vlm_fn: Any,
+        *,
+        sim_env: Any | None = None,
+        pose_base_m: np.ndarray | None = None,
+    ) -> Any:
+        """Run real2sim VLM marking + 3D bbox + sim grasp optimization and apply override."""
+        from so101.real2sim.grasp_opt import optimize_grasp
+        from so101.real2sim.segment import segment_and_reconstruct
+
+        _, bbox_3d = segment_and_reconstruct(rgb, depth_u16, target_name, vlm_fn)
+        plan = optimize_grasp(bbox_3d, sim_env=sim_env, pose_base_m=pose_base_m)
+        self.set_grasp_override(
+            target_mm=plan.target_mm,
+            gripper_closed=plan.gripper_closed,
+        )
+        return plan
+
     def select_action(
         self,
         image_rgb: np.ndarray | list[np.ndarray] | tuple[np.ndarray, ...],

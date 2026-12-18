@@ -2315,3 +2315,46 @@ The pre-registration sweeps the hybrid entry threshold over 150, 180, and 220 mm
 | Percentile stretch | Dashboard depth display |
 
 This list names the theories. The equations above are the forms the project evaluates or specifies.
+I went through the maths section by section. Most of it is correct, and I found a few real issues, mostly in the places where constants from different sections meet.
+
+## Checked and correct
+
+- **ACT:** the KL closed form, reparameterization, the warmup and cosine schedule, and the temporal-ensemble running average (it is the cumulative-weight form of the ACT Algorithm 2 weights).
+- **Min-max normalization** and its inverse.
+- **Kinematics:** the RPY composition, the Rodrigues expansion, the quaternion product and rotation matrix, the look-at frame (x × y = z holds), and the pinhole projection.
+- **DLS IK:** Δq = Jᵀ(JJᵀ + λ²I)⁻¹e is correct. The wrist-centering gain is a valid secant/Newton step.
+- **Statistics:** the Wilson interval, the Fisher hypergeometric form, the Beta posterior, and the standard error.
+- **SAC:** the target, critic loss and actor loss.
+- **Grasp-height model:** e_t = (z_t − z*) + η_t follows once d* = z* + δ_cam.
+- **Gripper map:** the two directions of the command↔angle map (§10.8) are mutually consistent.
+
+## Real issues
+
+1. **L1 normalization in §3.7.** The objective is written with ‖·‖₁ (a sum over K×6 elements), but §3.6 and the code use a masked mean. These differ by about 6K. The β = 10 weight only makes sense against the mean (that is the original ACT code), so §3.7 should write L1 as the masked mean.
+
+2. **The reward setpoint doesn't match the controller setpoint (§7.2 vs §6.8).** Phase-mix lists a reward target of 105 mm with tolerance 35 mm, so the grasp band is [70, 140]. The hybrid contact law servos to d* = 155 mm. That equilibrium is 50 mm from the reward target, outside the band, so the grasp bonus and closedness terms would never fire at the controller's resting point. Either the phase-mix reward really copies d* = 155 (the table says this for the residual YAML only), or the reward and control are mismatched.
+
+3. **The "near" threshold collides with the valid-depth floor (§6.2, §7.7, §8.3).** d_near = 105 mm and d_min = 105 mm. If invalid pixels are discarded below d_min, the condition d_t ≤ d_near can only hold at exactly 105. In practice near is reached only through the "already grasping, so stay near" rule. The same applies to the place label ("depth ≤ near threshold") in §8.3.
+
+4. **Discontinuous skill speed in §12.3.** For d ≥ 0.05 the step is δ/d · min(d, 0.045). Since d ≥ 0.05 > 0.045, the min is dead code and the step is always 0.045. Just below d = 0.05 the step is 0.15 × 0.05 = 0.0075, so speed jumps about 6× across the threshold. This is probably not what was intended. A continuous version would be min(0.15d, 0.045) throughout.
+
+5. **§12.5 is not the estimator from §12.1.** The estimator is ẑ_r = (1/n)Σ r(sᵢ)B(sᵢ). The code uses the self-normalized centroid Σwᵢsᵢ / Σwᵢ. With B(s) = s, the first is a vector scaled by mean reward, while the second is a reward-weighted location. The second is the right thing for a command in [0,1]², but "sample form of the reward embedding" overstates it. Call it a self-normalized surrogate.
+
+6. **Power claim in §11.3.** "About 85% for a 40-point gap at n = 30" depends heavily on where the gap sits. My normal-approximation estimate gives about 85–90% for 0.3 vs 0.7, but only about 60% for 0.4 vs 0.8 (Fisher is a bit lower). The text should state p₁ and p₂, or the table should be recomputed exactly. The 20-point figure of about 30% and the 15-trial figures look plausible.
+
+## Minor and convention hazards
+
+- **Gripper sign convention.**
+  - Policy side: closed is low (c ≈ 2, empty pinch ≤ 25, router "place" when g ≤ 8).
+  - Cube-pick side: open = 8, closed = 78.
+  - The home gripper value 6.863 sits right at that "place" threshold.
+  - The closedness formula in §6.13 uses max(g_open − g_closed, 10⁻³), which silently saturates (rather than erroring) if the cube-pick convention is ever passed in.
+  - Worth stating the convention once in §1.
+- **Tanh log-prob (§7.3).** The scaling by Δmax adds a constant −Σ log Δmax that is omitted. This is harmless for gradients with a fixed α, but the log-prob is then not a true density of δ.
+- **Augmentation (§3.3.1).** "Contrast" and "brightness" are both pure multiplicative gains, so they are redundant (the product has a different distribution). True contrast pivots about the mean.
+- **DLS units (§9.7).** J is in mm/deg, so λ = 1.5 is in mm/deg. With typical entries of about 3.5 mm/deg (≈200 mm lever arm), that is heavy damping, about 0.84 gain per iteration along a well-conditioned direction. Worth stating the unit.
+- **Tick scale (§10.7).** 360/4095 matches the LeRobot convention, but a 12-bit encoder has 4096 ticks, so say explicitly that this is the convention rather than the true resolution.
+- **Joint signs (§6.8).** σ = +1 on both shoulder_lift and elbow_flex is worth a sanity check against the URDF axes, since lowering the tip usually needs opposing joint senses.
+- **Weights unspecified (§13.3).** "Weighted sum" of pose and cycle scores gives no weights.
+
+Items 2 and 3 are the ones I'd check against the code first, since they affect behaviour rather than just exposition. I can derive the exact Fisher power numbers or write corrected text for §3.7 and §12.3 if you want.

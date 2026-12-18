@@ -1,0 +1,2556 @@
+WARNING Sun Dec 13 13:26:30 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:26:30 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:26:35 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:26:35 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:26:42 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:26:42 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:27:06 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:27:06 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:27:06 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:27:06 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:27:13 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:27:13 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:27:22 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:27:22 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:27:26 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:27:26 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:27:31 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:27:31 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:27:38 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:27:38 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:27:43 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:27:43 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:27:48 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:27:48 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:27:49 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:27:49 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:27:49 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:27:49 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:27:49 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:27:49 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:27:49 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:27:49 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:27:50 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:27:50 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:27:54 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:27:54 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:27:58 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:27:58 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:28:06 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:28:06 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:28:13 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:28:13 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:28:22 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:28:22 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:28:30 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:28:30 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:28:30 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:28:30 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:28:31 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:28:31 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:28:38 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:28:38 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:28:44 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:28:44 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:28:44 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:28:44 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:28:45 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:28:45 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:28:45 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:28:45 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:28:45 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:28:45 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:28:50 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:28:50 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:28:50 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:28:50 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:28:50 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:28:50 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:28:51 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:28:51 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:28:58 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:28:58 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:29:04 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:29:04 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:29:05 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:29:05 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:29:05 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:29:05 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:29:05 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:29:05 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:29:11 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:29:11 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:29:19 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:29:19 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:29:19 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:29:19 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:29:19 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:29:19 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:29:19 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:29:19 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:29:19 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:29:19 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:29:20 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:29:20 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:29:27 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:29:27 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:29:32 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:29:32 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:29:37 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:29:37 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:29:37 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:29:37 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:29:37 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:29:37 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:29:38 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:29:38 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:29:38 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:29:38 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:29:38 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:29:38 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:29:43 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:29:43 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:29:49 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:29:49 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:29:49 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:29:49 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:29:49 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:29:49 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:29:49 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:29:49 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:29:50 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:29:50 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:29:54 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:29:54 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:29:59 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:29:59 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:30:00 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:30:00 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:30:00 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:30:00 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:30:00 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:30:00 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:30:00 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:30:00 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:30:01 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:30:01 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:30:01 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:30:01 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:30:01 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:30:01 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:30:25 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:30:25 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:30:26 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:30:26 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:30:40 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:30:40 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:30:40 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:30:40 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:30:40 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:30:40 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:30:49 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:30:49 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:30:49 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:30:49 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:30:49 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:30:49 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:31:07 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:31:07 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:31:40 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:31:40 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:33:14 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:33:14 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:33:14 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:33:14 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 13:33:14 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 13:33:14 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:12:08 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:12:08 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:12:09 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:12:09 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:12:09 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:12:09 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:12:09 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:12:09 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:12:09 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:12:09 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:13:35 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:13:35 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:16:44 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:16:44 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:21:56 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:21:56 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:23:16 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:23:16 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:23:32 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:23:32 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:26:18 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:26:18 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:26:18 2026: ARB_clip_control unavailable while mjDEPTH_ZEROFAR requested, depth accuracy will be limited
+
+WARNING Sun Dec 13 14:27:16 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:27:16 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:27:16 2026: ARB_clip_control unavailable while mjDEPTH_ZEROFAR requested, depth accuracy will be limited
+
+WARNING Sun Dec 13 14:30:10 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:30:10 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:30:11 2026: ARB_clip_control unavailable while mjDEPTH_ZEROFAR requested, depth accuracy will be limited
+
+WARNING Sun Dec 13 14:40:33 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:40:33 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:43:34 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:43:34 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:43:45 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:43:45 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:43:46 2026: ARB_clip_control unavailable while mjDEPTH_ZEROFAR requested, depth accuracy will be limited
+
+WARNING Sun Dec 13 14:43:46 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:43:46 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:43:46 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:43:46 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:43:46 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:43:46 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:43:46 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:43:46 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:44:23 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:44:23 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:46:38 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:46:38 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:48:12 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:48:12 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:48:23 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:48:23 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:49:11 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:49:11 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:50:22 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:50:22 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:50:31 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:50:31 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:50:42 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:50:42 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:50:54 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:50:54 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:51:08 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:51:08 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:51:20 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:51:20 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:51:52 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:51:52 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:52:19 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:52:19 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:52:19 2026: ARB_clip_control unavailable while mjDEPTH_ZEROFAR requested, depth accuracy will be limited
+
+WARNING Sun Dec 13 14:52:19 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:52:19 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:52:19 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:52:19 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:52:19 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:52:19 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:52:19 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:52:19 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:53:09 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:53:09 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:53:09 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:53:09 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:53:09 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:53:09 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:53:09 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:53:09 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:53:15 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:53:15 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:53:25 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:53:25 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:53:44 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:53:44 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 14:58:29 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 14:58:29 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 15:02:32 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 15:02:32 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 15:06:19 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 15:06:19 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 15:08:27 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 15:08:27 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 15:08:35 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 15:08:35 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 15:08:35 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 15:08:35 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 15:08:35 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 15:08:35 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Sun Dec 13 15:08:35 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Sun Dec 13 15:08:35 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:00 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:00 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:00 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:00 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:00 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:00 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:00 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:00 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:00 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:00 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:00 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:00 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:00 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:00 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:00 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:00 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:01 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:01 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:01 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:01 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:01 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:01 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:01 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:01 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:01 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:01 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:01 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:01 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:01 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:01 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:01 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:01 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:01 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:01 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:01 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:01 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:01 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:01 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:01 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:01 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:01 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:01 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:01 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:01 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:01 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:01 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:01 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:01 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:01 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:01 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:01 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:01 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:01 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:01 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:01 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:01 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:01 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Thu Dec 17 20:25:01 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:01 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Thu Dec 17 20:25:01 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:01 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Thu Dec 17 20:25:01 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:02 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Thu Dec 17 20:25:02 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:16 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:16 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:16 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:16 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:16 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:16 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:16 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:16 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:17 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:17 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:17 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:17 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:17 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:17 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:17 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:17 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:17 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:17 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:17 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:17 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:17 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:17 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:17 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:17 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:17 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:17 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:17 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:17 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:17 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:17 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:17 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:17 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:18 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:18 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:18 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:18 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:18 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:18 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:18 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:18 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:18 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:18 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:18 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:18 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:18 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:18 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:18 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:18 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:18 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:18 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:18 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:18 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:18 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:18 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:18 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.002 (default), child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:18 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:18 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Thu Dec 17 20:25:18 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:18 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Thu Dec 17 20:25:18 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:18 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Thu Dec 17 20:25:18 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:18 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Thu Dec 17 20:25:18 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:47 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:47 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:47 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:47 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:47 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:47 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:47 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:47 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:52 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:52 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:25:58 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:25:58 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:26:13 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:26:13 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:26:13 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:26:13 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:26:13 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:26:13 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:26:13 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:26:13 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:26:13 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:26:13 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:26:13 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:26:13 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:26:13 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:26:13 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:26:13 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:26:13 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:26:13 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:26:13 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:26:13 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:26:13 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:26:14 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:26:14 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:26:14 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:26:14 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:26:14 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:26:14 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:26:14 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:26:14 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:26:14 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:26:14 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:26:14 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:26:14 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:26:14 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:26:14 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:26:14 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:26:14 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:26:14 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:26:14 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:26:14 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:26:14 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:26:14 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:26:14 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:26:14 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:26:14 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:26:14 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:26:14 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:26:14 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:26:14 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:26:14 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:26:14 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:26:14 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Thu Dec 17 20:26:14 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:26:14 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Thu Dec 17 20:26:14 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:26:14 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Thu Dec 17 20:26:14 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:26:14 2026: Attach conflict when attaching 'so101' to 'so101_cube_bowl', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+
+WARNING Thu Dec 17 20:26:14 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:30:59 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:30:59 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:30:59 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:30:59 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:30:59 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:30:59 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:30:59 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:30:59 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:30:59 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:30:59 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:30:59 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:30:59 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:30:59 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:30:59 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:30:59 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:30:59 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:30:59 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:30:59 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:30:59 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:30:59 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:30:59 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:30:59 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:30:59 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:30:59 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:30:59 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:30:59 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:30:59 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:30:59 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:30:59 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:30:59 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:30:59 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:30:59 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:30:59 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:30:59 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:30:59 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:30:59 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:30:59 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:30:59 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:30:59 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:30:59 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:30:59 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:30:59 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:30:59 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:30:59 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:30:59 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:30:59 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:30:59 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:30:59 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:32:36 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:32:36 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:32:36 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:32:36 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:54:48 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:54:48 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:54:49 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:54:49 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:54:49 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:54:49 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:54:49 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:54:49 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:54:49 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:54:49 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:54:49 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:54:49 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:54:49 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:54:49 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:54:49 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:54:49 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:54:49 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:54:49 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:54:49 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:54:49 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:54:49 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:54:49 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:54:49 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:54:49 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:54:49 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:54:49 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:54:49 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:54:49 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:54:49 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:54:49 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:54:49 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:54:49 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:54:49 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:54:49 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:54:49 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:54:49 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:54:49 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:54:49 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:54:49 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:54:49 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:54:49 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:54:49 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:54:49 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:54:49 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:54:49 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:54:49 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Thu Dec 17 20:54:49 2026: Attach conflict when attaching 'so101', policy is 'warning'
+timestep: parent has 0.004, child has 0.005, keeping parent value
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+impratio: parent has 1 (default), child has 10, keeping parent value
+integrator: parent has 0 (default), child has 3, keeping parent value
+cone: parent has 0 (default), child has 1, keeping parent value
+
+WARNING Thu Dec 17 20:54:49 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+

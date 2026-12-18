@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 import numpy as np
@@ -381,6 +381,7 @@ class DepthGraspController:
 
     def __init__(self, cfg: DepthGraspConfig | None = None) -> None:
         self.cfg = cfg or DepthGraspConfig()
+        self._base_cfg = self.cfg
         self.phase: str = "idle"
         self._last_center_log: str = ""
         self._close_left: int = 0
@@ -413,7 +414,27 @@ class DepthGraspController:
         self._align_spike_left: int = 0
         self._align_lost_left: int = 0
 
+    def set_grasp_override(
+        self,
+        *,
+        target_mm: float | None = None,
+        gripper_closed: float | None = None,
+    ) -> None:
+        """Apply per-trial/per-object target_mm & gripper_closed overrides (real2sim)."""
+        updates: dict[str, float] = {}
+        if target_mm is not None:
+            updates["target_mm"] = float(target_mm)
+        if gripper_closed is not None:
+            updates["gripper_closed"] = float(gripper_closed)
+        if updates:
+            self.cfg = replace(self.cfg, **updates)
+
+    def clear_grasp_override(self) -> None:
+        """Restore the base DepthGraspConfig."""
+        self.cfg = self._base_cfg
+
     def reset(self) -> None:
+        self.clear_grasp_override()
         self.phase = "idle"
         self._close_left = 0
         self._settle_left = 0
