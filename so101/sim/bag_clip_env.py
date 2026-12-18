@@ -54,6 +54,8 @@ WRIST_CAM_PITCH_UP_DEG = -22.0
 # Bowl inner half-extents / max height for success (meters).
 BOWL_INNER_HALF = 0.048
 IN_BOWL_MAX_HEIGHT = 0.055
+DEFAULT_BOWL_HEIGHT_RANGE: tuple[float, float] = (0.025, 0.085)
+DEFAULT_BOWL_RADIUS_RANGE: tuple[float, float] = (0.045, 0.072)
 
 # Demo-matched defaults (config/camera.env).
 DEFAULT_FPS = 15
@@ -213,6 +215,9 @@ class _BagClipWorld:
         clip_pos_noise: np.ndarray,
         clip_yaw_noise: float,
         camera_pos_noise: np.ndarray,
+        bowl_height_range: tuple[float, float] | None = None,
+        bowl_radius_range: tuple[float, float] | None = None,
+        bowl_color_jitter: bool = False,
     ) -> None:
         import mujoco
 
@@ -305,12 +310,52 @@ class _BagClipWorld:
         self.body_pos0 = self.model.body_pos.copy()
         self.body_quat0 = self.model.body_quat.copy()
         self.cam_pos0 = self.model.cam_pos.copy()
+        self.geom_size0 = self.model.geom_size.copy()
+        self.geom_pos0 = self.model.geom_pos.copy()
+        self.mat_rgba0 = self.model.mat_rgba.copy()
         self.clip_qpos0 = self.model.qpos0[self.clip_qadr : self.clip_qadr + 7].copy()
+
+        self.bowl_height_range = self._validate_range(bowl_height_range, "bowl_height_range")
+        self.bowl_radius_range = self._validate_range(bowl_radius_range, "bowl_radius_range")
+        self.bowl_color_jitter = bool(bowl_color_jitter)
+        self.bowl_geom_start = int(self.model.body_geomadr[self.bowl_body])
+        self.bowl_geom_count = int(self.model.body_geomnum[self.bowl_body])
+        self.bowl_mat_id = int(mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_MATERIAL, "bowl"))
+        self.bowl_inner_mat_id = int(
+            mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_MATERIAL, "bowl_inner")
+        )
+        self._bowl_r0, self._bowl_h0 = self._baseline_bowl_dims()
+        self.current_bowl_radius = self._bowl_r0
+        self.current_bowl_height = self._bowl_h0
 
         # Expose cube_bodies alias empty so legacy helpers fail soft.
         self.cube_bodies: list[int] = []
 
         self._stage_tracker = StageTracker()
+
+    @staticmethod
+    def _validate_range(
+        bounds: tuple[float, float] | None, name: str
+    ) -> tuple[float, float] | None:
+        if bounds is None:
+            return None
+        lo, hi = float(bounds[0]), float(bounds[1])
+        if lo <= 0.0 or hi < lo:
+            raise ValueError(f"{name} must satisfy 0 < lo <= hi, got {bounds!r}")
+        return (lo, hi)
+
+    def _baseline_bowl_dims(self) -> tuple[float, float]:
+        import mujoco
+
+        r0 = 0.055
+        h0 = 0.040
+        for gid in range(self.bowl_geom_start, self.bowl_geom_start + self.bowl_geom_count):
+            gtype = int(self.model.geom_type[gid])
+            if gtype == int(mujoco.mjtGeom.mjGEOM_CYLINDER):
+                r0 = float(self.geom_size0[gid, 0])
+            elif gtype == int(mujoco.mjtGeom.mjGEOM_BOX):
+                h0 = 2.0 * float(self.geom_size0[gid, 2])
+        return r0, h0
 
     def _free_qadr(self, body: int) -> int | None:
         import mujoco
@@ -440,9 +485,9 @@ class _BagClipWorld:
         center = self.data.xpos[self.bowl_body]
         rotation = self.data.xmat[self.bowl_body].reshape(3, 3)
         local = (self.data.xpos[self.clip_body] - center) @ rotation
-        return bool(
-            np.all(np.abs(local[:2]) < BOWL_INNER_HALF) and local[2] < IN_BOWL_MAX_HEIGHT
-        )
+        inner_r = max(0.01, self.current_bowl_radius - 0.007)
+        max_z = self.current_bowl_height + 0.015
+        return bool(float(np.linalg.norm(local[:2])) < inner_r and 0.0 <= local[2] < max_z)
 
     def _gripper_closed(self) -> bool:
         return float(self.joint_state()[5]) >= GRASP_CLOSED_PCT
@@ -475,6 +520,43 @@ class _BagClipWorld:
         self.renderer.update_scene(self.data, camera=camera)
         return self.renderer.render().copy()
 
+    def _apply_bowl_randomization(self, rng: np.random.Generator) -> None:
+        import mujoco
+
+        model = self.model
+        bowl_h = (
+            float(rng.uniform(*self.bowl_height_range))
+            if self.bowl_height_range is not None
+            else self._bowl_h0
+        )
+        bowl_r = (
+            float(rng.uniform(*self.bowl_radius_range))
+            if self.bowl_radius_range is not None
+            else self._bowl_r0
+        )
+        scale_r = bowl_r / max(self._bowl_r0, 1e-6)
+        for gid in range(self.bowl_geom_start, self.bowl_geom_start + self.bowl_geom_count):
+            gtype = int(model.geom_type[gid])
+            if gtype == int(mujoco.mjtGeom.mjGEOM_CYLINDER):
+                model.geom_size[gid, 0] = bowl_r
+            elif gtype == int(mujoco.mjtGeom.mjGEOM_BOX):
+                model.geom_size[gid, 1] = self.geom_size0[gid, 1] * scale_r
+                model.geom_size[gid, 2] = 0.5 * bowl_h
+                model.geom_pos[gid, 0] = self.geom_pos0[gid, 0] * scale_r
+                model.geom_pos[gid, 1] = self.geom_pos0[gid, 1] * scale_r
+                wall_bottom_z = float(self.geom_pos0[gid, 2] - self.geom_size0[gid, 2])
+                model.geom_pos[gid, 2] = wall_bottom_z + 0.5 * bowl_h
+
+        self.current_bowl_height = bowl_h
+        self.current_bowl_radius = bowl_r
+
+        if self.bowl_color_jitter:
+            rgb = rng.uniform(0.15, 0.92, size=3)
+            if self.bowl_mat_id >= 0:
+                model.mat_rgba[self.bowl_mat_id, :3] = rgb
+            if self.bowl_inner_mat_id >= 0:
+                model.mat_rgba[self.bowl_inner_mat_id, :3] = np.clip(rgb + 0.08, 0.0, 1.0)
+
     def reset(
         self,
         rng: np.random.Generator,
@@ -487,6 +569,9 @@ class _BagClipWorld:
         model.body_pos[:] = self.body_pos0
         model.body_quat[:] = self.body_quat0
         model.cam_pos[:] = self.cam_pos0
+        model.geom_size[:] = self.geom_size0
+        model.geom_pos[:] = self.geom_pos0
+        model.mat_rgba[:] = self.mat_rgba0
         mujoco.mj_resetData(model, data)
 
         joints = initial_joints + rng.uniform(
@@ -495,9 +580,10 @@ class _BagClipWorld:
         data.qpos[self.qadr] = self.to_ctrl(joints)
         data.ctrl[self.actuators] = data.qpos[self.qadr]
 
-        # Bowl static jitter.
+        # Bowl static jitter + optional height/radius/color randomization.
         bowl_off = rng.uniform(-self.bowl_pos_noise, self.bowl_pos_noise)
         model.body_pos[self.bowl_body] = self.body_pos0[self.bowl_body] + bowl_off
+        self._apply_bowl_randomization(rng)
 
         # Clip slot + noise.
         keys = list(CLIP_SLOTS.keys())
@@ -566,6 +652,10 @@ class BagClipBowlEnv:
         pinc_visuals: bool = False,
         # Physical PincOpen parallel-finger EE (vyeevani MJCF).
         pinc_mujoco: bool = False,
+        randomize_bowl: bool = False,
+        bowl_height_range: tuple[float, float] | None = None,
+        bowl_radius_range: tuple[float, float] | None = None,
+        bowl_color_jitter: bool | None = None,
     ) -> None:
         _ = trust_remote_code  # Hub download always requires trust for arm assets.
         from so101.config import project_root as _project_root
@@ -596,6 +686,20 @@ class BagClipBowlEnv:
         self.clip_pos_noise = np.asarray(clip_pos_noise, dtype=np.float64)
         self.clip_yaw_noise = float(clip_yaw_noise)
         self.camera_pos_noise = np.asarray(camera_pos_noise, dtype=np.float64)
+        if randomize_bowl:
+            if bowl_height_range is None:
+                bowl_height_range = DEFAULT_BOWL_HEIGHT_RANGE
+            if bowl_radius_range is None:
+                bowl_radius_range = DEFAULT_BOWL_RADIUS_RANGE
+            if bowl_color_jitter is None:
+                bowl_color_jitter = True
+        self.bowl_height_range = _BagClipWorld._validate_range(
+            bowl_height_range, "bowl_height_range"
+        )
+        self.bowl_radius_range = _BagClipWorld._validate_range(
+            bowl_radius_range, "bowl_radius_range"
+        )
+        self.bowl_color_jitter = bool(bowl_color_jitter) if bowl_color_jitter is not None else False
         self.clip_slot = clip_slot
         self._world: _BagClipWorld | None = None
         self.np_random = np.random.default_rng()
@@ -622,6 +726,9 @@ class BagClipBowlEnv:
                 self.clip_pos_noise,
                 self.clip_yaw_noise,
                 self.camera_pos_noise,
+                bowl_height_range=self.bowl_height_range,
+                bowl_radius_range=self.bowl_radius_range,
+                bowl_color_jitter=self.bowl_color_jitter,
             )
             if self.pinc_mujoco:
                 _retarget_wrist_cam_for_pinc(self._world.model)
@@ -655,6 +762,8 @@ class BagClipBowlEnv:
             "is_success": success,
             "clip_in_bowl": success,
             "clip_slot": getattr(world, "last_slot", None),
+            "bowl_height": world.current_bowl_height,
+            "bowl_radius": world.current_bowl_radius,
         }
 
     def step(
@@ -676,6 +785,8 @@ class BagClipBowlEnv:
             "is_success": success,
             "clip_in_bowl": success,
             "clip_slot": getattr(world, "last_slot", None),
+            "bowl_height": world.current_bowl_height,
+            "bowl_radius": world.current_bowl_radius,
         }
         return self._obs(world), float(reward), bool(success), truncated, info
 
