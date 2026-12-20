@@ -1,0 +1,4 @@
+Skill: literature-search-arxiv
+Terms & API Documentation: https://info.arxiv.org/help/api/index.html
+Acknowledgment: By using the arXiv API via literature-search-arxiv, results respect arXiv's API Terms of Use, rate limits (>=3s between requests), and individual paper licenses (typically CC BY / arXiv perpetual non-exclusive license).
+Timestamp (UTC): 2026-12-20T19:30:00Z

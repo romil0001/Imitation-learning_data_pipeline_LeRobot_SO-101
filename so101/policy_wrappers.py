@@ -32,7 +32,14 @@ class LowPassPolicy:
     VLA chunk edges cannot whip the arm.
     """
 
-    def __init__(self, base: Any, alpha: float = 0.3, *, max_delta: float | None = None) -> None:
+    def __init__(
+        self,
+        base: Any,
+        alpha: float = 0.3,
+        *,
+        max_delta: float | None = None,
+        gripper_max_delta: float | None = None,
+    ) -> None:
         if not 0.0 < float(alpha) <= 1.0:
             raise ValueError(f"low_pass_alpha must be in (0, 1], got {alpha}")
         self.base = base
@@ -40,6 +47,9 @@ class LowPassPolicy:
         self.max_delta = None if max_delta is None else float(max_delta)
         if self.max_delta is not None and self.max_delta <= 0:
             raise ValueError(f"max_delta must be > 0, got {max_delta}")
+        self.gripper_max_delta = None if gripper_max_delta is None else float(gripper_max_delta)
+        if self.gripper_max_delta is not None and self.gripper_max_delta <= 0:
+            raise ValueError(f"gripper_max_delta must be > 0, got {gripper_max_delta}")
         self.cfg = getattr(base, "cfg", type("Cfg", (), {"use_depth": False, "depth_camera_name": "wrist"})())
         self._prev: np.ndarray | None = None
 
@@ -56,12 +66,20 @@ class LowPassPolicy:
     ) -> np.ndarray:
         raw = _call_select(self.base, image_rgb, state, depth_u16)
         if self._prev is None:
-            self._prev = raw.copy()
-            return raw
-        out = self.alpha * raw + (1.0 - self.alpha) * self._prev
+            if self.max_delta is None:
+                self._prev = raw.copy()
+                return raw
+            st = np.asarray(state, dtype=np.float32).reshape(-1)
+            prev = st.copy() if st.shape == raw.shape else raw.copy()
+        else:
+            prev = self._prev
+        out = self.alpha * raw + (1.0 - self.alpha) * prev
         if self.max_delta is not None:
-            delta = np.clip(out - self._prev, -self.max_delta, self.max_delta)
-            out = self._prev + delta
+            limits = np.full(raw.shape, self.max_delta, dtype=np.float32)
+            if self.gripper_max_delta is not None and raw.shape[0] > 5:
+                limits[5:] = self.gripper_max_delta
+            delta = np.clip(out - prev, -limits, limits)
+            out = prev + delta
         self._prev = out.astype(np.float32, copy=True)
         return self._prev.copy()
 
@@ -253,6 +271,15 @@ def apply_n_action_steps(policy: Any, n_action_steps: int | None) -> None:
     cfg = getattr(policy, "cfg", None)
     if cfg is not None and hasattr(cfg, "n_action_steps"):
         cfg.n_action_steps = int(n_action_steps)
+    inner_pol = getattr(policy, "policy", None)
+    inner_cfg = getattr(inner_pol, "config", None)
+    if inner_cfg is not None and hasattr(inner_cfg, "n_action_steps"):
+        inner_cfg.n_action_steps = int(n_action_steps)
+        if hasattr(inner_pol, "_action_queue"):
+            try:
+                inner_pol._action_queue.clear()
+            except Exception:
+                pass
     base = getattr(policy, "base", None)
     if base is not None:
         apply_n_action_steps(base, n_action_steps)
@@ -314,8 +341,15 @@ def apply_inference_recipe(policy: Any, recipe: RecipeConfig) -> Any:
             scale=recipe.freespace_scale,
             enter_mm=recipe.freespace_enter_mm,
         )
-    if float(recipe.low_pass_alpha) > 0.0:
-        # Cap large VLA jumps (~deg/control-step) after EMA for less whip.
-        max_delta = 2.5 if str(getattr(recipe, "name", "")).startswith(("smolvla", "gemini")) else None
-        out = LowPassPolicy(out, alpha=recipe.low_pass_alpha, max_delta=max_delta)
+    max_delta = recipe.max_delta_deg
+    if max_delta is None and str(getattr(recipe, "name", "")).startswith(("smolvla", "gemini")):
+        max_delta = 2.5
+    if float(recipe.low_pass_alpha) > 0.0 or max_delta is not None:
+        alpha = float(recipe.low_pass_alpha) if float(recipe.low_pass_alpha) > 0.0 else 1.0
+        out = LowPassPolicy(
+            out,
+            alpha=alpha,
+            max_delta=max_delta,
+            gripper_max_delta=recipe.gripper_max_delta_deg,
+        )
     return out

@@ -287,6 +287,8 @@ def _load_eval_policy(
     async_replan: bool | None = None,
     replan_threshold: int | None = None,
     low_pass_alpha: float | None = None,
+    max_delta_deg: float | None = None,
+    gripper_max_delta_deg: float | None = None,
     freespace_scale: float | None = None,
     residual_checkpoint: str = "",
     gemini_config: str = "",
@@ -297,11 +299,18 @@ def _load_eval_policy(
     target_name: str = "",
 ) -> Any:
     from so101.algorithms import LoadContext, load_policy
-    from so101.recipe import default_gemfuse_recipe_path
+    from so101.recipe import default_gemfuse_recipe_path, default_smolvla_recipe_path
 
     recipe_path = (recipe or "").strip()
-    if not recipe_path and policy_kind.strip().lower() == "gemfuse":
+    policy_l = policy_kind.strip().lower()
+    if not recipe_path and policy_l == "gemfuse":
         default = default_gemfuse_recipe_path(root)
+        if default.is_file():
+            recipe_path = str(default)
+    elif not recipe_path and low_pass_alpha is None and (
+        policy_l == "smolvla" or (policy_l == "hybrid" and policy_base.strip().lower() == "smolvla")
+    ):
+        default = default_smolvla_recipe_path(root)
         if default.is_file():
             recipe_path = str(default)
 
@@ -321,6 +330,8 @@ def _load_eval_policy(
         async_replan=async_replan,
         replan_threshold=replan_threshold,
         low_pass_alpha=low_pass_alpha,
+        max_delta_deg=max_delta_deg,
+        gripper_max_delta_deg=gripper_max_delta_deg,
         freespace_scale=freespace_scale,
         residual_checkpoint=residual_checkpoint,
         gemini_config=gemini_config,
@@ -331,6 +342,17 @@ def _load_eval_policy(
         target_name=target_name,
     )
     return load_policy(policy_kind, ctx)
+
+
+def _parse_home_qpos_override(raw: str) -> tuple[float, ...] | None:
+    """Parse 6 comma-separated joint angles (deg) from CLI arg or SO101_EVAL_HOME_QPOS."""
+    text = (raw or os.environ.get("SO101_EVAL_HOME_QPOS", "")).strip()
+    if not text:
+        return None
+    parts = [p.strip() for p in text.split(",") if p.strip()]
+    if len(parts) != 6:
+        raise ValueError(f"--home-qpos requires 6 comma-separated floats (deg), got {raw!r}")
+    return tuple(float(p) for p in parts)
 
 
 def eval_from_env(
@@ -353,6 +375,8 @@ def eval_from_env(
     async_replan: bool | None = None,
     replan_threshold: int | None = None,
     low_pass_alpha: float | None = None,
+    max_delta_deg: float | None = None,
+    fps: int | None = None,
     freespace_scale: float | None = None,
     residual_checkpoint: str = "",
     gemini_config: str = "",
@@ -363,6 +387,7 @@ def eval_from_env(
     gemini_model: str = "",
     gemini_poll_s: float | None = None,
     target_name: str = "",
+    home_qpos: str = "",
 ) -> int:
     from dataclasses import replace
 
@@ -390,6 +415,7 @@ def eval_from_env(
         names = list(ckpt_cams)
         print(f"Using checkpoint cameras: {names}", flush=True)
     device = detect_device()
+    eval_fps = int(fps) if (fps is not None and int(fps) > 0) else cam0.fps
     proto_path = protocol.strip()
     task_text = task.strip()
     if not task_text and proto_path:
@@ -416,6 +442,7 @@ def eval_from_env(
         async_replan=async_replan,
         replan_threshold=replan_threshold,
         low_pass_alpha=low_pass_alpha,
+        max_delta_deg=max_delta_deg,
         freespace_scale=freespace_scale,
         residual_checkpoint=residual_checkpoint,
         gemini_config=gemini_config,
@@ -447,17 +474,25 @@ def eval_from_env(
         far = getattr(policy_obj, "far_enter_mm", 280.0)
         near = getattr(policy_obj, "near_enter_mm", 180.0)
         print(f"Phases: far d>{far:.0f}mm  mid  near d≤{near:.0f}mm")
-    if recipe.strip() or any(
+    effective_recipe = recipe.strip()
+    if not effective_recipe and low_pass_alpha is None and (
+        policy_l == "smolvla" or (policy_l == "hybrid" and policy_base.strip().lower() == "smolvla")
+    ):
+        cand_smol = root / "config" / "recipes" / "smolvla_smooth.yaml"
+        if cand_smol.is_file():
+            effective_recipe = f"{cand_smol} (default)"
+    if effective_recipe or any(
         v is not None
-        for v in (n_action_steps, async_replan, replan_threshold, low_pass_alpha, freespace_scale)
+        for v in (n_action_steps, async_replan, replan_threshold, low_pass_alpha, max_delta_deg, freespace_scale)
     ):
         print(
             "Recipe:"
-            + (f" path={recipe}" if recipe.strip() else " (CLI overrides)")
+            + (f" path={effective_recipe}" if effective_recipe else " (CLI overrides)")
             + (f" n_action_steps={n_action_steps}" if n_action_steps is not None else "")
             + (f" async_replan={async_replan}" if async_replan is not None else "")
             + (f" replan_threshold={replan_threshold}" if replan_threshold is not None else "")
             + (f" low_pass={low_pass_alpha}" if low_pass_alpha is not None else "")
+            + (f" max_delta_deg={max_delta_deg}" if max_delta_deg is not None else "")
             + (f" freespace={freespace_scale}" if freespace_scale is not None else "")
         )
     if ckpt_cams:
@@ -476,9 +511,9 @@ def eval_from_env(
             print(f"Depth grasp: {grasp_config or 'defaults (config/hybrid_grasp.yaml recommended)'}")
     cam_label = ",".join(names)
     if proto_path:
-        print(f"Policy {ckpt_label}  camera={cam_label}  {cam0.width}x{cam0.height}@{cam0.fps}  protocol={proto_path}")
+        print(f"Policy {ckpt_label}  camera={cam_label}  {cam0.width}x{cam0.height}@{eval_fps}Hz  protocol={proto_path}")
     else:
-        print(f"Policy {ckpt_label}  camera={cam_label}  {cam0.width}x{cam0.height}@{cam0.fps}  duration={duration_s}s")
+        print(f"Policy {ckpt_label}  camera={cam_label}  {cam0.width}x{cam0.height}@{eval_fps}Hz  duration={duration_s}s")
     if confirm:
         input("Confirm hardware, then press Enter (Ctrl-C to abort) ")
 
@@ -495,11 +530,18 @@ def eval_from_env(
         if depth_host != cam0.zmq_host:
             print(f"Depth: reading from {depth_host}:{cam0.zmq_port} because {cam0.zmq_host} has no depth", flush=True)
         depth_source = LatestZMQRGBD(depth_host, cam0.zmq_port)
+    explicit_home = _parse_home_qpos_override(home_qpos)
     try:
-        home = _dataset_home_qpos(root, dataset_name)
-        rest_pose = move_to_rest(follower, root, fallback=home, sleep=time.sleep)
-        if rest_pose is None:
+        if explicit_home is not None:
+            home = explicit_home
+            print(f"Home: using explicit --home-qpos {list(home)}", flush=True)
+            interpolate_to_qpos(follower, home, n_steps=80, dt=0.04, sleep=time.sleep)
             rest_pose = np.asarray(home, dtype=np.float32)
+        else:
+            home = _dataset_home_qpos(root, dataset_name)
+            rest_pose = move_to_rest(follower, root, fallback=home, sleep=time.sleep)
+            if rest_pose is None:
+                rest_pose = np.asarray(home, dtype=np.float32)
         if proto_path:
             from so101.eval_protocol import load_protocol, run_protocol
 
@@ -542,7 +584,7 @@ def eval_from_env(
                 follower=follower,
                 policy=policy_obj,
                 camera_names=names,
-                fps=cam0.fps,
+                fps=eval_fps,
                 run_dir=run_dir,
                 n_trials=n_trials,
                 reset_confirm=reset_confirm,
@@ -620,7 +662,7 @@ def eval_from_env(
             follower=follower,
             policy=policy_obj,
             camera_names=names,
-            fps=cam0.fps,
+            fps=eval_fps,
             duration_s=duration_s,
             depth_source=depth_source,
             depth_camera_name=depth_name,
@@ -630,7 +672,12 @@ def eval_from_env(
         raise SystemExit(130) from None
     finally:
         try:
-            safe_power_down(follower, resolve_rest_qpos(root, rest_pose), sleep=time.sleep)
+            park_pose = (
+                rest_pose
+                if explicit_home is not None
+                else resolve_rest_qpos(root, rest_pose)
+            )
+            safe_power_down(follower, park_pose, sleep=time.sleep)
         finally:
             if depth_source is not None:
                 depth_source.close()

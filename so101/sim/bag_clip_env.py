@@ -610,17 +610,22 @@ class _BagClipWorld:
 
 
 def _retarget_wrist_cam_for_pinc(model: Any) -> None:
-    """Sit wrist_cam above the Pinc palm looking toward the fingertips (D405 mount)."""
+    """No-op when wrist_cam already lives on ``pinc_base`` (see pinc_mujoco remount).
+
+    Legacy path: small body-frame nudge if the stock camera_mount cam is still used.
+    """
     import mujoco
 
     wid = int(mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_CAMERA, "wrist_cam"))
     if wid < 0:
         return
-    # Camera looks along −Z of its body frame (camera_mount). Pull slightly back
-    # (+Z) and up (+Y) so the longer Pinc EE stays in-frame like a D405-on-top mount.
+    body = int(model.cam_bodyid[wid])
+    body_name = mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_BODY, body) or ""
+    if body_name == "pinc_base":
+        return
     model.cam_fovy[wid] = float(WRIST_CAM_FOVY_DEG)
     base = np.asarray(model.cam_pos[wid], dtype=np.float64).copy()
-    model.cam_pos[wid] = base + np.array([0.0, 0.02, 0.015], dtype=np.float64)
+    model.cam_pos[wid] = base + np.array([0.0, 0.028, 0.022], dtype=np.float64)
     print("[sim] wrist_cam retargeted for Pinc + D405-over-gripper framing", flush=True)
 
 

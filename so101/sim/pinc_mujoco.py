@@ -22,8 +22,8 @@ _ATTACH_POS = np.array([0.0, 0.0, -0.01], dtype=np.float64)
 _ATTACH_QUAT = np.array([0.70710678, 0.0, 0.70710678, 0.0], dtype=np.float64)
 
 # Proximal hinge limits from vyeevani eef.xml.
-_PROX_LO = -0.77
-_PROX_HI = 0.77
+_PROX_LO = -0.90
+_PROX_HI = -0.10
 
 _MESH_FILES = (
     ("pinc_base", "base.stl"),
@@ -209,12 +209,13 @@ def _attach_pinc_ee(arm: Any, mesh_dir: Path) -> None:
     tip_l = left_d.add_geom()
     tip_l.name = "pinc_left_pad"
     tip_l.type = mujoco.mjtGeom.mjGEOM_BOX
-    tip_l.size = np.array([0.012, 0.006, 0.01], dtype=np.float64)
-    tip_l.pos = np.array([0.025, 0.0, 0.0], dtype=np.float64)
+    tip_l.size = np.array([0.014, 0.006, 0.015], dtype=np.float64)
+    tip_l.pos = np.array([0.022, -0.0065, 0.0], dtype=np.float64)
     tip_l.contype = 1
     tip_l.conaffinity = 1
-    tip_l.condim = 4
-    tip_l.friction = np.array([1.8, 0.005, 0.0001], dtype=np.float64)
+    tip_l.condim = 6
+    tip_l.friction = np.array([4.5, 0.25, 0.05], dtype=np.float64)
+    tip_l.solref = np.array([0.006, 1.0], dtype=np.float64)
     tip_l.group = 3
     tip_l.rgba = np.array([0.1, 0.1, 0.1, 0.0], dtype=np.float64)
 
@@ -253,12 +254,13 @@ def _attach_pinc_ee(arm: Any, mesh_dir: Path) -> None:
     tip_r = right_d.add_geom()
     tip_r.name = "pinc_right_pad"
     tip_r.type = mujoco.mjtGeom.mjGEOM_BOX
-    tip_r.size = np.array([0.012, 0.006, 0.01], dtype=np.float64)
-    tip_r.pos = np.array([0.025, 0.0, 0.0], dtype=np.float64)
+    tip_r.size = np.array([0.014, 0.006, 0.015], dtype=np.float64)
+    tip_r.pos = np.array([0.022, 0.0065, 0.0], dtype=np.float64)
     tip_r.contype = 1
     tip_r.conaffinity = 1
-    tip_r.condim = 4
-    tip_r.friction = np.array([1.8, 0.005, 0.0001], dtype=np.float64)
+    tip_r.condim = 6
+    tip_r.friction = np.array([4.5, 0.25, 0.05], dtype=np.float64)
+    tip_r.solref = np.array([0.006, 1.0], dtype=np.float64)
     tip_r.group = 3
     tip_r.rgba = np.array([0.1, 0.1, 0.1, 0.0], dtype=np.float64)
 
@@ -278,30 +280,152 @@ def _attach_pinc_ee(arm: Any, mesh_dir: Path) -> None:
     # Position actuator reusing LeRobot name ``gripper``.
     act = arm.add_actuator()
     act.name = "gripper"
-    act.set_to_position(kp=100.0, dampratio=1.0)
+    act.set_to_position(kp=250.0, dampratio=1.0)
     act.trntype = mujoco.mjtTrn.mjTRN_JOINT
     act.target = "gripper"
     act.ctrllimited = True
     act.ctrlrange = np.array([_PROX_LO, _PROX_HI], dtype=np.float64)
     act.forcelimited = True
-    act.forcerange = np.array([-2.0, 2.0], dtype=np.float64)
+    act.forcerange = np.array([-8.0, 8.0], dtype=np.float64)
 
-    # TCP site between fingertips for IK / grasp helpers.
+    # TCP site between fingertips for IK / grasp helpers (hidden from cameras).
     site = base.add_site()
     site.name = "pinc_tcp"
     site.pos = np.array([0.095, 0.0, 0.0], dtype=np.float64)
     site.size = np.array([0.005, 0.005, 0.005], dtype=np.float64)
+    site.rgba = np.array([0.0, 0.0, 0.0, 0.0], dtype=np.float64)
+
+    for b1 in ("upper_arm", "lower_arm"):
+        for b2 in ("pinc_base", "pinc_left_distal", "pinc_right_distal"):
+            ex = arm.add_exclude()
+            ex.bodyname1 = b1
+            ex.bodyname2 = b2
+
+
+# D405-over-Pinc wrist framing, fit pixel-to-pixel against live rest/hover wrist
+# (outputs/ik_pick/view_train/rest_wrist.jpg and hover_cube_wrist.jpg).
+# Mounted on top of the back servo on pinc_base; palm stays below bottom edge.
+_PINC_WRIST_POS = np.array([0.010, 0.005, 0.080], dtype=np.float64)
+_PINC_WRIST_QUAT = np.array([0.577664, 0.415522, -0.374369, -0.594553], dtype=np.float64)
+_PINC_WRIST_FOVY_DEG = 58.0
 
 
 def _nudge_wrist_cam_on_pinc(arm: Any) -> None:
-    """Place wrist_cam on Pinc base looking along +X (after attach quat → world −Z tips)."""
+    """Remount wrist_cam on ``pinc_base`` over the back servo (D405 mount).
+
+    Removes the stock Menagerie ``camera_mount`` side bracket/lens geoms and adds
+    a silver D405 body on top of ``pinc_base`` over the back servo.
+    """
+    import mujoco
+
     try:
-        cam = arm.camera("wrist_cam")
+        cm = arm.body("camera_mount")
+        for g in cm.geoms:
+            rgba = np.asarray(g.rgba, dtype=np.float64).copy()
+            rgba[3] = 0.0
+            g.rgba = rgba
+            g.contype = 0
+            g.conaffinity = 0
+            g.group = 3
     except Exception:  # noqa: BLE001
-        # Camera may live on a child body — try body camera_mount via geoms; skip if absent.
+        pass
+    try:
+        old = arm.camera("wrist_cam")
+    except Exception:  # noqa: BLE001
         return
-    # If camera is not under gripper, leave bag_clip_env FOV nudges to handle it.
-    _ = cam
+    try:
+        base = arm.body("pinc_base")
+    except Exception:  # noqa: BLE001
+        return
+    old.name = "wrist_cam_stock_unused"
+    riser = base.add_geom()
+    riser.name = "pinc_d405_bracket"
+    riser.type = mujoco.mjtGeom.mjGEOM_BOX
+    riser.size = np.array([0.005, 0.011, 0.026], dtype=np.float64)
+    riser.pos = np.array([0.000, 0.0, 0.056], dtype=np.float64)
+    riser.quat = np.array([0.991, 0.0, 0.131, 0.0], dtype=np.float64)
+    riser.rgba = _PINC_ORANGE.copy()
+    riser.contype = 0
+    riser.conaffinity = 0
+    riser.group = 2
+    d405 = base.add_geom()
+    d405.name = "pinc_d405_body"
+    d405.type = mujoco.mjtGeom.mjGEOM_BOX
+    d405.size = np.array([0.010, 0.021, 0.016], dtype=np.float64)
+    d405.pos = np.array([-0.002, 0.0, 0.090], dtype=np.float64)
+    d405.quat = np.array([0.979046, 0.0, 0.203642, 0.0], dtype=np.float64)
+    d405.rgba = np.array([0.78, 0.80, 0.82, 1.0], dtype=np.float64)
+    d405.contype = 0
+    d405.conaffinity = 0
+    d405.group = 2
+    cam = base.add_camera()
+    cam.name = "wrist_cam"
+    cam.pos = _PINC_WRIST_POS.copy()
+    cam.quat = _PINC_WRIST_QUAT.copy()
+    cam.fovy = float(_PINC_WRIST_FOVY_DEG)
+    print(
+        f"[sim] wrist_cam remounted on pinc_base (dataset pixel match, fovy={_PINC_WRIST_FOVY_DEG})",
+        flush=True,
+    )
+
+
+# Shoulder-mounted base camera: shoulder has world quat (0,0,-1,0) -> +X_world=-X_sh, +Y_world=+Y_sh, +Z_world=-Z_sh.
+_SHOULDER_BASE_POS = np.array([-0.084, 0.0135, 0.023], dtype=np.float64)
+_SHOULDER_BASE_QUAT: np.ndarray | None = np.array([-0.484179, 0.501866, -0.51955, 0.49373], dtype=np.float64)
+_SHOULDER_BASE_FOVY_DEG = 56.5
+
+
+def _attach_shoulder_base_cam(arm: Any) -> None:
+    """Attach the front/base camera and its silver D405 housing onto ``shoulder``."""
+    import mujoco
+
+    try:
+        sh = arm.body("shoulder")
+    except Exception:  # noqa: BLE001
+        return
+    sh_brk = sh.add_geom()
+    sh_brk.name = "shoulder_d405_bracket"
+    sh_brk.type = mujoco.mjtGeom.mjGEOM_BOX
+    sh_brk.size = np.array([0.010, 0.012, 0.004], dtype=np.float64)
+    sh_brk.pos = np.array([-0.048, 0.000, 0.018], dtype=np.float64)
+    sh_brk.rgba = _PINC_ORANGE.copy()
+    sh_brk.contype = 0
+    sh_brk.conaffinity = 0
+    sh_brk.group = 2
+    sh_cam = sh.add_geom()
+    sh_cam.name = "shoulder_d405_body"
+    sh_cam.type = mujoco.mjtGeom.mjGEOM_BOX
+    sh_cam.size = np.array([0.008, 0.020, 0.012], dtype=np.float64)
+    sh_cam.pos = np.array([-0.062, 0.000, 0.014], dtype=np.float64)
+    sh_cam.rgba = np.array([0.78, 0.80, 0.82, 1.0], dtype=np.float64)
+    sh_cam.contype = 0
+    sh_cam.conaffinity = 0
+    sh_cam.group = 2
+    R = np.array([[0.0, 0.0, 1.0], [-1.0, 0.0, 0.0], [0.0, -1.0, 0.0]], dtype=np.float64)
+    q = np.zeros(4, dtype=np.float64)
+    mujoco.mju_mat2Quat(q, R.ravel())
+    cam = sh.add_camera()
+    cam.name = "base"
+    cam.pos = _SHOULDER_BASE_POS.copy()
+    cam.quat = _SHOULDER_BASE_QUAT.copy() if _SHOULDER_BASE_QUAT is not None else q
+    cam.fovy = float(_SHOULDER_BASE_FOVY_DEG)
+
+
+def _widen_wrist_flex_range(arm: Any, rad_limit: float = 2.80) -> None:
+    """Expand wrist_flex limits so REST_Q + real homing offset never clips."""
+    lim = np.array([-float(rad_limit), float(rad_limit)], dtype=np.float64)
+    try:
+        j = arm.joint("wrist_flex")
+        j.limited = True
+        j.range = lim.copy()
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        a = arm.actuator("wrist_flex")
+        a.ctrllimited = True
+        a.ctrlrange = lim.copy()
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def build_model_with_pinc_mujoco(
@@ -330,8 +454,10 @@ def build_model_with_pinc_mujoco(
             material.rgba = [*arm_color, 1.0]
 
     _disable_so101_jaw(arm)
+    _widen_wrist_flex_range(arm)
     _attach_pinc_ee(arm, mesh_dir)
     _nudge_wrist_cam_on_pinc(arm)
+    _attach_shoulder_base_cam(arm)
     from so101.sim.camera_layout import attach_base_camera
 
     attach_base_camera(arm)

@@ -21,12 +21,14 @@ class EpisodeWriter:
         source: str = "teleop",
         intervention: bool = False,
         tags: list[str] | tuple[str, ...] | None = None,
+        task: str | None = None,
     ) -> None:
         self.dataset = dataset
         self.index = index
         self.source = source
         self.intervention = intervention
         self.tags = tuple(str(t) for t in (tags or ()) if str(t).strip())
+        self.task = task.strip() if (task and task.strip()) else self.dataset.meta.task
         self._names = self.dataset.meta.names()
         self._depth_names = self.dataset.meta.depth_names()
         self._states: list[np.ndarray] = []
@@ -157,7 +159,7 @@ class EpisodeWriter:
         emeta = EpisodeMeta(
             index=self.index,
             num_frames=len(first),
-            task=self.dataset.meta.task,
+            task=self.task,
             source=self.source,
             intervention=self.intervention,
             tags=self.tags,

@@ -81,6 +81,10 @@ elif [[ "${WRIST_ONLY:-0}" == "1" ]]; then
   RENAME_MAP="{\"observation.images.wrist\":\"observation.images.camera1\"}"
   EMPTY_CAMERAS="${EMPTY_CAMERAS:-2}"
   echo "Cameras: wrist-only (empty_cameras=$EMPTY_CAMERAS)"
+elif [[ "$CAMERAS_NORM" == "wrist,overhead,base" || "$CAMERAS_NORM" == "all" ]]; then
+  RENAME_MAP="{\"observation.images.wrist\":\"observation.images.camera1\",\"observation.images.overhead\":\"observation.images.camera2\",\"observation.images.base\":\"observation.images.camera3\"}"
+  EMPTY_CAMERAS="${EMPTY_CAMERAS:-0}"
+  echo "Cameras: all 3 (wrist+overhead+base, empty_cameras=$EMPTY_CAMERAS)"
 elif [[ "${WRIST_BASE:-0}" == "1" || "$CAMERAS_NORM" == "wrist,base" ]]; then
   RENAME_MAP="{\"observation.images.wrist\":\"observation.images.camera1\",\"observation.images.base\":\"observation.images.camera2\"}"
   EMPTY_CAMERAS="${EMPTY_CAMERAS:-1}"

@@ -56,6 +56,8 @@ class GeminiHlConfig:
     max_task_chars: int = 140
     max_reason_chars: int = 320
     backoff_s: float = 2.0
+    backend: str = "api"
+    agy_bin: str = ""
     # Joint-executor knobs (used by gemini-skills; ignored by language HL).
     pan_delta_deg: float = 2.0
     forward_lift_deg: float = 1.5
@@ -334,8 +336,15 @@ class GeminiTaskClient:
         fallback_task: str = "Place bag clip in bowl",
         backoff_s: float = 2.0,
         client: Any | None = None,
+        backend: str = "api",
+        agy_bin: str = "",
     ) -> None:
-        self.api_key = api_key if api_key is not None else require_api_key()
+        self.backend = (backend or "api").strip().lower()
+        self.agy_bin = str(agy_bin or "")
+        if self.backend == "agy":
+            self.api_key = ""
+        else:
+            self.api_key = api_key if api_key is not None else require_api_key()
         self.model = model
         self.max_side = int(max_side)
         self.jpeg_quality = int(jpeg_quality)
@@ -364,6 +373,41 @@ class GeminiTaskClient:
         return self._client
 
     def _call_model(self, images: list[np.ndarray], prompt: str) -> str:
+        if self.backend == "agy":
+            from PIL import Image
+
+            from so101.agy_vlm import run_agy_vision_json
+            from so101.config import project_root
+
+            out_dir = project_root() / "outputs" / "agy_vlm"
+            out_dir.mkdir(parents=True, exist_ok=True)
+            img_paths: list[Path] = []
+            for idx, img in enumerate(images):
+                rgb = _resize_rgb(img, self.max_side)
+                p = out_dir / f"hl_{idx}.jpg"
+                Image.fromarray(rgb).save(p, format="JPEG", quality=int(self.jpeg_quality), optimize=True)
+                img_paths.append(p)
+            schema = {
+                "type": "object",
+                "properties": {
+                    "skill": {"type": "string"},
+                    "task": {"type": "string"},
+                    "reason": {"type": "string"},
+                    "dx": {"type": "number"},
+                    "dy": {"type": "number"},
+                    "dz": {"type": "number"},
+                },
+                "required": ["reason"],
+            }
+            data, _ = run_agy_vision_json(
+                img_paths,
+                prompt,
+                schema,
+                model=self.model,
+                agy_bin=self.agy_bin,
+            )
+            return json.dumps(data)
+
         try:
             from google.genai import types
         except ImportError:

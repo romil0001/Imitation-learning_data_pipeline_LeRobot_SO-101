@@ -267,3 +267,57 @@ def test_load_policy_applies_cli_low_pass() -> None:
         assert isinstance(policy, LowPassPolicy)
     finally:
         unregister("unit-recipe-hold")
+
+
+def test_low_pass_max_delta_anchors_step0_and_splits_gripper() -> None:
+    class _Jump:
+        def reset(self) -> None:
+            return None
+
+        def select_action(self, image_rgb, state, depth_u16=None):
+            del image_rgb, state, depth_u16
+            return np.array([20.0, -20.0, 10.0, 10.0, 10.0, 30.0], dtype=np.float32)
+
+    policy = LowPassPolicy(_Jump(), alpha=0.5, max_delta=1.5, gripper_max_delta=4.0)
+    policy.reset()
+    img = np.zeros((4, 4, 3), dtype=np.uint8)
+    st = np.zeros(6, dtype=np.float32)
+    a0 = policy.select_action(img, st)
+    assert np.allclose(a0[:5], [1.5, -1.5, 1.5, 1.5, 1.5])
+    assert np.isclose(a0[5], 4.0)
+    a1 = policy.select_action(img, st)
+    assert np.allclose(a1[:5], [3.0, -3.0, 3.0, 3.0, 3.0])
+    assert np.isclose(a1[5], 8.0)
+
+
+def test_apply_n_action_steps_updates_smolvla_inner_policy() -> None:
+    from so101.policy_wrappers import apply_n_action_steps
+
+    class _InnerCfg:
+        n_action_steps = 50
+
+    class _InnerPol:
+        def __init__(self) -> None:
+            self.config = _InnerCfg()
+            self._action_queue = deque([1, 2, 3])
+
+    class _SmolWrap:
+        def __init__(self) -> None:
+            self.policy = _InnerPol()
+            self.cfg = type("Cfg", (), {"use_depth": False})()
+
+    wrapped = _SmolWrap()
+    apply_n_action_steps(wrapped, 25)
+    assert wrapped.policy.config.n_action_steps == 25
+    assert len(wrapped.policy._action_queue) == 0
+
+
+def test_load_smolvla_smooth_recipe() -> None:
+    root = Path(__file__).resolve().parents[1]
+    cfg = load_recipe(root / "config" / "recipes" / "smolvla_smooth.yaml")
+    assert cfg.name == "smolvla_smooth"
+    assert cfg.n_action_steps == 25
+    assert cfg.async_replan is False
+    assert cfg.low_pass_alpha == pytest.approx(0.15)
+    assert cfg.max_delta_deg == pytest.approx(1.5)
+    assert cfg.gripper_max_delta_deg == pytest.approx(4.0)

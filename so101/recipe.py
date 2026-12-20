@@ -38,6 +38,8 @@ class RecipeConfig:
     async_replan: bool = True
     replan_threshold: int = 25
     low_pass_alpha: float = 0.3
+    max_delta_deg: float | None = None
+    gripper_max_delta_deg: float | None = None
     freespace_scale: float = 2.0
     freespace_enter_mm: float = 180.0
     checkpoint: str = ""
@@ -54,6 +56,11 @@ class RecipeConfig:
 def default_gemfuse_recipe_path(root: Path | None = None) -> Path:
     base = Path(root) if root is not None else Path(__file__).resolve().parents[1]
     return base / "config" / "recipes" / "gemfuse_1p3b_r18.yaml"
+
+
+def default_smolvla_recipe_path(root: Path | None = None) -> Path:
+    base = Path(root) if root is not None else Path(__file__).resolve().parents[1]
+    return base / "config" / "recipes" / "smolvla_smooth.yaml"
 
 
 def load_recipe(path: str | Path | None = None) -> RecipeConfig:
@@ -73,6 +80,8 @@ def merge_recipe_with_ctx(
     async_replan: bool | None = None,
     replan_threshold: int | None = None,
     low_pass_alpha: float | None = None,
+    max_delta_deg: float | None = None,
+    gripper_max_delta_deg: float | None = None,
     freespace_scale: float | None = None,
     checkpoint: str = "",
 ) -> RecipeConfig:
@@ -86,6 +95,12 @@ def merge_recipe_with_ctx(
         out.replan_threshold = int(replan_threshold)
     if low_pass_alpha is not None:
         out.low_pass_alpha = float(low_pass_alpha)
+    if max_delta_deg is not None:
+        val = float(max_delta_deg)
+        out.max_delta_deg = None if val <= 0.0 else val
+    if gripper_max_delta_deg is not None:
+        val = float(gripper_max_delta_deg)
+        out.gripper_max_delta_deg = None if val <= 0.0 else val
     if freespace_scale is not None:
         out.freespace_scale = float(freespace_scale)
     if checkpoint:

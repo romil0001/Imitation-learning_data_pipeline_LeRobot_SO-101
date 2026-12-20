@@ -1,7 +1,9 @@
-# Smoother closed-loop for SmolVLA / Gemini-HL (EMA on joint commands).
+# Smoother, slower closed-loop for SmolVLA / Gemini-HL (EMA + slew-rate cap).
 name: smolvla_smooth
 base: smolvla
-n_action_steps: null
+n_action_steps: 25
 async_replan: false
-low_pass_alpha: 0.18
+low_pass_alpha: 0.15
+max_delta_deg: 1.5
+gripper_max_delta_deg: 4.0
 freespace_scale: 1.0

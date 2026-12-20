@@ -33,6 +33,8 @@ class LoadContext:
     async_replan: bool | None = None
     replan_threshold: int | None = None
     low_pass_alpha: float | None = None
+    max_delta_deg: float | None = None
+    gripper_max_delta_deg: float | None = None
     freespace_scale: float | None = None
     residual_checkpoint: str = ""
     gemini_config: str = ""
@@ -160,7 +162,15 @@ def load_policy(name: str, ctx: LoadContext) -> Any:
     has_recipe = bool(ctx.recipe and str(ctx.recipe).strip())
     has_overrides = any(
         v is not None
-        for v in (ctx.n_action_steps, ctx.async_replan, ctx.replan_threshold, ctx.low_pass_alpha, ctx.freespace_scale)
+        for v in (
+            ctx.n_action_steps,
+            ctx.async_replan,
+            ctx.replan_threshold,
+            ctx.low_pass_alpha,
+            ctx.max_delta_deg,
+            ctx.gripper_max_delta_deg,
+            ctx.freespace_scale,
+        )
     )
     if has_recipe or has_overrides:
         base_recipe = load_recipe(ctx.recipe) if has_recipe else RecipeConfig(
@@ -176,6 +186,8 @@ def load_policy(name: str, ctx: LoadContext) -> Any:
             async_replan=ctx.async_replan,
             replan_threshold=ctx.replan_threshold,
             low_pass_alpha=ctx.low_pass_alpha,
+            max_delta_deg=ctx.max_delta_deg,
+            gripper_max_delta_deg=ctx.gripper_max_delta_deg,
             freespace_scale=ctx.freespace_scale,
             checkpoint=ctx.checkpoint,
         )

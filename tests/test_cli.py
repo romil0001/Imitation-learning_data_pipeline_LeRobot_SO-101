@@ -170,6 +170,10 @@ def test_eval_parser_recipe_flags() -> None:
             "25",
             "--low-pass",
             "0.3",
+            "--max-delta-deg",
+            "1.5",
+            "--fps",
+            "10",
             "--freespace-scale",
             "2.0",
         ]
@@ -180,6 +184,8 @@ def test_eval_parser_recipe_flags() -> None:
     assert args.async_replan is True
     assert args.replan_threshold == 25
     assert args.low_pass == 0.3
+    assert args.max_delta_deg == 1.5
+    assert args.fps == 10
     assert args.freespace_scale == 2.0
 
 

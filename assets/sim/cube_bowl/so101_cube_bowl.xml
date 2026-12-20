@@ -8,45 +8,64 @@
   </visual>
 
   <asset>
-    <texture name="wood" type="2d" file="../bag_clip_bowl/textures/wood.png"/>
-    <material name="table" texture="wood" rgba="0.55 0.42 0.32 1" texuniform="true"/>
-    <material name="cube" rgba="0.92 0.92 0.90 1"/>
-    <material name="bowl" rgba="0.82 0.80 0.76 1"/>
+    <texture name="wood_real" type="2d" file="table_real_wood.png"/>
+    <texture name="rubiks" type="2d" file="rubiks_cube.png"/>
+    <mesh name="bowl_mesh" file="bowl_depth.stl" scale="0.83333 0.83333 1.39012"/>
+    <mesh name="cube_mesh" file="cube_depth.obj" scale="0.7092 0.7092 0.8301"/>
+    <material name="table" texture="wood_real" rgba="0.95 0.92 0.88 1" texuniform="true" specular="0.06" shininess="0.1"/>
+    <material name="cube" texture="rubiks" rgba="1 1 1 1"/>
+    <material name="bowl" rgba="0.68 0.67 0.63 1"/>
   </asset>
 
   <worldbody>
-    <light pos="0.2 0 1.2" dir="0 0 -1" diffuse="0.6 0.6 0.6"/>
-    <geom name="table" type="box" size="0.45 0.40 0.015" pos="0.22 0 -0.015" material="table"
+    <light pos="0.28 -0.05 1.15" dir="0 0 -1" diffuse="0.65 0.65 0.65"/>
+    <!-- 60 cm deep (x=[-0.027, 0.573]) x 110 cm wide desk matching live setup -->
+    <geom name="table" type="box" size="0.300 0.550 0.015" pos="0.273 0.0 -0.015" material="table"
           friction="1.2 0.02 0.002" condim="4"/>
+    <geom name="floor" type="plane" size="1.5 1.5 0.05" pos="0.2 0 -0.75"
+          rgba="0.06 0.06 0.07 1" contype="0" conaffinity="0"/>
+    <!-- Back wall at x = 0.644 m (~7 cm behind 0.573 m desk back edge) -->
+    <geom name="wall" type="box" size="0.02 1.2 0.8" pos="0.664 0 0.4"
+          rgba="0.78 0.81 0.82 1" contype="0" conaffinity="0"/>
+    <!-- Overhead webcam stand & desk lamp landmarks (visual only) -->
+    <geom name="cam_stand_base" type="box" size="0.045 0.022 0.012" pos="0.28 -0.254 0.012"
+          rgba="0.92 0.86 0.22 1" contype="0" conaffinity="0"/>
+    <geom name="cam_stand_post" type="box" size="0.012 0.012 0.40" pos="0.28 -0.262 0.40"
+          rgba="0.92 0.86 0.22 1" contype="0" conaffinity="0"/>
+    <geom name="lamp_post" type="box" size="0.010 0.010 0.30" pos="0.545 -0.258 0.30"
+          rgba="0.12 0.12 0.14 1" contype="0" conaffinity="0"/>
     <site name="so101_mount" pos="0 0 0"/>
 
-    <body name="cube" pos="0.24 0.00 0.0285">
+    <!-- 3x3x3 cm Rubik's cube -->
+    <body name="cube" pos="0.24 0.00 0.015">
       <freejoint/>
-      <geom name="cube_geom" type="box" size="0.0285 0.0285 0.0285" mass="0.08"
+      <geom name="cube_geom" type="mesh" mesh="cube_mesh" mass="0.04"
             material="cube" friction="1.6 0.04 0.004" condim="4" solref="0.01 1"/>
     </body>
 
+    <!-- Rim 60 mm, outer diam 120 mm; visual mesh scaled from D405 depth. -->
     <body name="bowl" pos="0.26 -0.10 0">
-      <geom name="bowl_floor" type="cylinder" size="0.060 0.003" pos="0 0 0.003"
-            material="bowl" friction="1.1 0.02 0.002" condim="4"/>
-      <geom name="bowl_wall_0" type="box" size="0.008 0.014 0.018" pos="0.064 0.000 0.021" material="bowl" condim="4"/>
-      <geom name="bowl_wall_1" type="box" size="0.008 0.014 0.018" pos="0.059 0.025 0.021" euler="0 0 0.393" material="bowl" condim="4"/>
-      <geom name="bowl_wall_2" type="box" size="0.008 0.014 0.018" pos="0.045 0.045 0.021" euler="0 0 0.785" material="bowl" condim="4"/>
-      <geom name="bowl_wall_3" type="box" size="0.008 0.014 0.018" pos="0.025 0.059 0.021" euler="0 0 1.178" material="bowl" condim="4"/>
-      <geom name="bowl_wall_4" type="box" size="0.008 0.014 0.018" pos="0.000 0.064 0.021" euler="0 0 1.571" material="bowl" condim="4"/>
-      <geom name="bowl_wall_5" type="box" size="0.008 0.014 0.018" pos="-0.025 0.059 0.021" euler="0 0 1.963" material="bowl" condim="4"/>
-      <geom name="bowl_wall_6" type="box" size="0.008 0.014 0.018" pos="-0.045 0.045 0.021" euler="0 0 2.356" material="bowl" condim="4"/>
-      <geom name="bowl_wall_7" type="box" size="0.008 0.014 0.018" pos="-0.059 0.025 0.021" euler="0 0 2.749" material="bowl" condim="4"/>
-      <geom name="bowl_wall_8" type="box" size="0.008 0.014 0.018" pos="-0.064 0.000 0.021" euler="0 0 3.142" material="bowl" condim="4"/>
-      <geom name="bowl_wall_9" type="box" size="0.008 0.014 0.018" pos="-0.059 -0.025 0.021" euler="0 0 3.534" material="bowl" condim="4"/>
-      <geom name="bowl_wall_10" type="box" size="0.008 0.014 0.018" pos="-0.045 -0.045 0.021" euler="0 0 3.927" material="bowl" condim="4"/>
-      <geom name="bowl_wall_11" type="box" size="0.008 0.014 0.018" pos="-0.025 -0.059 0.021" euler="0 0 4.320" material="bowl" condim="4"/>
-      <geom name="bowl_wall_12" type="box" size="0.008 0.014 0.018" pos="0.000 -0.064 0.021" euler="0 0 4.712" material="bowl" condim="4"/>
-      <geom name="bowl_wall_13" type="box" size="0.008 0.014 0.018" pos="0.025 -0.059 0.021" euler="0 0 5.105" material="bowl" condim="4"/>
-      <geom name="bowl_wall_14" type="box" size="0.008 0.014 0.018" pos="0.045 -0.045 0.021" euler="0 0 5.498" material="bowl" condim="4"/>
-      <geom name="bowl_wall_15" type="box" size="0.008 0.014 0.018" pos="0.059 -0.025 0.021" euler="0 0 5.890" material="bowl" condim="4"/>
+      <geom name="bowl_visual" type="mesh" mesh="bowl_mesh" material="bowl" contype="0" conaffinity="0"/>
+      <geom name="bowl_floor" type="cylinder" size="0.050 0.003" pos="0 0 0.003"
+            rgba="0 0 0 0" group="3" friction="1.1 0.02 0.002" condim="4"/>
+      <geom name="bowl_wall_0" type="box" size="0.0060 0.012 0.0285" pos="0.054 0.000 0.0315" rgba="0 0 0 0" group="3" condim="4"/>
+      <geom name="bowl_wall_1" type="box" size="0.0060 0.012 0.0285" pos="0.050 0.021 0.0315" euler="0 0 0.393" rgba="0 0 0 0" group="3" condim="4"/>
+      <geom name="bowl_wall_2" type="box" size="0.0060 0.012 0.0285" pos="0.038 0.038 0.0315" euler="0 0 0.785" rgba="0 0 0 0" group="3" condim="4"/>
+      <geom name="bowl_wall_3" type="box" size="0.0060 0.012 0.0285" pos="0.021 0.050 0.0315" euler="0 0 1.178" rgba="0 0 0 0" group="3" condim="4"/>
+      <geom name="bowl_wall_4" type="box" size="0.0060 0.012 0.0285" pos="0.000 0.054 0.0315" euler="0 0 1.571" rgba="0 0 0 0" group="3" condim="4"/>
+      <geom name="bowl_wall_5" type="box" size="0.0060 0.012 0.0285" pos="-0.021 0.050 0.0315" euler="0 0 1.963" rgba="0 0 0 0" group="3" condim="4"/>
+      <geom name="bowl_wall_6" type="box" size="0.0060 0.012 0.0285" pos="-0.038 0.038 0.0315" euler="0 0 2.356" rgba="0 0 0 0" group="3" condim="4"/>
+      <geom name="bowl_wall_7" type="box" size="0.0060 0.012 0.0285" pos="-0.050 0.021 0.0315" euler="0 0 2.749" rgba="0 0 0 0" group="3" condim="4"/>
+      <geom name="bowl_wall_8" type="box" size="0.0060 0.012 0.0285" pos="-0.054 0.000 0.0315" euler="0 0 3.142" rgba="0 0 0 0" group="3" condim="4"/>
+      <geom name="bowl_wall_9" type="box" size="0.0060 0.012 0.0285" pos="-0.050 -0.021 0.0315" euler="0 0 3.534" rgba="0 0 0 0" group="3" condim="4"/>
+      <geom name="bowl_wall_10" type="box" size="0.0060 0.012 0.0285" pos="-0.038 -0.038 0.0315" euler="0 0 3.927" rgba="0 0 0 0" group="3" condim="4"/>
+      <geom name="bowl_wall_11" type="box" size="0.0060 0.012 0.0285" pos="-0.021 -0.050 0.0315" euler="0 0 4.320" rgba="0 0 0 0" group="3" condim="4"/>
+      <geom name="bowl_wall_12" type="box" size="0.0060 0.012 0.0285" pos="0.000 -0.054 0.0315" euler="0 0 4.712" rgba="0 0 0 0" group="3" condim="4"/>
+      <geom name="bowl_wall_13" type="box" size="0.0060 0.012 0.0285" pos="0.021 -0.050 0.0315" euler="0 0 5.105" rgba="0 0 0 0" group="3" condim="4"/>
+      <geom name="bowl_wall_14" type="box" size="0.0060 0.012 0.0285" pos="0.038 -0.038 0.0315" euler="0 0 5.498" rgba="0 0 0 0" group="3" condim="4"/>
+      <geom name="bowl_wall_15" type="box" size="0.0060 0.012 0.0285" pos="0.050 -0.021 0.0315" euler="0 0 5.890" rgba="0 0 0 0" group="3" condim="4"/>
     </body>
 
-    <camera name="overhead" pos="0.24 0.0 0.55" xyaxes="0 -1 0 1 0 0" fovy="55"/>
+    <camera name="overhead" pos="0.25736 -0.0774 0.795" quat="0.998386 0.056687 0.002327 -0.00249" fovy="36.65"/>
   </worldbody>
 </mujoco>

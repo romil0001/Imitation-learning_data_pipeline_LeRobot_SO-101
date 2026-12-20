@@ -63,7 +63,14 @@ def ensure_mjpython_for_viewer() -> None:
         return
     os.environ[_MJPYTHON_REEXEC_ENV] = "1"
     print(f"[sim] re-exec under mjpython for GLFW viewer → {mjpython}", flush=True)
-    os.execv(str(mjpython), [str(mjpython), "-m", "so101", *sys.argv[1:]])
+    main_mod = sys.modules.get("__main__")
+    spec = getattr(main_mod, "__spec__", None)
+    if spec is not None and spec.name:
+        mod_name = spec.name.removesuffix(".__main__")
+        cmd = [str(mjpython), "-m", mod_name, *sys.argv[1:]]
+    else:
+        cmd = [str(mjpython), *sys.argv]
+    os.execv(str(mjpython), cmd)
 
 # Map sim / HubEnv pixel keys → real-robot dataset / ACT camera names.
 # Bag-clip scene exposes wrist/overhead/base; Hub tabletop uses wrist/front.

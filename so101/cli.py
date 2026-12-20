@@ -397,6 +397,8 @@ def cmd_eval(args: argparse.Namespace) -> int:
         async_replan=args.async_replan,
         replan_threshold=args.replan_threshold,
         low_pass_alpha=args.low_pass,
+        max_delta_deg=args.max_delta_deg,
+        fps=args.fps,
         freespace_scale=args.freespace_scale,
         residual_checkpoint=args.residual_checkpoint,
         gemini_config=getattr(args, "gemini_config", "") or "",
@@ -407,6 +409,7 @@ def cmd_eval(args: argparse.Namespace) -> int:
         gemini_model=args.gemini_model,
         gemini_poll_s=args.gemini_poll_s,
         target_name=args.target_name,
+        home_qpos=getattr(args, "home_qpos", "") or "",
     )
     return 0
 
@@ -858,6 +861,18 @@ def build_parser() -> argparse.ArgumentParser:
     ev.add_argument("--no-async-replan", action="store_false", dest="async_replan", help="Disable async replan")
     ev.add_argument("--replan-threshold", type=int, default=None, help="Replan when queue length ≤ N (e.g. 25)")
     ev.add_argument("--low-pass", type=float, default=None, dest="low_pass", help="EMA alpha in (0,1]; 0 disables")
+    ev.add_argument(
+        "--max-delta-deg",
+        type=float,
+        default=None,
+        help="Max per-step joint change in degrees (e.g. 1.5; 0 disables)",
+    )
+    ev.add_argument(
+        "--fps",
+        type=int,
+        default=None,
+        help="Eval control rate in Hz (defaults to camera FPS from config/camera.env)",
+    )
     ev.add_argument("--freespace-scale", type=float, default=None, help="Scale free-space joint deltas (e.g. 2.0)")
     ev.add_argument(
         "--residual-checkpoint",
@@ -893,6 +908,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     ev.add_argument("--gemini-model", default="", help="Gemini model name (default: gemini-2.5-flash)")
     ev.add_argument("--gemini-poll-s", type=float, default=None, help="Seconds between Gemini overhead polls")
+    ev.add_argument(
+        "--home-qpos",
+        default="",
+        help="Optional 6 comma-separated joint angles (deg) overriding home/rest pose for eval",
+    )
     ev.add_argument("-y", "--yes", action="store_true")
     ev.set_defaults(func=cmd_eval)
 

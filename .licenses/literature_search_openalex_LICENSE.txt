@@ -1,0 +1,4 @@
+Skill: literature-search-openalex
+Terms & Documentation: https://help.openalex.org/
+Acknowledgment: OpenAlex data is made available under CC0 1.0 Public Domain Dedication; API usage respects OpenAlex rate limits and documentation.
+Timestamp (UTC): 2026-12-20T19:30:00Z

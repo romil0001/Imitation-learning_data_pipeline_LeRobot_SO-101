@@ -9,8 +9,8 @@ from typing import Any
 import numpy as np
 
 from so101.config import project_root
-from so101.sim.cube_bowl import CUBE_HALF_M, CubeBowlWorld
-from so101.sim.cube_pick_check import fit_tip_transform, map_tip_mm
+from so101.sim.cube_bowl import CUBE_HALF_M, GRIPPER_OPEN_CMD, CubeBowlWorld
+from so101.sim.cube_pick_check import _jaw_tips, fit_tip_transform, map_tip_mm
 
 MATCH_PATH = project_root() / "outputs" / "ik_pick" / "view_match.npz"
 TRAIN_DIR = project_root() / "outputs" / "ik_pick" / "view_train"
@@ -28,7 +28,12 @@ def load_match(path: Path | None = None) -> dict[str, np.ndarray] | None:
 
 
 def apply_match(world: CubeBowlWorld, match: dict[str, np.ndarray] | None = None) -> bool:
-    """Apply a saved wrist and overhead camera match. Returns True if applied."""
+    """Apply a saved wrist and overhead camera match. Returns True if applied.
+
+    With PincOpen EE the stock absolute wrist pose no longer matches the dataset
+    (longer fingers / D405-over-gripper). Re-apply ``wrist_params`` from the
+    model's XML wrist default, then nudge for the Pinc mount.
+    """
     import mujoco
 
     fitted = load_match() if match is None else match
@@ -36,14 +41,39 @@ def apply_match(world: CubeBowlWorld, match: dict[str, np.ndarray] | None = None
         return False
     wid = int(mujoco.mj_name2id(world.model, mujoco.mjtObj.mjOBJ_CAMERA, "wrist_cam"))
     oid = int(mujoco.mj_name2id(world.model, mujoco.mjtObj.mjOBJ_CAMERA, "overhead"))
+    bid = int(mujoco.mj_name2id(world.model, mujoco.mjtObj.mjOBJ_CAMERA, "base"))
     if wid >= 0 and "wrist_pos" in fitted:
-        world.model.cam_pos[wid] = np.asarray(fitted["wrist_pos"], dtype=np.float64).reshape(3)
-        world.model.cam_quat[wid] = np.asarray(fitted["wrist_quat"], dtype=np.float64).reshape(4)
-        world.model.cam_fovy[wid] = float(np.asarray(fitted["wrist_fovy"]).reshape(-1)[0])
+        use_pinc = bool(getattr(world, "pinc_mujoco", False))
+        # Pinc remounts wrist_cam onto pinc_base in pinc_mujoco; stock absolute
+        # / wrist_params were fit on camera_mount and would break D405 framing.
+        if use_pinc:
+            body = int(world.model.cam_bodyid[wid])
+            body_name = mujoco.mj_id2name(world.model, mujoco.mjtObj.mjOBJ_BODY, body) or ""
+            if body_name == "pinc_base":
+                if "pinc_wrist_pos" in fitted:
+                    world.model.cam_pos[wid] = np.asarray(fitted["pinc_wrist_pos"], dtype=np.float64).reshape(3)
+                    world.model.cam_quat[wid] = np.asarray(fitted["pinc_wrist_quat"], dtype=np.float64).reshape(4)
+                    world.model.cam_fovy[wid] = float(np.asarray(fitted["pinc_wrist_fovy"]).reshape(-1)[0])
+            else:
+                world.model.cam_pos[wid] = np.asarray(fitted["wrist_pos"], dtype=np.float64).reshape(3)
+                world.model.cam_quat[wid] = np.asarray(fitted["wrist_quat"], dtype=np.float64).reshape(4)
+                world.model.cam_fovy[wid] = float(np.asarray(fitted["wrist_fovy"]).reshape(-1)[0])
+        else:
+            world.model.cam_pos[wid] = np.asarray(fitted["wrist_pos"], dtype=np.float64).reshape(3)
+            world.model.cam_quat[wid] = np.asarray(fitted["wrist_quat"], dtype=np.float64).reshape(4)
+            world.model.cam_fovy[wid] = float(np.asarray(fitted["wrist_fovy"]).reshape(-1)[0])
+    elif wid >= 0 and bool(getattr(world, "pinc_mujoco", False)) and "pinc_wrist_pos" in fitted:
+        world.model.cam_pos[wid] = np.asarray(fitted["pinc_wrist_pos"], dtype=np.float64).reshape(3)
+        world.model.cam_quat[wid] = np.asarray(fitted["pinc_wrist_quat"], dtype=np.float64).reshape(4)
+        world.model.cam_fovy[wid] = float(np.asarray(fitted["pinc_wrist_fovy"]).reshape(-1)[0])
     if oid >= 0 and "overhead_pos" in fitted:
         world.model.cam_pos[oid] = np.asarray(fitted["overhead_pos"], dtype=np.float64).reshape(3)
         world.model.cam_quat[oid] = np.asarray(fitted["overhead_quat"], dtype=np.float64).reshape(4)
         world.model.cam_fovy[oid] = float(np.asarray(fitted["overhead_fovy"]).reshape(-1)[0])
+    if bid >= 0 and "base_pos" in fitted:
+        world.model.cam_pos[bid] = np.asarray(fitted["base_pos"], dtype=np.float64).reshape(3)
+        world.model.cam_quat[bid] = np.asarray(fitted["base_quat"], dtype=np.float64).reshape(4)
+        world.model.cam_fovy[bid] = float(np.asarray(fitted["base_fovy"]).reshape(-1)[0])
     return True
 
 
@@ -68,6 +98,75 @@ def _axes(quat: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     y_axis = np.array([2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x)], dtype=np.float64)
     z_axis = np.array([2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y)], dtype=np.float64)
     return x_axis, y_axis, z_axis
+
+
+def align_wrist_to_jaws(world: CubeBowlWorld, *, extra_pitch_deg: float = 0.0) -> dict[str, float]:
+    """Make the wrist camera's optical axis perpendicular to the jaw opening axis.
+
+    The image x-axis is set parallel to the jaw axis, so the jaws open left-right
+    in the image. Camera position is unchanged. The camera is fixed to its body,
+    so aligning once holds for every arm pose. ``extra_pitch_deg`` tilts about the
+    image x-axis (negative looks down toward the fingertips) and keeps the camera
+    perpendicular to the jaws.
+
+    Returns the deviation from perpendicular before and after (degrees, 0 means
+    exactly perpendicular) and the angle between image x and the jaw axis.
+    Returns an empty dict if the camera or jaw geometry is missing or ambiguous.
+    """
+    import mujoco
+
+    wid = int(mujoco.mj_name2id(world.model, mujoco.mjtObj.mjOBJ_CAMERA, "wrist_cam"))
+    if wid < 0:
+        return {}
+    qpos0 = world.data.qpos.copy()
+    ctrl0 = world.data.ctrl.copy()
+    try:
+        # Any reachable pose with the gripper open; only the body-fixed geometry matters.
+        world.set_arm(np.array([0.0, -30.0, 40.0, 40.0, -4.7, GRIPPER_OPEN_CMD], dtype=np.float32))
+        fixed, moving = _jaw_tips(world)
+        jaw = np.asarray(fixed - moving, dtype=np.float64)
+        if float(np.linalg.norm(jaw)) < 1e-6:
+            return {}
+        jaw /= np.linalg.norm(jaw)
+
+        rot = np.asarray(world.data.cam_xmat[wid], dtype=np.float64).reshape(3, 3)
+        look = -rot[:, 2]
+        before = float(np.degrees(np.arccos(np.clip(abs(look @ jaw), 0.0, 1.0))))
+
+        # Remove the component of the view direction along the jaw axis.
+        look_p = look - float(look @ jaw) * jaw
+        if float(np.linalg.norm(look_p)) < 1e-6:
+            return {}  # camera looks straight along the jaw axis; ambiguous
+        look_p /= np.linalg.norm(look_p)
+        x_ax = jaw if float(jaw @ rot[:, 0]) >= 0.0 else -jaw
+        z_ax = -look_p
+        y_ax = np.cross(z_ax, x_ax)
+        new_rot = np.stack([x_ax, y_ax, z_ax], axis=1)
+        if abs(extra_pitch_deg) > 1e-6:
+            c, s = np.cos(np.deg2rad(extra_pitch_deg)), np.sin(np.deg2rad(extra_pitch_deg))
+            new_rot = new_rot @ np.array([[1, 0, 0], [0, c, -s], [0, s, c]], dtype=np.float64)
+
+        # World rotation -> rotation relative to the camera's parent body.
+        body = int(world.model.cam_bodyid[wid])
+        body_rot = np.asarray(world.data.xmat[body], dtype=np.float64).reshape(3, 3)
+        quat = np.zeros(4, dtype=np.float64)
+        mujoco.mju_mat2Quat(quat, (body_rot.T @ new_rot).reshape(-1))
+        world.model.cam_quat[wid] = quat
+
+        mujoco.mj_forward(world.model, world.data)
+        rot2 = np.asarray(world.data.cam_xmat[wid], dtype=np.float64).reshape(3, 3)
+        after = float(np.degrees(np.arccos(np.clip(abs(rot2[:, 2] @ jaw), 0.0, 1.0))))
+        x_err = float(np.degrees(np.arccos(np.clip(abs(rot2[:, 0] @ jaw), 0.0, 1.0))))
+        return {
+            "off_perpendicular_before_deg": 90.0 - before,
+            "off_perpendicular_after_deg": 90.0 - after,
+            "image_x_vs_jaw_deg": x_err,
+        }
+    finally:
+        world.data.qpos[:] = qpos0
+        world.data.ctrl[:] = ctrl0
+        world.data.qvel[:] = 0.0
+        mujoco.mj_forward(world.model, world.data)
 
 
 def set_wrist_camera(
@@ -1251,55 +1350,61 @@ def fit_combined_views() -> dict[str, Any]:
                 weight_sum += weight
             return total / max(weight_sum, 1e-6)
 
-        best_params = (65.0, -22.0, -0.08, 0.035, 0.0, 0.0)
-        best_score = float("inf")
-        grid = []
-        for fovy in (50.0, 60.0, 70.0, 80.0):
-            for pitch in (-70.0, -55.0, -40.0, -26.0, -12.0, 0.0, 10.0):
-                for forward in (-0.10, -0.06, -0.02, 0.03, 0.07):
-                    for up in (-0.03, 0.0, 0.03, 0.055):
-                        grid.append((fovy, pitch, forward, up, 0.0, 0.0))
-        for i, params in enumerate(grid):
-            value = score(params)
-            if value < best_score:
-                best_score = value
-                best_params = params
-            if i % 40 == 0:
-                print(f"combined wrist search {i}/{len(grid)} best={best_score:.3f} {best_params}", flush=True)
-        fovy, pitch, forward, up, lateral, roll = best_params
-        for cand in (
-            (fovy + 4.0, pitch, forward, up, lateral, roll),
-            (fovy - 4.0, pitch, forward, up, lateral, roll),
-            (fovy, pitch + 4.0, forward, up, lateral, roll),
-            (fovy, pitch - 4.0, forward, up, lateral, roll),
-            (fovy, pitch, forward + 0.02, up, lateral, roll),
-            (fovy, pitch, forward - 0.02, up, lateral, roll),
-            (fovy, pitch, forward, up + 0.012, lateral, roll),
-            (fovy, pitch, forward, up - 0.012, lateral, roll),
-            (fovy, pitch, forward, up, 0.016, roll),
-            (fovy, pitch, forward, up, -0.016, roll),
-            (fovy, pitch, forward, up, lateral, 8.0),
-            (fovy, pitch, forward, up, lateral, -8.0),
-            (fovy, pitch + 8.0, forward, up, lateral, roll),
-            (fovy, pitch - 8.0, forward, up, lateral, roll),
-        ):
-            value = score(cand)
-            if value < best_score:
-                best_score = value
-                best_params = cand
-
-        set_wrist_camera(
-            world,
-            base_pos,
-            base_quat,
-            fovy=best_params[0],
-            pitch_deg=best_params[1],
-            forward_m=best_params[2],
-            up_m=best_params[3],
-            lateral_m=best_params[4],
-            roll_deg=best_params[5],
-        )
         wid = int(mujoco.mj_name2id(world.model, mujoco.mjtObj.mjOBJ_CAMERA, "wrist_cam"))
+        if getattr(world, "pinc_mujoco", False):
+            # PincOpen remounts wrist_cam directly on pinc_base; do not overwrite it
+            # with the stock camera_mount base_pos / base_quat.
+            best_params = (float(world.model.cam_fovy[wid]), 0.0, 0.0, 0.0, 0.0, 0.0)
+            best_score = 0.0
+        else:
+            best_params = (65.0, -22.0, -0.08, 0.035, 0.0, 0.0)
+            best_score = float("inf")
+            grid = []
+            for fovy in (50.0, 60.0, 70.0, 80.0):
+                for pitch in (-70.0, -55.0, -40.0, -26.0, -12.0, 0.0, 10.0):
+                    for forward in (-0.10, -0.06, -0.02, 0.03, 0.07):
+                        for up in (-0.03, 0.0, 0.03, 0.055):
+                            grid.append((fovy, pitch, forward, up, 0.0, 0.0))
+            for i, params in enumerate(grid):
+                value = score(params)
+                if value < best_score:
+                    best_score = value
+                    best_params = params
+                if i % 40 == 0:
+                    print(f"combined wrist search {i}/{len(grid)} best={best_score:.3f} {best_params}", flush=True)
+            fovy, pitch, forward, up, lateral, roll = best_params
+            for cand in (
+                (fovy + 4.0, pitch, forward, up, lateral, roll),
+                (fovy - 4.0, pitch, forward, up, lateral, roll),
+                (fovy, pitch + 4.0, forward, up, lateral, roll),
+                (fovy, pitch - 4.0, forward, up, lateral, roll),
+                (fovy, pitch, forward + 0.02, up, lateral, roll),
+                (fovy, pitch, forward - 0.02, up, lateral, roll),
+                (fovy, pitch, forward, up + 0.012, lateral, roll),
+                (fovy, pitch, forward, up - 0.012, lateral, roll),
+                (fovy, pitch, forward, up, 0.016, roll),
+                (fovy, pitch, forward, up, -0.016, roll),
+                (fovy, pitch, forward, up, lateral, 8.0),
+                (fovy, pitch, forward, up, lateral, -8.0),
+                (fovy, pitch + 8.0, forward, up, lateral, roll),
+                (fovy, pitch - 8.0, forward, up, lateral, roll),
+            ):
+                value = score(cand)
+                if value < best_score:
+                    best_score = value
+                    best_params = cand
+
+            set_wrist_camera(
+                world,
+                base_pos,
+                base_quat,
+                fovy=best_params[0],
+                pitch_deg=best_params[1],
+                forward_m=best_params[2],
+                up_m=best_params[3],
+                lateral_m=best_params[4],
+                roll_deg=best_params[5],
+            )
         wrist_pos = np.asarray(world.model.cam_pos[wid], dtype=np.float64).copy()
         wrist_quat = np.asarray(world.model.cam_quat[wid], dtype=np.float64).copy()
         wrist_fovy = float(world.model.cam_fovy[wid])
@@ -1330,43 +1435,52 @@ def fit_combined_views() -> dict[str, Any]:
                 n += len(targets)
             return err / max(n, 1)
 
-        # Seed the scene from the first mark, then search camera pose.
-        first = marks[0]
-        cube0 = map_tip_mm((first["cube_xy"][0], first["cube_xy"][1], 52.0), coef)
-        bowl0 = map_tip_mm((first["bowl_xy"][0], first["bowl_xy"][1], 52.0), coef)
-        center = 0.5 * (cube0[:2] + bowl0[:2])
+        # Fit overhead 6-DoF + fovy via solvePnPRansac on 3D-2D correspondences.
+        pts3d_list: list[list[float]] = []
+        pts2d_list: list[tuple[float, float]] = []
+        for mark in marks:
+            cube = map_tip_mm((mark["cube_xy"][0], mark["cube_xy"][1], 52.0), coef)
+            bowl = map_tip_mm((mark["bowl_xy"][0], mark["bowl_xy"][1], 52.0), coef)
+            pts3d_list.append([float(cube[0]), float(cube[1]), float(CUBE_HALF_M)])
+            pts2d_list.append((float(mark["cube_pixel"][0]), float(mark["cube_pixel"][1])))
+            pts3d_list.append([float(bowl[0]), float(bowl[1]), 0.02])
+            pts2d_list.append((float(mark["bowl_pixel"][0]), float(mark["bowl_pixel"][1])))
+        pts3d = np.asarray(pts3d_list, dtype=np.float64)
+        pts2d = np.asarray(pts2d_list, dtype=np.float64)
+
+        f0 = 0.5 * IMAGE_H / np.tan(np.deg2rad(56.0) * 0.5)
+        K0 = np.array([[f0, 0.0, 0.5 * IMAGE_W], [0.0, f0, 0.5 * IMAGE_H], [0.0, 0.0, 1.0]], dtype=np.float64)
+        ok, rv0, tv0, inliers = cv2.solvePnPRansac(
+            pts3d, pts2d, K0, None, reprojectionError=12.0, iterationsCount=500, flags=cv2.SOLVEPNP_ITERATIVE
+        )
+        if not ok or inliers is None or len(inliers) < 4:
+            raise RuntimeError("solvePnPRansac failed for overhead camera")
+        in_idx = inliers.ravel()
+
+        p3_fit = pts3d[in_idx]
+        p2_fit = pts2d[in_idx]
         best_over: tuple[float, np.ndarray, np.ndarray, float] | None = None
-        for height in (0.40, 0.50, 0.62, 0.76, 0.92):
-            for fovy_o in (40.0, 48.0, 56.0, 64.0, 72.0):
-                for yaw in np.deg2rad(np.arange(0.0, 360.0, 20.0)):
-                    for dx in (-0.08, 0.0, 0.08):
-                        for dy in (-0.08, 0.0, 0.08):
-                            eye = np.array([center[0] + dx, center[1] + dy, height], dtype=np.float64)
-                            target = np.array([center[0], center[1], 0.0], dtype=np.float64)
-                            up_vec = np.array([np.cos(yaw), np.sin(yaw), 0.0], dtype=np.float64)
-                            quat = _look_quat(eye, target, up_vec)
-                            _set_overhead(world, eye, quat, fovy_o)
-                            err = overhead_cost()
-                            if best_over is None or err < best_over[0]:
-                                best_over = (err, eye.copy(), quat.copy(), float(fovy_o))
+        for fovy_o in range(44, 72, 2):
+            f = 0.5 * IMAGE_H / np.tan(np.deg2rad(float(fovy_o)) * 0.5)
+            K = np.array([[f, 0.0, 0.5 * IMAGE_W], [0.0, f, 0.5 * IMAGE_H], [0.0, 0.0, 1.0]], dtype=np.float64)
+            ok_p, rv, tv = cv2.solvePnP(
+                p3_fit, p2_fit, K, None, rv0.copy(), tv0.copy(), useExtrinsicGuess=True, flags=cv2.SOLVEPNP_ITERATIVE
+            )
+            if not ok_p:
+                continue
+            R_cv, _ = cv2.Rodrigues(rv)
+            eye = (-R_cv.T @ tv.reshape(3)).astype(np.float64)
+            if eye[2] < 0.25:
+                continue
+            proj, _ = cv2.projectPoints(p3_fit, rv, tv, K, None)
+            errs = np.linalg.norm(proj.reshape(-1, 2) - p2_fit, axis=1)
+            med_err = float(np.median(errs))
+            R_mj = R_cv.T @ np.diag([1.0, -1.0, -1.0])
+            quat = np.zeros(4, dtype=np.float64)
+            mujoco.mju_mat2Quat(quat, R_mj.reshape(-1))
+            if best_over is None or med_err < best_over[0]:
+                best_over = (med_err, eye, quat, float(fovy_o))
         assert best_over is not None
-        err0, eye0, quat0, fovy0 = best_over
-        for dh in (-0.05, 0.05):
-            for df in (-3.0, 3.0):
-                for dx in (-0.03, 0.03):
-                    eye = eye0.copy()
-                    eye[2] = max(0.28, float(eye0[2] + dh))
-                    eye[0] = float(eye0[0] + dx)
-                    target = np.array([center[0], center[1], 0.0], dtype=np.float64)
-                    _set_overhead(world, eye0, quat0, fovy0)
-                    mujoco.mj_forward(world.model, world.data)
-                    oid = int(mujoco.mj_name2id(world.model, mujoco.mjtObj.mjOBJ_CAMERA, "overhead"))
-                    rot = np.asarray(world.data.cam_xmat[oid], dtype=np.float64).reshape(3, 3)
-                    quat = _look_quat(eye, target, rot[:, 1])
-                    _set_overhead(world, eye, quat, fovy0 + df)
-                    err = overhead_cost()
-                    if err < best_over[0]:
-                        best_over = (err, eye.copy(), quat.copy(), float(fovy0 + df))
 
         MATCH_PATH.parent.mkdir(parents=True, exist_ok=True)
         np.savez(
